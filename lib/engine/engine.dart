@@ -132,6 +132,17 @@ List<Fixture> generateSchedule(List<int> clubIds, {int seed = 20262027}) {
   return out;
 }
 
+/// Double round robin inside a group: every pair meets home and away.
+List<Fixture> generateDoubleSchedule(List<int> clubIds, {int seed = 20262027}) {
+  final first = generateSchedule(clubIds, seed: seed);
+  final rounds = first.isEmpty ? 0 : first.map((f) => f.round).reduce((a, b) => a > b ? a : b);
+  final out = <Fixture>[...first];
+  for (final f in first) {
+    out.add(Fixture(f.round + rounds, f.awayId, f.homeId));
+  }
+  return out;
+}
+
 List<Fixture> roundFixtures(List<Fixture> all, int round) =>
     all.where((f) => f.round == round).toList();
 

@@ -40,8 +40,8 @@ void main() {
     await s.loadDemo();
     expect(s.seasonOver, isFalse);
     // play the first phase so the league splits, then the last round
-    s.currentRound = 19;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 19));
+    s.currentRound = 21;
+    s.seasonStart = DateTime.now().subtract(Duration(days: s.dayOfRound(21)));
     s.lastPlayedDay = null;
     s.syncToNow();
     expect(s.splitDone, isTrue);
@@ -53,13 +53,13 @@ void main() {
           .toList();
       if (mine.isEmpty) break;
       s.currentRound = mine.first.round;
-      s.seasonStart = DateTime.now().subtract(Duration(
-          days: AppState.prepDays + s.currentRound + 1));
+      s.seasonStart = DateTime.now()
+          .subtract(Duration(days: s.dayOfRound(s.currentRound)));
       s.lastPlayedDay = null;
       s.syncToNow();
     }
     expect(s.seasonOver, isTrue);
-    final oldFixtures = 190; // 19 rounds of 10 matches again
+    final oldFixtures = 210; // 21 rounds of 10 matches again
     s.startNewSeason();
     expect(s.currentRound, 1);
     expect(s.results, isEmpty);

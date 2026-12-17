@@ -18,15 +18,25 @@ class UserSession {
 }
 
 class CupTie {
-  final int round; // 0 R16, 1 QF, 2 SF, 3 Final
-  final int homeId;
+  final int round; // 0 R32 .. 3 SF (two legs), 4 Final (one match)
+  final int homeId; // first-leg home side
   final int awayId;
-  int? homeGoals;
+  int? homeGoals; // aggregate for the first-leg home side
   int? awayGoals;
   int? penHome;
   int? penAway;
+  // the two legs, from the point of view of the first-leg home side
+  int? leg1For;
+  int? leg1Against;
+  int? leg2For;
+  int? leg2Against;
   CupTie(this.round, this.homeId, this.awayId);
+
+  // The Egypt Cup is a single match in every round, final included.
+  bool get twoLegs => false;
+
   bool get played => homeGoals != null && awayGoals != null;
+
   int? get winnerId {
     if (!played) return null;
     if (homeGoals! > awayGoals!) return homeId;
@@ -37,8 +47,16 @@ class CupTie {
     return null;
   }
 
-  String encode() =>
-      '${homeGoals ?? ''}-${awayGoals ?? ''}-${penHome ?? ''}-${penAway ?? ''}';
+  String encode() => [
+        homeGoals ?? '',
+        awayGoals ?? '',
+        penHome ?? '',
+        penAway ?? '',
+        leg1For ?? '',
+        leg1Against ?? '',
+        leg2For ?? '',
+        leg2Against ?? '',
+      ].join('-');
 }
 
 class AppState extends ChangeNotifier {
@@ -125,6 +143,10 @@ class AppState extends ChangeNotifier {
   }
 
   // Cup and super cup
+  static const int cupPrize = 5000000;
+  bool cupPrizePaid = false;
+  int lastCupPrize = 0;
+
   final List<CupTie> cupTies = [];
   int cupRound = 0;
   int? cupChampionId;
@@ -134,7 +156,21 @@ class AppState extends ChangeNotifier {
   int? superAwayGoals;
   int? superWinnerId;
 
-  static const _cupRoundNames = ['دور الـ16', 'ربع النهائي', 'نصف النهائي', 'النهائي'];
+  static const _cupRoundNames = [
+    'دور الـ32',
+    'دور الـ16',
+    'ربع النهائي',
+    'نصف النهائي',
+    'النهائي'
+  ];
+
+  String get cupRoundNameEn {
+    const en = ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'];
+    return cupRound >= 0 && cupRound < en.length ? en[cupRound] : '';
+  }
+
+  String get currentCupRoundName =>
+      cupRound >= 0 && cupRound < _cupRoundNames.length ? _cupRoundNames[cupRound] : '';
 
   String cupRoundName(int r) =>
       r >= 0 && r < _cupRoundNames.length ? _cupRoundNames[r] : '';
@@ -143,32 +179,69 @@ class AppState extends ChangeNotifier {
 
   List<CupTie> tiesForRound(int r) => cupTies.where((t) => t.round == r).toList();
 
+  /// Twelve second-division clubs that only exist in the cup.
+  static const List<String> _lowerNames = [
+    'بني سويف',
+    'المنصورة',
+    'دمياط',
+    'أسوان',
+    'الألومنيوم',
+    'شبين القناطر',
+    'بلدية المحلة',
+    'دكرنس',
+    'أبو قير للأسمدة',
+    'كفر الشيخ',
+    'مكادي',
+    'طنطا',
+  ];
+
+  final List<Club> cupExtras = [];
+
+  void _buildCupExtras() {
+    if (cupExtras.isNotEmpty) return;
+    for (var i = 0; i < _lowerNames.length; i++) {
+      final name = _lowerNames[i];
+      cupExtras.add(Club(
+        id: 9001 + i,
+        ar: name,
+        en: name,
+        players: const [],
+        rating: 46 + (i % 6),
+      ));
+    }
+  }
+
   void _buildCup() {
+    _buildCupExtras();
     cupTies.clear();
     cupRound = 0;
     cupChampionId = null;
+    cupPrizePaid = false;
+    lastCupPrize = 0;
     superHomeId = null;
     superAwayId = null;
     superHomeGoals = null;
     superAwayGoals = null;
     superWinnerId = null;
     if (clubs.isEmpty) return;
-    final seeded = [...clubs]..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
-    var field = seeded.take(16).map((c) => c.id).toList();
+    // 32 clubs: the twenty in the league plus twelve from the second division
+    final seeded = [...clubs, ...cupExtras]
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    var field = seeded.map((c) => c.id).toList();
     final me = club?.id;
     if (me != null && !field.contains(me)) {
-      field = field.sublist(0, 15)..add(me);
+      field = field.sublist(0, 31)..add(me);
     }
-    for (var i = 0; i < 8; i++) {
-      cupTies.add(CupTie(0, field[i], field[15 - i]));
+    for (var i = 0; i < 16; i++) {
+      cupTies.add(CupTie(0, field[i], field[31 - i]));
     }
   }
 
   /// Cup rounds land every four league rounds.
   void _syncCup() {
-    while (cupRound < 4) {
-      final due = 4 * (cupRound + 1);
-      if (playedRounds < due) break;
+    while (cupRound < 5) {
+      final due = cupDays[cupRound];
+      if (seasonDay < due) break;
       _simulateCupRound(cupRound);
       cupRound++;
     }
@@ -182,18 +255,45 @@ class AppState extends ChangeNotifier {
       final hc = clubById(t.homeId);
       final ac = clubById(t.awayId);
       if (hc == null || ac == null) continue;
-      final isMine = club != null && (t.homeId == club!.id || t.awayId == club!.id);
-      final res = simulateMatch(
-        refereeStrictness: refereeColours.indexOf(referee),
-        home: setupFor(hc, human: isMine && t.homeId == club!.id),
-        away: setupFor(ac, human: isMine && t.awayId == club!.id),
-        round: 100 + round,
-        homeSquad: picksFor(hc, human: isMine && t.homeId == club!.id),
-        awaySquad: picksFor(ac, human: isMine && t.awayId == club!.id),
-      );
-      t.homeGoals = res.homeGoals;
-      t.awayGoals = res.awayGoals;
-      if (res.homeGoals == res.awayGoals) {
+      final meId = club?.id;
+
+      (int, int) playLeg(int leg) {
+        final homeIsFirst = leg == 1;
+        final home = homeIsFirst ? hc : ac;
+        final away = homeIsFirst ? ac : hc;
+        final isMine = meId != null && (home.id == meId || away.id == meId);
+        final res = simulateMatch(
+          refereeStrictness: refereeColours.indexOf(referee),
+          home: setupFor(home, human: isMine && home.id == meId),
+          away: setupFor(away, human: isMine && away.id == meId),
+          round: 100 + round * 2 + leg,
+          homeSquad: picksFor(home, human: isMine && home.id == meId),
+          awaySquad: picksFor(away, human: isMine && away.id == meId),
+        );
+        // from the first-leg home side's point of view
+        return homeIsFirst
+            ? (res.homeGoals, res.awayGoals)
+            : (res.awayGoals, res.homeGoals);
+      }
+
+      final first = playLeg(1);
+      t.leg1For = first.$1;
+      t.leg1Against = first.$2;
+      var totalFor = first.$1;
+      var totalAgainst = first.$2;
+
+      if (t.twoLegs) {
+        final second = playLeg(2);
+        t.leg2For = second.$1;
+        t.leg2Against = second.$2;
+        totalFor += second.$1;
+        totalAgainst += second.$2;
+      }
+
+      t.homeGoals = totalFor;
+      t.awayGoals = totalAgainst;
+
+      if (totalFor == totalAgainst) {
         final rnd = Random(matchSeed(900 + round, t.homeId, t.awayId));
         var ph = 0;
         var pa = 0;
@@ -212,13 +312,20 @@ class AppState extends ChangeNotifier {
         t.penAway = pa;
       }
     }
-    if (round < 3) {
+    if (round < 4) {
       final winners = ties.map((t) => t.winnerId).whereType<int>().toList();
       for (var i = 0; i + 1 < winners.length; i += 2) {
         cupTies.add(CupTie(round + 1, winners[i], winners[i + 1]));
       }
     } else {
       cupChampionId = ties.isNotEmpty ? ties.first.winnerId : null;
+      if (cupChampionId != null && !cupPrizePaid) {
+        cupPrizePaid = true;
+        if (cupChampionId == club?.id) {
+          budget += cupPrize;
+          lastCupPrize = cupPrize;
+        }
+      }
     }
   }
 
@@ -865,10 +972,71 @@ class AppState extends ChangeNotifier {
   int get maxRoundNo =>
       schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
 
-  DateTime kickoffFor(int round) {
+  /// The five days the Egypt Cup owns. They carry no league round.
+  static const List<int> cupDays = [9, 15, 21, 27, 55];
+  static const int seasonDays = 56;
+
+  /// Which calendar day a league round lands on: the cup days push everything
+  /// after them by a day.
+  int dayOfRound(int round) {
+    var day = prepDays + 1; // round 1 is day 4
+    var r = 1;
+    while (r < round) {
+      day++;
+      if (!cupDays.contains(day)) r++;
+    }
+    return day;
+  }
+
+  /// 1 on the first day of the season, counting real calendar days.
+  int get seasonDay {
+    final s = seasonStart;
+    if (s == null) return 1;
+    final start = DateTime(s.year, s.month, s.day);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.difference(start).inDays + 1;
+  }
+
+  bool isCupDay(int day) => cupDays.contains(day);
+
+  DateTime dayStart(int day) {
     final s = seasonStart ?? DateTime.now();
     return DateTime(s.year, s.month, s.day, kickoffHour)
-        .add(Duration(days: prepDays + round - 1));
+        .add(Duration(days: day - 1));
+  }
+
+  DateTime kickoffFor(int round) => dayStart(dayOfRound(round));
+
+  /// The whole season as days: what happens on each one.
+  List<(int day, String ar, String en)> get calendarDays {
+    final out = <(int, String, String)>[];
+    final maxRound = schedule.isEmpty ? 21 : maxRoundNo;
+    for (var d = 1; d <= seasonDays; d++) {
+      if (d <= prepDays) {
+        out.add((d, 'إعداد', 'Pre-season'));
+        continue;
+      }
+      final cupIndex = cupDays.indexOf(d);
+      if (cupIndex >= 0) {
+        out.add((d, 'كأس مصر · ${_cupRoundNames[cupIndex]}',
+            'Egypt Cup · ${const ['R32', 'R16', 'QF', 'SF', 'Final'][cupIndex]}'));
+        continue;
+      }
+      var round = 0;
+      for (var r = 1; r <= maxRound; r++) {
+        if (dayOfRound(r) == d) {
+          round = r;
+          break;
+        }
+      }
+      if (round > 0) {
+        out.add((d, 'الجولة $round', 'Round $round'));
+      } else {
+        out.add((d, 'راحة', 'Rest day'));
+      }
+    }
+    return out;
   }
 
   /// True while the season is still in its preparation days.
@@ -942,7 +1110,7 @@ class AppState extends ChangeNotifier {
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
     _simulateRound();
-    if (currentRound == 19) _buildSplit();
+    if (currentRound == 21) _buildSplit();
     if (currentRound < maxRoundNo) currentRound++;
     _syncCup();
     notifyListeners();
@@ -960,28 +1128,32 @@ class AppState extends ChangeNotifier {
     for (final c in clubs) {
       if (c.id == id) return c;
     }
+    for (final c in cupExtras) {
+      if (c.id == id) return c;
+    }
     return null;
   }
 
-  /// The Egyptian Premier League split: after the single round of 19 matches
-  /// the table breaks into a championship group (1-6) and a relegation group
-  /// (7-20), and each group plays its own single round.
+  /// The Egyptian Premier League split: after the single round (21 rounds for
+  /// 21 clubs, one bye each) the table breaks into a championship group (1-7)
+  /// and a relegation group (8-21). Both play a double round within the group.
   void _buildSplit() {
-    if (schedule.any((f) => f.round > 19)) return;
+    if (splitDone) return;
     final t = table;
-    if (t.length < 20) return;
-    final top = t.take(6).map((r) => r.clubId).toList();
-    final rest = t.skip(6).map((r) => r.clubId).toList();
-    for (final f in generateSchedule(top, seed: 707070)) {
-      schedule.add(Fixture(f.round + 19, f.homeId, f.awayId));
+    if (t.length < 21) return;
+    final top = t.take(7).map((r) => r.clubId).toList();
+    final rest = t.skip(7).map((r) => r.clubId).toList();
+    final firstRound = maxRoundNo + 1;
+    for (final f in generateDoubleSchedule(top, seed: 707070)) {
+      schedule.add(Fixture(f.round + firstRound - 1, f.homeId, f.awayId));
     }
-    for (final f in generateSchedule(rest, seed: 808080)) {
-      schedule.add(Fixture(f.round + 19, f.homeId, f.awayId));
+    for (final f in generateDoubleSchedule(rest, seed: 808080)) {
+      schedule.add(Fixture(f.round + firstRound - 1, f.homeId, f.awayId));
     }
     schedule.sort((a, b) => a.round.compareTo(b.round));
   }
 
-  bool get splitDone => schedule.any((f) => f.round > 19);
+  bool get splitDone => schedule.any((f) => f.round > 21);
 
   void _buildSchedule() {
     if (clubs.isEmpty) return;
@@ -1086,7 +1258,30 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null || schedule.isEmpty) return null;
     final mine = myFixture;
-    if (mine == null) return null;
+    if (mine == null) {
+      // my club is the one resting this round: the rest of the round still
+      // plays, the day still passes, but there is no match for me
+      for (final f in roundFixtures) {
+        if (results.containsKey(f.id)) continue;
+        final hc = clubById(f.homeId);
+        final ac = clubById(f.awayId);
+        if (hc == null || ac == null) continue;
+        results[f.id] = simulateMatch(
+          refereeStrictness: refereeColours.indexOf(referee),
+          home: setupFor(hc, human: false),
+          away: setupFor(ac, human: false),
+          round: f.round,
+          homeSquad: picksFor(hc, human: false),
+          awaySquad: picksFor(ac, human: false),
+        );
+      }
+      lastPlayedDay = todayKey;
+      lastMatchIncome = 0;
+      _tickStadium();
+      _tickMarket();
+      _applyTraining();
+      return null;
+    }
 
     for (final f in roundFixtures) {
       if (results.containsKey(f.id)) continue;

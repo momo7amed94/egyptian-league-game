@@ -218,7 +218,9 @@ class ClubBadge extends StatelessWidget {
     Widget img;
     if (bundled != null) {
       img = Image.asset(bundled,
-          fit: BoxFit.contain, filterQuality: FilterQuality.high);
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (_, __, ___) => fallback());
     } else if (local != null) {
       img = Image.file(local,
           fit: BoxFit.contain, filterQuality: FilterQuality.high);

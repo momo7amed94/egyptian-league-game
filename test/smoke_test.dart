@@ -22,9 +22,9 @@ void main() {
 
   test('schedule and table generate', () {
     final s = AppState.I;
-    expect(s.clubs.length, 20);
+    expect(s.clubs.length, 21);
     expect(s.schedule.isNotEmpty, true);
-    expect(s.table.length, 20);
+    expect(s.table.length, 21);
     expect(s.table.every((r) => r.played >= 0), isTrue);
   });
 
@@ -67,7 +67,7 @@ void main() {
   testWidgets('cup renders', (t) async {
     await t.pumpWidget(_wrap(const CupScreen()));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('دور الـ16'), findsWidgets);
+    expect(find.textContaining('دور الـ32'), findsWidgets);
   });
 
   testWidgets('match view renders and ticks', (t) async {

@@ -128,13 +128,22 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(S.t('موسم جديد على ${club.name(s.arabic)}',
-                        'A new season at ${club.name(s.arabic)}'),
+                    Text(
+                        s.playedRounds == 0
+                            ? S.t('موسم جديد مع ${club.name(s.arabic)}',
+                                'A new season with ${club.name(s.arabic)}')
+                            : S.t('الجولة ${s.currentRound} · ${club.name(s.arabic)}',
+                                'Round ${s.currentRound} · ${club.name(s.arabic)}'),
                         style: titleStyle(size: 30)),
                     const SizedBox(height: 8),
                     Text(
-                      S.t('صفر نقاط، صفر أهداف، وعشرين نادي على نفس الخط. أول صافرة هي اللي هتفرق.',
-                          'Zero points, zero goals, twenty clubs on the same line. The first whistle decides it.'),
+                      s.playedRounds == 0
+                          ? S.t(
+                              'الموسم لسه ما بدأش. جهّز فريقك قبل أول جولة.',
+                              'The season has not started. Get your team ready.')
+                          : S.t(
+                              'فريقك في المركز ${s.rankOf(club.id)} من ${s.clubs.length} بعد ${s.playedRounds} ${s.playedRounds >= 3 && s.playedRounds <= 10 ? 'جولات' : 'جولة'}.',
+                              'You are ${s.rankOf(club.id)} of ${s.clubs.length} after ${s.playedRounds} rounds.'),
                       style: ts(size: 16, weight: FontWeight.w400, color: C.muted, height: 1.5),
                     ),
                   ],
@@ -147,11 +156,12 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   child: Row(
                     children: [
-                      _stat('0', S.t('النقاط', 'Points')),
+                      _stat('${_tableRow(s)?.points ?? 0}', S.t('النقاط', 'Points')),
                       _divider(),
-                      _stat('0', S.t('فارق الأهداف', 'Goal diff')),
+                      _stat('${_tableRow(s)?.gd ?? 0}', S.t('فارق الأهداف', 'Goal diff')),
                       _divider(),
-                      _stat('—', S.t('الترتيب', 'Position')),
+                      _stat(s.playedRounds == 0 ? '—' : '${s.rankOf(club.id)}',
+                          S.t('الترتيب', 'Position')),
                     ],
                   ),
                 ),
@@ -385,4 +395,13 @@ String _dayName(DateTime d) {
     'Saturday'
   ];
   return S.t('يوم ${ar[d.weekday % 7]}', en[d.weekday % 7]);
+}
+
+LeagueRow? _tableRow(AppState s) {
+  final c = s.club;
+  if (c == null) return null;
+  for (final r in s.table) {
+    if (r.clubId == c.id) return r;
+  }
+  return null;
 }

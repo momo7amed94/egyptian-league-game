@@ -155,6 +155,64 @@ class _MatchesScreenState extends State<MatchesScreen> {
           ),
         ),
       const SizedBox(height: 14),
+      CardBox(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                S.t('جدول الموسم · ${AppState.seasonDays} يوم',
+                    'Season calendar · ${AppState.seasonDays} days'),
+                style: ts(size: 17, weight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 62,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: s.calendarDays.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, i) {
+                  final d = s.calendarDays[i];
+                  final isToday = d.$1 == s.seasonDay;
+                  final isCup = AppState.cupDays.contains(d.$1);
+                  return Container(
+                    width: 92,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isToday ? C.selected : C.surface2,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                          color: isToday
+                              ? C.accent
+                              : (isCup ? C.accent.withValues(alpha: 0.4) : C.line)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(S.t('يوم ${d.$1}', 'Day ${d.$1}'),
+                            style: numStyle(
+                                size: 15,
+                                weight: FontWeight.w700,
+                                color: isToday ? C.accentSoft : C.muted)),
+                        const SizedBox(height: 2),
+                        Text(s.arabic ? d.$2 : d.$3,
+                            maxLines: 2,
+                            style: ts(
+                                size: 15,
+                                weight: FontWeight.w600,
+                                color: isCup ? C.accentSoft : C.cream)),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
       GestureDetector(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CupScreen()),
@@ -166,7 +224,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               const Icon(Icons.emoji_events_outlined, size: 20, color: C.accentSoft),
               const SizedBox(width: 10),
               Expanded(
-                  child: Text(S.t('كأس مصر · دور الـ16', 'Egypt Cup · Round of 16'),
+                  child: Text(S.t('كأس مصر · ${s.currentCupRoundName}', 'Egypt Cup · ${s.cupRoundNameEn}'),
                       style: ts(size: 16, weight: FontWeight.w600))),
               const Icon(Icons.chevron_left, size: 20, color: C.muted),
             ],

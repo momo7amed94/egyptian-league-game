@@ -100,7 +100,7 @@ class _CupScreenState extends State<CupScreen> {
         ),
       ];
     }
-    for (var r = 0; r < 4; r++) {
+    for (var r = 0; r < 5; r++) {
       final ties = s.tiesForRound(r);
       if (ties.isEmpty) continue;
       out.add(Padding(

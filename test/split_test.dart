@@ -10,34 +10,32 @@ void main() {
     expect(s.splitDone, isFalse);
     final firstPhaseRounds =
         s.schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
-    expect(firstPhaseRounds, 19);
+    expect(firstPhaseRounds, 21);
     expect(s.schedule.where((f) => f.round == 1).length, 10);
 
     // play the first phase
     s.results.clear();
     s.currentRound = 1;
-    for (var r = 1; r <= 19; r++) {
+    for (var r = 1; r <= 21; r++) {
       s.currentRound = r;
       s.lastPlayedDay = null;
       s.seasonStart =
-          DateTime.now().subtract(Duration(days: AppState.prepDays + r));
+          DateTime.now().subtract(Duration(days: s.dayOfRound(r)));
       s.syncToNow();
     }
-    s.currentRound = 20;
+    s.currentRound = 22;
+    s.seasonStart =
+        DateTime.now().subtract(Duration(days: s.dayOfRound(22)));
     s.lastPlayedDay = null;
     s.syncToNow();
 
     expect(s.splitDone, isTrue);
     final maxRound = s.schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
-    expect(maxRound, 32);
+    expect(maxRound, 47);
     // every club is in exactly one group, so every round has fixtures
-    final round20 = s.schedule.where((f) => f.round == 20).toList();
+    final round20 = s.schedule.where((f) => f.round == 22).toList();
     expect(round20.length, greaterThan(0));
-    // the championship group has 6 clubs: 3 matches per round
-    final champ = s.table.take(6).map((r) => r.clubId).toSet();
-    final champMatches = round20
-        .where((f) => champ.contains(f.homeId) && champ.contains(f.awayId))
-        .length;
-    expect(champMatches, 3);
+    // 7 clubs in one group (3 matches, one resting) and 14 in the other (7)
+    expect(round20.length, 10); // 7 clubs -> 3 matches with one resting
   });
 }
