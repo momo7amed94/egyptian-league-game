@@ -57,7 +57,7 @@ void main() {
   testWidgets('league table renders', (t) async {
     await t.pumpWidget(_wrap(const LeagueScreen()));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('نقاط'), findsWidgets);
+    expect(find.textContaining('جدول'), findsWidgets);
   });
 
   testWidgets('formation renders', (t) async {

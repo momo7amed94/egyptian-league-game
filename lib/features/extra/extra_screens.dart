@@ -254,7 +254,7 @@ class TrainingScreen extends StatelessWidget {
                 Expanded(
                   child: Text(
                       names.isEmpty
-                          ? S.t('فاضية — دوس تحط لاعيبة', 'Empty — tap to add players')
+                          ? S.t('فاضية', 'Empty')
                           : names.join('، '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -350,14 +350,6 @@ class TrainingScreen extends StatelessWidget {
                                 children: [
                                   Text(S.t('نقاط التطوير', 'Development points'),
                                       style: ts(size: 16, weight: FontWeight.w600)),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                      S.t('بتزيد نقطة بعد كل جولة. اصرفها على أي لاعب.',
-                                          'You earn one after every round. Spend it on any player.'),
-                                      style: ts(
-                                          size: 15,
-                                          weight: FontWeight.w400,
-                                          color: C.muted)),
                                 ],
                               ),
                             ),
@@ -376,16 +368,6 @@ class TrainingScreen extends StatelessWidget {
                                 S.t('جلسات التدريب · 6 خانات',
                                     'Training sessions · 6 slots'),
                                 style: ts(size: 18, weight: FontWeight.w700)),
-                            const SizedBox(height: 6),
-                            Text(
-                                S.t(
-                                    'حصة كل ساعتين. حط لاعيبة في الخانات — الخانة اللي مفيهاش حد بتطلّع إشعار.',
-                                    'A session every two hours. Put players in the slots — an empty set raises a notice.'),
-                                style: ts(
-                                    size: 15,
-                                    weight: FontWeight.w400,
-                                    color: C.muted,
-                                    height: 1.4)),
                             const SizedBox(height: 10),
                             for (var i = 0; i < s.trainingSlots.length; i++)
                               _slotRow(context, s, i),
@@ -499,12 +481,6 @@ class TrainingScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                      const SizedBox(height: 8),
-                      Text(
-                        S.t('كل تركيز بيطبّق زيادة تدريجية على اللاعيبة بعد كل جولة، وكل 10 نقاط تطوّر بتزوّد تقييم اللاعب واحد. كله بيتحفظ في حسابك.',
-                            'Each focus applies steady progress after every round, and every 10 progress points add one to the rating. Everything saves to your account.'),
-                        style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-                      ),
                     ],
                   ),
                 ),

@@ -117,8 +117,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة. مش هينفع تبدأ الماتش غير بـ11 لاعب. كمّلها من شاشة التشكيل.',
-                            'The lineup is short — ${s.emptySlotsCount} slots are empty. A match needs eleven players. Fill it from the lineup screen.'),
+                        S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة من 11.',
+                            'The lineup is short — ${s.emptySlotsCount} of 11 slots are empty.'),
                         style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft, height: 1.4),
                       ),
                     ),
@@ -162,8 +162,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          S.t('الماتش خلص. دوس تشوف الملخص.',
-                              'Full time. Tap to see the summary.'),
+                          S.t('الماتش خلص.', 'Full time.'),
                           style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft),
                         ),
                       ),
@@ -280,7 +279,6 @@ class _MatchesScreenState extends State<MatchesScreen> {
       const SizedBox(height: 14),
       SectionTitle(
         S.t('ماتشات الجولة ${s.currentRound}', 'Round ${s.currentRound} fixtures'),
-        note: S.t('اللعبة هي اللي بتحدد المواجهات', 'The game sets the pairings'),
       ),
       CardBox(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),

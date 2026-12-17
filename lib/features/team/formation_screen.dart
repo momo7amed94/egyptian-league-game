@@ -148,7 +148,7 @@ class FormationScreen extends StatelessWidget {
                     Text(
                       s.emptySlotsCount == 0
                           ? S.t('التشكيلة كاملة — 11 لاعب.', 'The eleven is complete.')
-                          : S.t('فاضي ${s.emptySlotsCount} خانة من 11. الزرار بيحط كل لاعب في مركزه الأصلي، والأعلى تقييم في كل مركز.',
+                          : S.t('فاضي ${s.emptySlotsCount} خانة من 11.',
                               '${s.emptySlotsCount} of 11 slots are empty. The button puts every player in his own position, best rated first.'),
                       textAlign: TextAlign.center,
                       style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.4),

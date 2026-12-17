@@ -234,7 +234,6 @@ class HomeScreen extends StatelessWidget {
               ),
               SectionTitle(
                 S.t('ماتشات الجولة ${s.currentRound}', 'Round ${s.currentRound}'),
-                note: S.t('اللعبة هي اللي بتحدد المواجهات', 'The game sets the pairings'),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

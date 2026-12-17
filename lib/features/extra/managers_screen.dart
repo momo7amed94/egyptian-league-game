@@ -113,18 +113,6 @@ class _ManagersScreenState extends State<ManagersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
                     CardBox(
-                      child: Text(
-                        S.t('كل مدير سجّل واختار فريق بيظهر هنا باسمه المعروض والفريق ويوم الانضمام. مفيش إيميلات ولا بيانات تانية.',
-                            'Every manager who signed up and picked a club shows here with their display name, club and joining day. No emails, nothing else.'),
-                        style: ts(
-                            size: 15,
-                            weight: FontWeight.w400,
-                            color: C.muted,
-                            height: 1.5),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
