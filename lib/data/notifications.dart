@@ -77,6 +77,16 @@ class GameNotices {
         route: 'market',
       );
 
+  static GameNotice newManager(String name, String clubAr, String clubEn) =>
+      GameNotice(
+        key: 'newmanager:$name:$clubAr',
+        titleAr: 'مدير جديد دخل اللعبة',
+        titleEn: 'A new manager joined',
+        bodyAr: '$name سجّل واختار $clubAr.',
+        bodyEn: '$name signed up and picked $clubEn.',
+        route: 'league',
+      );
+
   static GameNotice stadium(String level) => GameNotice(
         key: 'stadium:$level',
         titleAr: 'المدرج اتطوّر',

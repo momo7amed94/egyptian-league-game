@@ -269,6 +269,27 @@ class GameRepository {
     }
   }
 
+  /// Publishes what the other managers are allowed to see: the display name
+  /// this manager chose and the club, nothing else. `joined_at` is written
+  /// once, the first time a club is picked.
+  Future<void> publishProfile(
+    String uid, {
+    required String displayName,
+    required int clubId,
+  }) async {
+    try {
+      final doc = await _user(uid).get();
+      final first = !(doc.data()?.containsKey('joined_at') ?? false);
+      await _user(uid).set({
+        'display_name': displayName,
+        'club_id': clubId,
+        if (first) 'joined_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Offline: the profile is published next time a club is picked.
+    }
+  }
+
   Future<String?> save(String uid, GameState s) async {
     try {
       await _user(uid).set({

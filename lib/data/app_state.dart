@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'notifications.dart';
+import 'managers.dart';
 import 'dart:math';
 import '../engine/engine.dart';
 import '../engine/missions.dart';
@@ -2094,6 +2095,7 @@ class AppState extends ChangeNotifier {
       }
       notifyListeners();
       if (u != null && league == null) loadLeague();
+      if (u != null) watchNewManagers();
     });
   }
 
@@ -2252,6 +2254,7 @@ class AppState extends ChangeNotifier {
 
   void pickClub(Club c) {
     club = c;
+    _publishProfile(c);
     seasonStart = DateTime.now();
     lastTickDayNo = 0;
     currentRound = 1;
@@ -2277,6 +2280,36 @@ class AppState extends ChangeNotifier {
     lineup.clear();
     notifyListeners();
     _persist();
+  }
+
+  /// Publishes this manager's display name and club so the other managers can
+  /// be told somebody new joined. Only the display name and the club are
+  /// written — never the email.
+  Future<void> _publishProfile(Club c) async {
+    if (!firebaseReady) return;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return;
+    }
+    if (uid == null) return;
+    await gameRepo.publishProfile(uid,
+        displayName: user?.name ?? '', clubId: c.id);
+  }
+
+  ManagersWatcher? _managers;
+
+  /// Starts listening for managers who sign up and pick a club after this
+  /// device last looked. One notice per new manager.
+  void watchNewManagers() {
+    if (!firebaseReady) return;
+    _managers ??= ManagersWatcher(onNew: (name, clubId) {
+      final c = clubById(clubId);
+      Notifications.I.push(
+          GameNotices.newManager(name, c?.ar ?? '', c?.en ?? ''));
+    });
+    _managers!.start();
   }
 
   /// Seven on the bench: a goalkeeper first, then the best of the rest.

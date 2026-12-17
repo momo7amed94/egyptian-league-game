@@ -12,13 +12,18 @@ void main() {
       GameNotices.kickoff('الزمالك', 'Zamalek'),
       GameNotices.legend('ريفالدو', 'Rivaldo', 92),
       GameNotices.stadium('2'),
+      GameNotices.newManager('أحمد', 'الزمالك', 'Zamalek'),
     ];
-    expect(notices.length, 6);
+    expect(notices.length, 7);
     for (final n in notices) {
       expect(n.route, isNotEmpty);
       expect(n.titleAr, isNotEmpty);
       expect(n.bodyAr, isNotEmpty);
     }
+    // the new-manager notice never carries an email, only a name and a club
+    final nm = GameNotices.newManager('أحمد', 'الزمالك', 'Zamalek');
+    expect(nm.bodyAr.contains('@'), isFalse);
+    expect(nm.route, 'league');
     // one policy: the same event never fires twice
     final keys = notices.map((n) => n.key).toSet();
     expect(keys.length, notices.length);
