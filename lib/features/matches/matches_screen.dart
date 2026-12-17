@@ -109,6 +109,22 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   style: ts(size: 20, weight: FontWeight.w700)),
               const SizedBox(height: 12),
               _fixtureRow(mine, big: true),
+              if (!s.lineupComplete) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: C.accentSoft, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة. مش هينفع تبدأ الماتش غير بـ11 لاعب. كمّلها من شاشة التشكيل.',
+                            'The lineup is short — ${s.emptySlotsCount} slots are empty. A match needs eleven players. Fill it from the lineup screen.'),
+                        style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (s.lineupWarnings.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 for (final w in s.lineupWarnings)

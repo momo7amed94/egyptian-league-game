@@ -506,13 +506,17 @@ class AppState extends ChangeNotifier {
     if (c == null) return;
     final r = Random(res.homeGoals * 131 + res.awayGoals * 17 + currentRound);
     // fatigue-driven injuries: the lower the fitness, the higher the risk
+    final hurt = <String>[];
     for (final id in lineup.values) {
       final f = fitnessPct(id);
       final risk = ((100 - f) / 100) * 0.10;
       if (r.nextDouble() < risk) {
         injuryDays[id] = 1 + r.nextInt(3);
+        hurt.add(id);
       }
     }
+    // the slot stays empty until the manager picks somebody else
+    if (hurt.isNotEmpty) lineup.removeWhere((k, v) => hurt.contains(v));
     // cards: three yellows = one match out, a red = two matches
     for (final ev in res.events) {
       final id = ev.playerId;
@@ -1226,7 +1230,9 @@ class AppState extends ChangeNotifier {
     if (seasonStart == null) seasonStart = DateTime.now();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
+    if (!lineupComplete) return 0;
     _simulateRound();
+    matchWatched = false;
     if (currentRound == 21) _buildSplit();
     if (currentRound < maxRoundNo) currentRound++;
     _syncCup();
@@ -1457,6 +1463,8 @@ class AppState extends ChangeNotifier {
         homePitchBoost: f.homeId == c.id ? pitchHomeBoost : 0,
         homeSquad: picksFor(hc, human: isMine && f.homeId == c.id),
         awaySquad: picksFor(ac, human: isMine && f.awayId == c.id),
+        homeBench: benchFor(hc, human: isMine && f.homeId == c.id),
+        awayBench: benchFor(ac, human: isMine && f.awayId == c.id),
       );
       results[f.id] = res;
     }
@@ -1801,7 +1809,6 @@ class AppState extends ChangeNotifier {
     lineup.clear();
     lineup.addAll(g.lineup);
     pruneLineup();
-    fillEmptySlots();
     results.clear();
     for (final e in g.results.entries) {
       final parts = e.value.split('-');
@@ -1870,7 +1877,9 @@ class AppState extends ChangeNotifier {
           }
         }
         lineup.clear();
-        lineup.addAll(defaultLineup(club!));
+        if (Uri.base.queryParameters['empty'] != '1') {
+          lineup.addAll(defaultLineup(club!));
+        }
         _buildCup();
         currentRound = 1;
         results.clear();
@@ -1887,6 +1896,21 @@ class AppState extends ChangeNotifier {
           }
           _syncCup();
         }
+      }
+      // The demo plays nine rounds, and an injury can empty a slot on the way,
+      // so the screenshot build tops the eleven back up.
+      if (Uri.base.queryParameters['empty'] != '1') {
+        fillLineupByPosition();
+      }
+      if (Uri.base.queryParameters['watched'] == '1') {
+        matchWatched = true;
+      }
+      if (Uri.base.queryParameters['locked'] == '1') {
+        lastPlayedDay = todayKey;
+        matchWatched = false;
+      }
+      if (Uri.base.queryParameters['autofill'] == '1') {
+        fillLineupByPosition();
       }
       if (Uri.base.queryParameters['badlineup'] == '1' && club != null) {
         // Screenshot build: a striker in goal and a defender up front.
@@ -1921,7 +1945,6 @@ class AppState extends ChangeNotifier {
             final c = clubById(g.clubId!);
             if (c != null && club == null) {
               club = c;
-              if (lineup.isEmpty) lineup.addAll(defaultLineup(c));
             }
           }
           await restore(g);
@@ -2001,10 +2024,42 @@ class AppState extends ChangeNotifier {
     bought.clear();
     sold.clear();
     _buildCup();
+    // The manager builds the eleven himself; nothing is filled in for him.
     lineup.clear();
-    lineup.addAll(defaultLineup(c));
     notifyListeners();
     _persist();
+  }
+
+  /// Seven on the bench: a goalkeeper first, then the best of the rest.
+  List<PlayerPick> benchFor(Club c, {required bool human}) {
+    final xi = human
+        ? startingXI.map((p) => p.id).toSet()
+        : c.byRating.take(11).map((p) => p.id).toSet();
+    final rest = c.players.where((p) => !xi.contains(p.id)).toList()
+      ..sort((a, b) => effectiveRating(b).compareTo(effectiveRating(a)));
+    final out = <Player>[];
+    final keepers = rest.where((p) => p.grp == 'GK').toList();
+    if (keepers.isNotEmpty) out.add(keepers.first);
+    for (final p in rest) {
+      if (out.length >= 7) break;
+      if (out.any((x) => x.id == p.id)) continue;
+      out.add(p);
+    }
+    return out
+        .map((p) => PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()))
+        .toList();
+  }
+
+  /// From kick off until the manager has watched the match, the tactics and
+  /// the eleven are closed: the match is already being played.
+  bool matchWatched = false;
+  bool get lineupLocked => !matchWatched && lastPlayedDay == todayKey;
+
+  void markMatchWatched() {
+    if (!matchWatched) {
+      matchWatched = true;
+      notifyListeners();
+    }
   }
 
   static const Map<String, List<String>> _rolePrefs = {
@@ -2127,6 +2182,42 @@ class AppState extends ChangeNotifier {
   }
 
   /// Drops lineup picks whose slot does not exist in the current formation.
+  /// The «ملء تلقائي» button: every empty slot gets the best unused player
+  /// whose own position is the one the slot asks for. Only when no such
+  /// player is left does it fall back to the best player of that line.
+  /// Players the manager placed by hand are never moved.
+  void fillLineupByPosition() {
+    final c = club;
+    if (c == null) return;
+    final used = lineup.values.toSet();
+    for (final slot in slots) {
+      if (lineup[slot.key] != null) continue;
+      final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
+      final exact = c.players
+          .where((p) =>
+              !used.contains(p.id) &&
+              p.grp == slot.group &&
+              prefs.isNotEmpty &&
+              prefs.first == p.pos)
+          .toList()
+        ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+      final pool = exact.isNotEmpty
+          ? exact
+          : (c.players.where((p) => !used.contains(p.id) && p.grp == slot.group).toList()
+            ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0)));
+      if (pool.isEmpty) continue;
+      lineup[slot.key] = pool.first.id;
+      used.add(pool.first.id);
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  /// A match needs eleven men on the pitch.
+  bool get lineupComplete => startingXI.length == 11;
+
+  int get emptySlotsCount => slots.where((x) => lineup[x.key] == null).length;
+
   void pruneLineup() {
     final valid = slots.map((x) => x.key).toSet();
     lineup.removeWhere((k, v) => !valid.contains(k));
@@ -2134,11 +2225,33 @@ class AppState extends ChangeNotifier {
 
   void setFormation(String code) {
     if (code == formationCode) return;
+    final picked = lineup.values.toList();
     formationCode = code;
     lineup.clear();
     final c = club;
-    if (c != null) lineup.addAll(defaultLineup(c));
-    fillEmptySlots();
+    if (c == null) {
+      notifyListeners();
+      return;
+    }
+    // The same men move into the new shape, each to a slot of his own line.
+    // Nobody new is added: empty slots stay empty until the manager fills them.
+    final used = <String>{};
+    for (final id in picked) {
+      if (used.contains(id)) continue;
+      final p = c.players.where((x) => x.id == id).toList();
+      if (p.isEmpty) continue;
+      Slot? target;
+      for (final slot in slots) {
+        if (lineup[slot.key] != null) continue;
+        if (slot.group == p.first.grp) {
+          target = slot;
+          break;
+        }
+      }
+      if (target == null) continue;
+      lineup[target.key] = id;
+      used.add(id);
+    }
     notifyListeners();
     _persist();
   }

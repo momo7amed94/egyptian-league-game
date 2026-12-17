@@ -36,12 +36,14 @@ void main() {
     s.currentRound = 1;
     s.results.clear();
     s.lastPlayedDay = null;
+    s.fillLineupByPosition();
     final played = s.syncToNow();
     expect(played, greaterThan(0));
     final f = s.schedule.firstWhere((x) => x.round == 1);
     expect(s.results.containsKey(f.id), true);
     final first = s.results[f.id]!;
-    s.syncToNow();
+    s.fillLineupByPosition();
+      s.syncToNow();
     expect(s.results[f.id]!.homeGoals, first.homeGoals);
     expect(s.results[f.id]!.awayGoals, first.awayGoals);
   });
@@ -78,6 +80,7 @@ void main() {
           .subtract(const Duration(days: AppState.prepDays + 1));
       s.currentRound = 1;
       s.lastPlayedDay = null;
+      s.fillLineupByPosition();
       s.syncToNow();
     }
     final r = s.results[f.id] ?? s.results.values.first;

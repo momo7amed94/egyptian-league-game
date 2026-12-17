@@ -17,6 +17,19 @@ class FormationScreen extends StatelessWidget {
     );
   }
 
+  String _groupAr(String g) {
+    switch (g) {
+      case 'GK':
+        return S.t('حارس', 'GK');
+      case 'DEF':
+        return S.t('دفاع', 'DEF');
+      case 'MID':
+        return S.t('وسط', 'MID');
+      default:
+        return S.t('هجوم', 'FWD');
+    }
+  }
+
   Widget _build(BuildContext context, AppState s) {
     final club = s.club;
     if (club == null) return const SizedBox.shrink();
@@ -34,9 +47,30 @@ class FormationScreen extends StatelessWidget {
                 leading: GoldChip(label: _iso(s.formationCode)),
               ),
               Expanded(
-                child: ListView(
+                child: IgnorePointer(
+                  ignoring: s.lineupLocked,
+                  child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   children: [
+                    if (s.lineupLocked) ...[
+                      CardBox(
+                        color: C.surface2,
+                        child: Row(
+                          children: [
+                            const Icon(Icons.lock_outline, color: C.accentSoft, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                S.t('الماتش بدأ — التشكيلة مقفولة لحد ما الماتش يخلص.',
+                                    'Kick off — the lineup is locked until full time.'),
+                                style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft, height: 1.4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     SizedBox(
                       height: (MediaQuery.of(context).size.height * 0.50)
                           .clamp(320.0, 560.0),
@@ -93,6 +127,58 @@ class FormationScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
+                    SizedBox(
+                      height: 50,
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: s.fillLineupByPosition,
+                        icon: const Icon(Icons.auto_fix_high, size: 20),
+                        label: Text(
+                            S.t('ملء تلقائي', 'Fill automatically'),
+                            style: ts(size: 16, weight: FontWeight.w700)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: C.accentSoft,
+                          side: const BorderSide(color: C.accent),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      s.emptySlotsCount == 0
+                          ? S.t('التشكيلة كاملة — 11 لاعب.', 'The eleven is complete.')
+                          : S.t('فاضي ${s.emptySlotsCount} خانة من 11. الزرار بيحط كل لاعب في مركزه الأصلي، والأعلى تقييم في كل مركز.',
+                              '${s.emptySlotsCount} of 11 slots are empty. The button puts every player in his own position, best rated first.'),
+                      textAlign: TextAlign.center,
+                      style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.4),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(S.t('البنش · 7 لاعيبة', 'Bench · 7 players'),
+                        style: ts(size: 17, weight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    for (final p in s.benchFor(club, human: true))
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                            border: Border(bottom: BorderSide(color: C.rowDivider))),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 40,
+                              child: Text('${p.rating}',
+                                  style: numStyle(size: 15, color: C.accentSoft)),
+                            ),
+                            Expanded(
+                              child: Text(s.arabic ? p.nameAr : p.nameEn,
+                                  style: ts(size: 16, weight: FontWeight.w600)),
+                            ),
+                            Text(_groupAr(p.group),
+                                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 18),
                     GoldButton(
                       label: S.t('حفظ التشكيل', 'Save lineup'),
                       onTap: () {
@@ -106,6 +192,7 @@ class FormationScreen extends StatelessWidget {
                       },
                     ),
                   ],
+                  ),
                 ),
               ),
             ],

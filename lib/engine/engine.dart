@@ -187,6 +187,8 @@ MatchResult simulateMatch({
   required int round,
   required List<PlayerPick> homeSquad,
   required List<PlayerPick> awaySquad,
+  List<PlayerPick> homeBench = const [],
+  List<PlayerPick> awayBench = const [],
   int refereeStrictness = 2, // 0 lenient .. 4 strict
   double homePitchBoost = 0, // 0 .. 0.06 from the stadium pitch level
 }) {
@@ -243,6 +245,58 @@ MatchResult simulateMatch({
     aLambda *= pow(0.86, awayReds);
     hLambda *= pow(1.14, awayReds);
   }
+  // Automatic substitutions. Nobody touches anything: a man goes down, the
+  // nearest body on the bench of the same line takes his place. When the bench
+  // has nobody for that line the side is simply left a man short, and that
+  // shortfall really does cost it on both ends.
+  final subs = <MatchEvent>[];
+  List<PlayerPick> benchOf(List<PlayerPick> bench) => List<PlayerPick>.of(bench);
+
+  String? takeFromBench(List<PlayerPick> bench, String group) {
+    if (bench.isEmpty) return null;
+    final same = bench.indexWhere((p) => p.group == group);
+    final idx = same >= 0 ? same : 0;
+    final p = bench.removeAt(idx);
+    return p.nameAr;
+  }
+
+  for (var side = 0; side < 2; side++) {
+    final homeSide = side == 0;
+    final squad = homeSide ? homeSquad : awaySquad;
+    final bench = benchOf(homeSide ? homeBench : awayBench);
+    if (squad.isEmpty) continue;
+    if (r.nextDouble() >= 0.12) continue; // roughly one match in eight
+    final hurt = squad[r.nextInt(squad.length)];
+    final minute = 15 + r.nextInt(70);
+    subs.add(MatchEvent(
+      minute,
+      'injury',
+      homeSide ? home.clubId : away.clubId,
+      'إصابة لـ${hurt.nameAr}',
+      'Injury to ${hurt.nameEn}',
+      playerId: hurt.id,
+    ));
+    final replacement = takeFromBench(bench, hurt.group);
+    if (replacement != null) {
+      subs.add(MatchEvent(
+        minute,
+        'sub',
+        homeSide ? home.clubId : away.clubId,
+        'تبديل تلقائي: $replacement نزل مكان ${hurt.nameAr}',
+        'Automatic substitution: $replacement on for ${hurt.nameEn}',
+      ));
+    } else {
+      // no cover on the bench: a man short
+      if (homeSide) {
+        hLambda *= 0.90;
+        aLambda *= 1.10;
+      } else {
+        aLambda *= 0.90;
+        hLambda *= 1.10;
+      }
+    }
+  }
+
   hLambda = hLambda.clamp(0.06, 5.5).toDouble();
   aLambda = aLambda.clamp(0.05, 5.0).toDouble();
 
@@ -390,6 +444,7 @@ MatchResult simulateMatch({
     ));
   }
 
+  events.addAll(subs);
   events.add(const MatchEvent(45, 'halftime', null, 'نهاية الشوط الأول', 'Half time'));
   events.add(const MatchEvent(90, 'fulltime', null, 'نهاية المباراة', 'Full time'));
   events.sort((a, b) => a.minute.compareTo(b.minute));

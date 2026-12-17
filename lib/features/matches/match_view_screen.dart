@@ -42,6 +42,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
           _minute = 90;
           _done = true;
           t.cancel();
+          AppState.I.markMatchWatched();
         }
       });
     });
@@ -53,6 +54,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
       _minute = 90;
       _done = true;
     });
+    AppState.I.markMatchWatched();
   }
 
   @override
