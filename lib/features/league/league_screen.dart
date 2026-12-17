@@ -100,16 +100,6 @@ class _LeagueScreenState extends State<LeagueScreen> {
     final mine = s.club;
     return [
       CardBox(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(S.t('جدول الموسم', 'Season table'),
-                style: ts(size: 20, weight: FontWeight.w700)),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      CardBox(
         padding: const EdgeInsets.all(0),
         child: Stack(
           children: [
@@ -183,7 +173,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: ClubBadge(club: c, size: 20),
           ),
           SizedBox(
-            width: 80,
+            width: 70,
             child: Text(c?.name(ar) ?? '',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
@@ -192,21 +182,16 @@ class _LeagueScreenState extends State<LeagueScreen> {
                     height: 1.15,
                     weight: isMine ? FontWeight.w700 : FontWeight.w600)),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                _c('${r.points}', w: 40, strong: true),
-                _c('${r.played}', w: 34),
-                _c('${r.won}', w: 32),
-                _c('${r.drawn}', w: 42),
-                _c('${r.lost}', w: 36),
-                _c('${r.gf}', w: 30),
-                _c('${r.ga}', w: 40),
-                _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 34),
-              ]),
-            ),
-          ),
+          Row(children: [
+            _c('${r.points}', w: 30, strong: true),
+            _c('${r.played}', w: 26),
+            _c('${r.won}', w: 24),
+            _c('${r.drawn}', w: 26),
+            _c('${r.lost}', w: 26),
+            _c('${r.gf}', w: 26),
+            _c('${r.ga}', w: 28),
+            _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 30),
+          ]),
         ],
       ),
     );
@@ -254,21 +239,16 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Text(S.t('الفريق', 'Club'),
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                _h(S.t('نقاط', 'Pts'), 40),
-                _h(S.t('لعب', 'Pl'), 34),
-                _h(S.t('فاز', 'W'), 32),
-                _h(S.t('تعادل', 'D'), 42),
-                _h(S.t('خسر', 'L'), 36),
-                _h(S.t('له', 'GF'), 30),
-                _h(S.t('عليه', 'GA'), 40),
-                _h(S.t('+/-', 'GD'), 34),
-              ]),
-            ),
-          ),
+          Row(children: [
+            _h(S.t('ن', 'P'), 30),
+            _h(S.t('لع', 'Pl'), 26),
+            _h(S.t('ف', 'W'), 24),
+            _h(S.t('ت', 'D'), 26),
+            _h(S.t('خ', 'L'), 26),
+            _h(S.t('له', 'GF'), 26),
+            _h(S.t('ع', 'GA'), 28),
+            _h(S.t('+/-', 'GD'), 30),
+          ]),
         ],
       ),
     );

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'notifications.dart';
 import 'managers.dart';
 import 'season_cloud.dart';
+import 'scouting.dart';
 import 'dart:math';
 import '../engine/engine.dart';
 import '../engine/missions.dart';
@@ -1689,7 +1691,8 @@ class AppState extends ChangeNotifier {
       nameAr: c.ar,
       nameEn: c.en,
       squadRating: c.rating ?? 50,
-      xiRating: avg == 0 ? (c.rating ?? 50) : avg,
+      xiRating: (avg == 0 ? (c.rating ?? 50) : avg) *
+          (human && campActive ? 1 + Scouting.campBonus : 1),
       tactic: human ? tactic : _aiTactic(c),
       press: human ? press : _aiPress(c),
       styleBonus: human ? _humanBonus : _aiStyleBonus(c),
@@ -2410,6 +2413,47 @@ class AppState extends ChangeNotifier {
     _persist();
     return true;
   }
+
+  String get uidOrEmpty {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Which manager holds a club, if any.
+  Future<String?> uidOfClub(int clubId) async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('clubs')
+          .doc('$clubId')
+          .get();
+      return snap.data()?['uid'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Spends game money from the club account. False when the balance is short.
+  bool spendGameMoney(int amount) {
+    if (budget < amount) return false;
+    budget -= amount;
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  /// The camp the manager paid for this round.
+  int? campRound;
+
+  void applyCamp(int round) {
+    campRound = round;
+    notifyListeners();
+    _persist();
+  }
+
+  bool get campActive => campRound == currentRound;
 
   String? _uid() {
     try {
