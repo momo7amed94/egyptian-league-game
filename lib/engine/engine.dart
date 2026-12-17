@@ -470,3 +470,143 @@ List<LeagueRow> buildTable(List<int> clubIds, List<MatchResult> results) {
   });
   return list;
 }
+
+// ---------------------------------------------------------------------------
+// Knockout: extra time and penalty shootouts
+//
+// A cup tie that is level after 90 minutes goes to 30 minutes of extra time
+// (2 x 15) played by the same engine, with both sides carrying their fatigue
+// as a rating penalty. A tie that is still level goes to a shootout decided by
+// the takers' ratings, the opposing keeper and the squad's morale.
+// ---------------------------------------------------------------------------
+
+class ExtraTimeResult {
+  final int homeGoals; // goals scored in the 30 minutes only
+  final int awayGoals;
+  final List<MatchEvent> events; // minutes 91..120
+  const ExtraTimeResult(this.homeGoals, this.awayGoals, this.events);
+}
+
+ExtraTimeResult playExtraTime({
+  required TeamSetup home,
+  required TeamSetup away,
+  required int round,
+  required double homeFatigue, // 0 = fresh, 1 = empty tank
+  required double awayFatigue,
+}) {
+  final r = Random(matchSeed(round, home.clubId, away.clubId) ^ 0x5f3a91);
+  final hFat = homeFatigue.clamp(0.0, 1.0);
+  final aFat = awayFatigue.clamp(0.0, 1.0);
+
+  // tired legs: up to 6 rating points off, and the home edge halves
+  final hAtt = home.attack - 6.0 * hFat + 1.5;
+  final aAtt = away.attack - 6.0 * aFat;
+  final hDef = home.defence - 6.0 * hFat;
+  final aDef = away.defence - 6.0 * aFat;
+
+  // 30 minutes out of 90
+  var hLambda = (1.45 * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
+  var aLambda = (1.22 * 30.0 / 90.0) * exp((aAtt - hDef) / 32.0);
+  hLambda = hLambda.clamp(0.02, 2.2).toDouble();
+  aLambda = aLambda.clamp(0.02, 2.0).toDouble();
+
+  final hg = _poisson(r, hLambda);
+  final ag = _poisson(r, aLambda);
+
+  final events = <MatchEvent>[];
+  void addGoals(int count, int clubId, String nameAr, String nameEn, int from, int to) {
+    for (var i = 0; i < count; i++) {
+      final minute = from + r.nextInt(to - from + 1);
+      events.add(MatchEvent(minute, 'goal', clubId, 'هدف لـ $nameAr', 'Goal for $nameEn'));
+    }
+  }
+
+  addGoals(hg, home.clubId, home.nameAr, home.nameEn, 91, 105);
+  addGoals(ag, away.clubId, away.nameAr, away.nameEn, 91, 105);
+  addGoals(hg > 0 ? 0 : 0, home.clubId, home.nameAr, home.nameEn, 106, 120);
+  addGoals(0, away.clubId, away.nameAr, away.nameEn, 106, 120);
+  events.add(const MatchEvent(120, 'fulltime', null, 'نهاية الوقت الإضافي', 'End of extra time'));
+  events.sort((a, b) => a.minute.compareTo(b.minute));
+  return ExtraTimeResult(hg, ag, events);
+}
+
+class ShootoutResult {
+  final int homeScore;
+  final int awayScore;
+  final List<String> log; // one line per kick, for the timeline
+  const ShootoutResult(this.homeScore, this.awayScore, this.log);
+}
+
+/// Best-of-five, then sudden death. Each kick is scored with probability
+/// driven by the taker's rating against the opposing keeper, plus morale.
+ShootoutResult penaltyShootout({
+  required List<PlayerPick> homeSquad,
+  required List<PlayerPick> awaySquad,
+  required double homeMorale, // 0..1
+  required double awayMorale,
+  required int seed,
+}) {
+  final r = Random(seed);
+  final takers = <List<PlayerPick>>[];
+  takers.add(homeSquad.isEmpty ? const [] : (List<PlayerPick>.from(homeSquad)..sort((a, b) => b.rating.compareTo(a.rating))));
+  takers.add(awaySquad.isEmpty ? const [] : (List<PlayerPick>.from(awaySquad)..sort((a, b) => b.rating.compareTo(a.rating))));
+
+  int keeperRating(List<PlayerPick> squad) {
+    var best = 0;
+    for (final p in squad) {
+      if (p.group == 'GK' && p.rating > best) best = p.rating;
+    }
+    return best == 0 ? 55 : best;
+  }
+
+  final keepers = [keeperRating(awaySquad), keeperRating(homeSquad)];
+  final scores = [0, 0];
+  final taken = [0, 0];
+  final log = <String>[];
+
+  double chance(int side) {
+    final squad = takers[side];
+    if (squad.isEmpty) return 0.7;
+    final taker = squad[taken[side] % squad.length].rating;
+    final keeper = keepers[side];
+    final mor = side == 0 ? homeMorale : awayMorale;
+    final p = 0.62 + (taker - keeper) / 110.0 + (mor - 0.7) * 0.15;
+    return p.clamp(0.40, 0.93).toDouble();
+  }
+
+  // best of five, stopping as soon as the result cannot change
+  for (var round = 0; round < 5; round++) {
+    for (var side = 0; side < 2; side++) {
+      final scored = r.nextDouble() < chance(side);
+      taken[side]++;
+      if (scored) scores[side]++;
+      log.add('${side == 0 ? 'home' : 'away'}:${scored ? 1 : 0}');
+    }
+    final leftH = 5 - taken[0];
+    final leftA = 5 - taken[1];
+    if (scores[0] > scores[1] + leftA) break;
+    if (scores[1] > scores[0] + leftH) break;
+    if (round == 4 && scores[0] != scores[1]) break;
+  }
+
+  // sudden death
+  var guard = 0;
+  while (scores[0] == scores[1] && guard < 20) {
+    for (var side = 0; side < 2; side++) {
+      final scored = r.nextDouble() < chance(side);
+      taken[side]++;
+      if (scored) scores[side]++;
+      log.add('${side == 0 ? 'home' : 'away'}:${scored ? 1 : 0}');
+    }
+    guard++;
+  }
+  if (scores[0] == scores[1]) {
+    // practically impossible, but never leave a tie unresolved
+    if (r.nextBool()) {
+      scores[0]++;
+    } else {
+      scores[1]++;
+    }
+  }
+  return ShootoutResult(scores[0], scores[1], log);
+}
