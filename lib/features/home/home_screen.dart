@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../core/l10n.dart';
+import '../../core/fmt.dart';
+import '../../data/app_state.dart';
+import '../../data/models.dart';
+import '../../widgets/common.dart';
+import '../team/player_sheet.dart';
+import '../../engine/engine.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppState.I;
+    final club = s.club;
+    if (club == null) return const SizedBox.shrink();
+    final ranked = List<Club>.from(s.clubs)
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+
+    return Scaffold(
+      body: AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              BrandHeader(
+                kicker: s.inPrep
+                    ? S.t(
+                        'فترة إعداد · فاضل ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'يوم' : 'أيام'}',
+                        'Pre-season · ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'day' : 'days'} to go')
+                    : S.t('الجولة ${s.currentRound}', 'Round ${s.currentRound}'),
+                
+                showBack: false,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Row(
+                  children: [
+                    ClubBadge(club: club, size: 52),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(club.name(s.arabic),
+                              style: ts(size: 22, weight: FontWeight.w700)),
+                          Text(
+                            S.t('متوسط التقييم ${rating1(club.rating)} · ${club.players.length} لاعب',
+                                'Avg rating ${rating1(club.rating)} · ${club.players.length} players'),
+                            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (s.seasonOver)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: CardBox(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(S.t('الموسم خلص', 'Season over'),
+                            style: ts(size: 18, weight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Text(
+                            S.t('مركزك ${s.rankOf(club.id)} من ${s.clubs.length}',
+                                'You finished ${s.rankOf(club.id)} of ${s.clubs.length}'),
+                            style: ts(
+                                size: 15,
+                                weight: FontWeight.w400,
+                                color: C.muted)),
+                        const SizedBox(height: 10),
+                        GoldButton(
+                          label: S.t('ابدأ موسم جديد', 'Start a new season'),
+                          onTap: () => s.startNewSeason(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (s.inPrep)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: CardBox(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.hourglass_top,
+                            size: 20, color: C.accentSoft),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  S.t(
+                                      'فترة إعداد · فاضل ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'يوم' : 'أيام'}',
+                                      'Pre-season · ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'day' : 'days'} to go'),
+                                  style: ts(size: 17, weight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              Text(
+                                  S.t(
+                                      'أول جولة ${_dayName(s.nextKickoff)} الساعة ٩ مساءً',
+                                      'Round 1 ${_dayName(s.nextKickoff)} at 9 PM'),
+                                  style: ts(
+                                      size: 15,
+                                      weight: FontWeight.w400,
+                                      color: C.muted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(S.t('موسم جديد على ${club.name(s.arabic)}',
+                        'A new season at ${club.name(s.arabic)}'),
+                        style: titleStyle(size: 30)),
+                    const SizedBox(height: 8),
+                    Text(
+                      S.t('صفر نقاط، صفر أهداف، وعشرين نادي على نفس الخط. أول صافرة هي اللي هتفرق.',
+                          'Zero points, zero goals, twenty clubs on the same line. The first whistle decides it.'),
+                      style: ts(size: 16, weight: FontWeight.w400, color: C.muted, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: CardBox(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Row(
+                    children: [
+                      _stat('0', S.t('النقاط', 'Points')),
+                      _divider(),
+                      _stat('0', S.t('فارق الأهداف', 'Goal diff')),
+                      _divider(),
+                      _stat('—', S.t('الترتيب', 'Position')),
+                    ],
+                  ),
+                ),
+              ),
+              const SectionTitle(
+                'ماتشك الجاي',
+                note: 'ماتش واحد في اليوم',
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _nextMatch(context),
+              ),
+              SectionTitle(
+                S.t('فهرس الأندية', 'Club index'),
+                note: S.t('قوة الأندية · متوسط تقييم القايمة',
+                    'Club strength · squad average rating'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: CardBox(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < ranked.length; i++) _row(context, ranked[i], i + 1),
+                    ],
+                  ),
+                ),
+              ),
+              SectionTitle(
+                S.t('ماتشات الجولة ${s.currentRound}', 'Round ${s.currentRound}'),
+                note: S.t('اللعبة هي اللي بتحدد المواجهات', 'The game sets the pairings'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: CardBox(
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                  child: Column(
+                    children: [
+                      for (final f in s.roundFixtures.take(5)) _fixtureRow(context, f),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _nextMatch(BuildContext context) {
+    final s = AppState.I;
+    final f = s.myFixture;
+    if (f == null) {
+      return EmptyNote(
+        text: S.t('مفيش ماتش مجدول ليك في الجولة دي',
+            'No fixture for you in this round'),
+      );
+    }
+    final ar = s.arabic;
+    final home = s.clubById(f.homeId);
+    final away = s.clubById(f.awayId);
+    final r = s.resultFor(f);
+    return CardBox(
+      child: Column(
+        children: [
+          Text(S.t('الجولة ${f.round} · 2026/2027', 'Round ${f.round} · 2026/2027'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _teamCol(home, ar)),
+              Column(
+                children: [
+                  r == null
+                      ? Text(S.t('×', 'vs'),
+                          style: ts(size: 22, weight: FontWeight.w900, color: C.muted))
+                      : Text('${r.homeGoals} - ${r.awayGoals}',
+                          style: ts(size: 28, weight: FontWeight.w900)),
+                  const SizedBox(height: 4),
+                  Text(r == null ? S.t('لسه', 'Soon') : S.t('انتهت', 'FT'),
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: r == null ? C.muted : C.green)),
+                ],
+              ),
+              Expanded(child: _teamCol(away, ar)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _teamCol(Club? c, bool ar) {
+    return Column(
+      children: [
+        ClubBadge(club: c, size: 48),
+        const SizedBox(height: 8),
+        Text(c?.name(ar) ?? '',
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ts(size: 15, weight: FontWeight.w700, height: 1.2)),
+      ],
+    );
+  }
+
+  Widget _fixtureRow(BuildContext context, Fixture f) {
+    final s = AppState.I;
+    final ar = s.arabic;
+    final home = s.clubById(f.homeId);
+    final away = s.clubById(f.awayId);
+    final r = s.resultFor(f);
+    final mine = s.club;
+    final isMine = mine != null && (f.homeId == mine.id || f.awayId == mine.id);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: C.line.withValues(alpha: 0.6))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: Text(home?.name(ar) ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: ts(
+                          size: 15,
+                          weight: isMine ? FontWeight.w700 : FontWeight.w600)),
+                ),
+                const SizedBox(width: 6),
+                ClubBadge(club: home, size: 22),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 46,
+            child: Text(r == null ? '×' : '${r.homeGoals} - ${r.awayGoals}',
+                textAlign: TextAlign.center,
+                style: ts(size: 15, weight: FontWeight.w900)),
+          ),
+          Expanded(
+            child: Row(
+              children: [
+                ClubBadge(club: away, size: 22),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(away?.name(ar) ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                          size: 15,
+                          weight: isMine ? FontWeight.w700 : FontWeight.w600)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String v, String label) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(v, style: ts(size: 30, weight: FontWeight.w900)),
+          const SizedBox(height: 2),
+          Text(label,
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+        ],
+      ),
+    );
+  }
+
+  Widget _divider() => Container(width: 1, height: 42, color: C.line);
+
+  Widget _row(BuildContext context, Club c, int rank) {
+    return InkWell(
+      onTap: () => showClubSheet(context, c),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 26,
+              child: Text('$rank',
+                  style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
+            ),
+            ClubBadge(club: c, size: 26),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(c.name(AppState.I.arabic),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 16, weight: FontWeight.w600)),
+            ),
+            Text(rating1(c.rating),
+                style: ts(size: 16, weight: FontWeight.w700, color: C.accentSoft)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _dayName(DateTime d) {
+  const ar = [
+    'الأحد',
+    'الاتنين',
+    'التلات',
+    'الأربع',
+    'الخميس',
+    'الجمعة',
+    'السبت'
+  ];
+  const en = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday'
+  ];
+  return S.t('يوم ${ar[d.weekday % 7]}', en[d.weekday % 7]);
+}

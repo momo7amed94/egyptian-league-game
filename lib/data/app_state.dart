@@ -1,0 +1,1681 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:math';
+import '../engine/engine.dart';
+import 'formations.dart';
+import 'tactics.dart';
+
+export 'formations.dart';
+import 'game_repository.dart';
+import 'models.dart';
+import 'repository.dart';
+
+class UserSession {
+  final String email;
+  final String name;
+  const UserSession({required this.email, required this.name});
+}
+
+class CupTie {
+  final int round; // 0 R16, 1 QF, 2 SF, 3 Final
+  final int homeId;
+  final int awayId;
+  int? homeGoals;
+  int? awayGoals;
+  int? penHome;
+  int? penAway;
+  CupTie(this.round, this.homeId, this.awayId);
+  bool get played => homeGoals != null && awayGoals != null;
+  int? get winnerId {
+    if (!played) return null;
+    if (homeGoals! > awayGoals!) return homeId;
+    if (awayGoals! > homeGoals!) return awayId;
+    if (penHome != null && penAway != null) {
+      return penHome! > penAway! ? homeId : awayId;
+    }
+    return null;
+  }
+
+  String encode() =>
+      '${homeGoals ?? ''}-${awayGoals ?? ''}-${penHome ?? ''}-${penAway ?? ''}';
+}
+
+class AppState extends ChangeNotifier {
+  AppState._();
+  static final AppState I = AppState._();
+
+  final LeagueRepository repo = FirestoreLeagueRepository();
+  final LeagueRepository fallback = AssetLeagueRepository();
+
+  bool arabic = true;
+  bool firebaseReady = false;
+  bool loadingLeague = false;
+  String? loadError;
+
+  LeagueData? league;
+  UserSession? user;
+  Club? club;
+
+  final Map<String, String> lineup = {};
+  String formationCode = '4-2-3-1';
+  String styleId = 'balanced';
+  String tactic = 'balanced';
+  String press = 'mid';
+
+  // OSM-style tactics
+  String plan = 'passing';
+  int pressSlider = 50;
+  int styleSlider = 50;
+  int tempoSlider = 50;
+  String lineAttack = 'attack_only';
+  String lineMid = 'stay';
+  String lineDef = 'defend_deep';
+  String marking = 'zone';
+  bool offsideTrap = false;
+  String tackling = 'normal';
+
+  // Specialists and nationality bonus
+  final Map<String, String> specialists = {}; // captain|pens|fk|corners -> playerId
+
+  static const List<List<String>> specialistRoles = [
+    ['captain', 'الكابتن'],
+    ['pens', 'ضربات الجزاء'],
+    ['fk', 'الضربات الحرة'],
+    ['corners', 'الركنيات'],
+  ];
+
+  Player? specialistPlayer(String role) {
+    final id = specialists[role];
+    if (id == null) return null;
+    for (final p in startingXI) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  void setSpecialist(String role, String playerId) {
+    specialists[role] = playerId;
+    notifyListeners();
+    _persist();
+  }
+
+  /// Six or more players with the same nationality in the XI lift the side.
+  int get sameNationCount {
+    final counts = <String, int>{};
+    for (final p in startingXI) {
+      final n = p.nat;
+      if (n == null || n.isEmpty) continue;
+      counts[n] = (counts[n] ?? 0) + 1;
+    }
+    if (counts.isEmpty) return 0;
+    return counts.values.reduce((a, b) => a > b ? a : b);
+  }
+
+  bool get nationalityBonus => sameNationCount >= 6;
+
+  double get _specialistBonus {
+    var b = 0.0;
+    if (specialistPlayer('captain') != null) b += 0.2;
+    if (specialistPlayer('pens') != null) b += 0.15;
+    if (specialistPlayer('fk') != null) b += 0.25;
+    if (specialistPlayer('corners') != null) b += 0.25;
+    if (nationalityBonus) b += 0.8;
+    return b;
+  }
+
+  // Cup and super cup
+  final List<CupTie> cupTies = [];
+  int cupRound = 0;
+  int? cupChampionId;
+  int? superHomeId;
+  int? superAwayId;
+  int? superHomeGoals;
+  int? superAwayGoals;
+  int? superWinnerId;
+
+  static const _cupRoundNames = ['دور الـ16', 'ربع النهائي', 'نصف النهائي', 'النهائي'];
+
+  String cupRoundName(int r) =>
+      r >= 0 && r < _cupRoundNames.length ? _cupRoundNames[r] : '';
+
+  bool get cupDone => cupChampionId != null;
+
+  List<CupTie> tiesForRound(int r) => cupTies.where((t) => t.round == r).toList();
+
+  void _buildCup() {
+    cupTies.clear();
+    cupRound = 0;
+    cupChampionId = null;
+    superHomeId = null;
+    superAwayId = null;
+    superHomeGoals = null;
+    superAwayGoals = null;
+    superWinnerId = null;
+    if (clubs.isEmpty) return;
+    final seeded = [...clubs]..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    var field = seeded.take(16).map((c) => c.id).toList();
+    final me = club?.id;
+    if (me != null && !field.contains(me)) {
+      field = field.sublist(0, 15)..add(me);
+    }
+    for (var i = 0; i < 8; i++) {
+      cupTies.add(CupTie(0, field[i], field[15 - i]));
+    }
+  }
+
+  /// Cup rounds land every four league rounds.
+  void _syncCup() {
+    while (cupRound < 4) {
+      final due = 4 * (cupRound + 1);
+      if (playedRounds < due) break;
+      _simulateCupRound(cupRound);
+      cupRound++;
+    }
+    _syncSuperCup();
+  }
+
+  void _simulateCupRound(int round) {
+    final ties = tiesForRound(round);
+    for (final t in ties) {
+      if (t.played) continue;
+      final hc = clubById(t.homeId);
+      final ac = clubById(t.awayId);
+      if (hc == null || ac == null) continue;
+      final isMine = club != null && (t.homeId == club!.id || t.awayId == club!.id);
+      final res = simulateMatch(
+        refereeStrictness: refereeColours.indexOf(referee),
+        home: setupFor(hc, human: isMine && t.homeId == club!.id),
+        away: setupFor(ac, human: isMine && t.awayId == club!.id),
+        round: 100 + round,
+        homeSquad: picksFor(hc, human: isMine && t.homeId == club!.id),
+        awaySquad: picksFor(ac, human: isMine && t.awayId == club!.id),
+      );
+      t.homeGoals = res.homeGoals;
+      t.awayGoals = res.awayGoals;
+      if (res.homeGoals == res.awayGoals) {
+        final rnd = Random(matchSeed(900 + round, t.homeId, t.awayId));
+        var ph = 0;
+        var pa = 0;
+        for (var i = 0; i < 5; i++) {
+          if (rnd.nextDouble() < 0.74) ph++;
+          if (rnd.nextDouble() < 0.72) pa++;
+        }
+        while (ph == pa) {
+          if (rnd.nextBool()) {
+            ph++;
+          } else {
+            pa++;
+          }
+        }
+        t.penHome = ph;
+        t.penAway = pa;
+      }
+    }
+    if (round < 3) {
+      final winners = ties.map((t) => t.winnerId).whereType<int>().toList();
+      for (var i = 0; i + 1 < winners.length; i += 2) {
+        cupTies.add(CupTie(round + 1, winners[i], winners[i + 1]));
+      }
+    } else {
+      cupChampionId = ties.isNotEmpty ? ties.first.winnerId : null;
+    }
+  }
+
+  void _syncSuperCup() {
+    if (cupChampionId == null || superWinnerId != null) return;
+    if (playedRounds < maxRoundNo) return;
+    final leagueChampion = table.isNotEmpty ? table.first.clubId : null;
+    if (leagueChampion == null) return;
+    superHomeId ??= leagueChampion;
+    superAwayId ??= cupChampionId;
+    final hc = clubById(superHomeId!);
+    final ac = clubById(superAwayId!);
+    if (hc == null || ac == null) return;
+    final isMine = club != null && (hc.id == club!.id || ac.id == club!.id);
+    final res = simulateMatch(
+      refereeStrictness: refereeColours.indexOf(referee),
+      home: setupFor(hc, human: isMine && hc.id == club!.id),
+      away: setupFor(ac, human: isMine && ac.id == club!.id),
+      round: 500,
+      homeSquad: picksFor(hc, human: isMine && hc.id == club!.id),
+      awaySquad: picksFor(ac, human: isMine && ac.id == club!.id),
+    );
+    superHomeGoals = res.homeGoals;
+    superAwayGoals = res.awayGoals;
+    if (res.homeGoals == res.awayGoals) {
+      superWinnerId = res.homeGoals >= res.awayGoals ? hc.id : ac.id;
+    } else {
+      superWinnerId = res.homeGoals > res.awayGoals ? hc.id : ac.id;
+    }
+  }
+
+  // Money and transfers
+  int budget = 45000000;
+
+  // ---- Stadium and facilities (OSM: capacity, pitch, training ground) ----
+  static const List<int> capacityCost = [1500000, 3000000, 5000000];
+  static const List<int> pitchCost = [800000, 1600000, 2400000];
+  static const List<int> trainingCost = [1200000, 2400000, 3600000];
+  static const int seatsPerLevel = 8000;
+  static const int ticketPrice = 60; // Egyptian pounds per seat
+
+  int capacityLevel = 0; // 0..3
+  int pitchLevel = 0;
+  int trainingLevel = 0;
+  int capacityBuildDays = 0; // >0 while under construction
+  int pitchBuildDays = 0;
+  int trainingBuildDays = 0;
+  int lastMatchIncome = 0;
+  // ---- Fitness, morale, injuries and suspensions ----
+  final Map<String, int> fitness = {}; // 0..100, 100 = fresh
+  final Map<String, int> morale = {}; // 0..100
+  final Map<String, int> injuryDays = {}; // >0 = injured
+  final Map<String, int> yellows = {}; // counts toward a one-match ban
+  final Map<String, int> banDays = {}; // >0 = suspended
+
+  int fitnessPct(String id) => fitness[id] ?? 100;
+  int moralePct(String id) => morale[id] ?? 70;
+  bool injured(String id) => (injuryDays[id] ?? 0) > 0;
+  bool suspended(String id) => (banDays[id] ?? 0) > 0;
+  bool available(String id) => !injured(id) && !suspended(id);
+
+  /// Rating actually used by the engine: fitness and morale move it.
+  double effectiveRating(Player p) {
+    final base = ratingOf(p).toDouble();
+    final fit = fitnessPct(p.id) / 100.0;
+    final fitFactor = 0.85 + 0.15 * fit; // 60% fitness = 0.94
+    final mor = moralePct(p.id) / 100.0;
+    final morFactor = 0.95 + 0.10 * mor; // mood swings it +-5%
+    return base * fitFactor * morFactor;
+  }
+
+  /// One day of recovery / wear after a round.
+  void _tickPlayers({required bool won, required bool drew, required bool lost}) {
+    final c = club;
+    if (c == null) return;
+    final xi = lineup.values.toSet();
+    for (final p in c.players) {
+      final played = xi.contains(p.id);
+      // a starter spends about a third of a tank in a match and refills on
+      // the days he sits out
+      // one round is one day: the starters spend and recover a little, the
+      // rest refill properly
+      var f = fitnessPct(p.id) + 4 + (played ? -8 : 12);
+      f = f.clamp(40, 100);
+      fitness[p.id] = f;
+
+      var m = moralePct(p.id);
+      if (played) {
+        m += won ? 6 : (drew ? 1 : -6);
+      } else {
+        m -= 1;
+      }
+      morale[p.id] = m.clamp(20, 100);
+
+      if ((injuryDays[p.id] ?? 0) > 0) {
+        injuryDays[p.id] = injuryDays[p.id]! - 1;
+      }
+      if ((banDays[p.id] ?? 0) > 0) {
+        banDays[p.id] = banDays[p.id]! - 1;
+      }
+    }
+  }
+
+  /// Injuries and suspensions coming out of my own match.
+  void _applyDiscipline(MatchResult res) {
+    final c = club;
+    if (c == null) return;
+    final r = Random(res.homeGoals * 131 + res.awayGoals * 17 + currentRound);
+    // fatigue-driven injuries: the lower the fitness, the higher the risk
+    for (final id in lineup.values) {
+      final f = fitnessPct(id);
+      final risk = ((100 - f) / 100) * 0.10;
+      if (r.nextDouble() < risk) {
+        injuryDays[id] = 1 + r.nextInt(3);
+      }
+    }
+    // cards: three yellows = one match out, a red = two matches
+    for (final ev in res.events) {
+      final id = ev.playerId;
+      if (id == null) continue;
+      if (ev.type == 'card') {
+        final y = (yellows[id] ?? 0) + 1;
+        if (y >= 3) {
+          yellows[id] = 0;
+          banDays[id] = 1;
+        } else {
+          yellows[id] = y;
+        }
+      } else if (ev.type == 'red') {
+        yellows[id] = 0;
+        banDays[id] = 2;
+      }
+    }
+  }
+  final Map<String, int> playerGoals = {};
+  final Map<String, int> playerApps = {};
+  final Map<String, int> playerYellows = {};
+  final Map<String, int> playerReds = {};
+  int seasonIncome = 0;
+  int seasonWages = 0;
+
+  /// Wages paid every round: a share of the squad's market value.
+  // ---- Sponsorship: money every round, tied to the league position ----
+  int get sponsorIncome {
+    final pos = club == null ? 20 : rankOf(club!.id);
+    final p = pos <= 0 ? 20 : pos;
+    final factor = (1.7 - (p - 1) * 0.03).clamp(0.9, 1.7);
+    return (2500000 * factor).round();
+  }
+
+  int seasonSponsor = 0;
+
+  int get roundWages {
+    final v = (club?.players ?? const []).fold<int>(
+        0, (a, p) => a + marketValue(p));
+    return (v * 0.004).round();
+  }
+  final Set<String> bought = {};
+  final Set<String> sold = {};
+
+  List<Player> get marketPlayers {
+    final mine = club?.players.map((p) => p.id).toSet() ?? <String>{};
+    final all = <Player>[];
+    for (final c in clubs) {
+      for (final p in c.players) {
+        if (!mine.contains(p.id)) all.add(p);
+      }
+    }
+    all.sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    return all;
+  }
+
+  Club? clubOfPlayer(String id) {
+    for (final c in clubs) {
+      if (c.players.any((p) => p.id == id)) return c;
+    }
+    return null;
+  }
+
+  Player? playerById(String id) {
+    for (final c in clubs) {
+      for (final p in c.players) {
+        if (p.id == id) return p;
+      }
+    }
+    return null;
+  }
+
+  bool canBuy(Player p) =>
+      marketValue(p) > 0 && marketValue(p) <= budget && (club?.players.length ?? 0) < 30;
+
+  bool buy(Player p) {
+    final c = club;
+    if (c == null || !canBuy(p)) return false;
+    budget -= marketValue(p);
+    c.players.add(p);
+    bought.add(p.id);
+    sold.remove(p.id);
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  String? sellBlockedReason(Player p) {
+    final c = club;
+    if (c == null) return 'NO_CLUB';
+    final others = c.players.where((x) => x.id != p.id).toList();
+    if (others.length < 13) return 'MIN_SQUAD';
+    int count(String g) => others.where((x) => x.grp == g).length;
+    if (p.grp == 'GK' && count('GK') < 2) return 'MIN_GK';
+    if (p.grp == 'DEF' && count('DEF') < 4) return 'MIN_DEF';
+    if (p.grp == 'MID' && count('MID') < 4) return 'MIN_MID';
+    if (p.grp == 'FWD' && count('FWD') < 3) return 'MIN_FWD';
+    return null;
+  }
+
+  int sellPrice(Player p) => (marketValue(p) * 0.9).round();
+
+  bool sell(Player p) {
+    final c = club;
+    if (c == null || sellBlockedReason(p) != null) return false;
+    c.players.removeWhere((x) => x.id == p.id);
+    budget += sellPrice(p);
+    sold.add(p.id);
+    bought.remove(p.id);
+    lineup.removeWhere((k, v) => v == p.id);
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  // ---- Transfer market (OSM: list, wait, buyers, offers) ----
+  static const int maxAsks = 4; // players you can list at once
+  static const int marketSize = 12;
+  static const double minAsk = 0.75; // of the player value
+  static const double maxAsk = 2.5;
+  static const double agentFee = 0.10;
+
+  final List<Listing> market = [];
+  final Map<String, int> myAsks = {}; // playerId -> asking price
+
+  int askPriceFor(Player p) => (marketValue(p) * 1.1).round();
+
+  bool askValid(Player p, int price) {
+    final v = marketValue(p);
+    if (v <= 0) return false;
+    return price >= v * minAsk && price <= v * maxAsk;
+  }
+
+  /// Puts a player on the transfer list. He waits there for a buyer; nothing
+  /// happens instantly.
+  String? listForSale(Player p, int price) {
+    if (sellBlockedReason(p) != null) return sellBlockedReason(p);
+    if (myAsks.containsKey(p.id)) return 'ALREADY';
+    if (myAsks.length >= maxAsks) return 'LIMIT';
+    if (!askValid(p, price)) return 'PRICE';
+    myAsks[p.id] = price;
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  void unlist(String playerId) {
+    myAsks.remove(playerId);
+    notifyListeners();
+    _persist();
+  }
+
+  void ensureMarket() {
+    if (market.isEmpty) {
+      _refillMarket();
+      notifyListeners();
+    }
+  }
+
+  void _refillMarket() {
+    final mine = club?.id;
+    final r = Random(DateTime.now().millisecondsSinceEpoch % 100000);
+    var guard = 0;
+    while (market.length < marketSize && guard++ < 400) {
+      final pool = clubs.where((c) => c.id != mine).toList();
+      if (pool.isEmpty) break;
+      final c = pool[r.nextInt(pool.length)];
+      if (c.players.isEmpty) continue;
+      final p = c.players[r.nextInt(c.players.length)];
+      if (market.any((l) => l.playerId == p.id)) continue;
+      final base = marketValue(p);
+      if (base <= 0) continue;
+      final price = (base * (1.05 + r.nextDouble() * 0.40)).round();
+      market.add(Listing(p.id, c.id, price, 3));
+    }
+  }
+
+  /// One day passes: listings age, some get bought by other clubs, and the
+  /// players on my list may find a buyer. Price drives the odds.
+  void _tickMarket() {
+    final r = Random(DateTime.now().millisecondsSinceEpoch ~/ 1000 + currentRound);
+    // a listed player stays on the market until somebody buys him
+    market.removeWhere((l) => r.nextDouble() < 0.18);
+
+    final gone = <String>[];
+    for (final e in myAsks.entries) {
+      final p = playerById(e.key);
+      if (p == null) {
+        gone.add(e.key);
+        continue;
+      }
+      final value = marketValue(p).toDouble();
+      final ratio = e.value / value;
+      var chance = 0.55 - (ratio - 1.0) * 0.55;
+      chance += ((p.rating ?? 50) - 70) / 300;
+      chance = chance.clamp(0.04, 0.80);
+      if (r.nextDouble() < chance) {
+        final fee = (e.value * (1 - agentFee)).round();
+        budget += fee;
+        club?.players.removeWhere((x) => x.id == p.id);
+        sold.add(p.id);
+        bought.remove(p.id);
+        lineup.removeWhere((k, v) => v == p.id);
+        lastSaleNote = '${p.ar}|${p.en}|${e.value}';
+        gone.add(e.key);
+      }
+    }
+    for (final id in gone) {
+      myAsks.remove(id);
+    }
+    _refillMarket();
+  }
+
+  /// Sends an offer for a listed player. The selling club may accept or say no.
+  String makeOffer(Listing l) {
+    if (budget < l.price) return 'MONEY';
+    if ((club?.players.length ?? 0) >= 30) return 'FULL';
+    final p = playerById(l.playerId);
+    if (p == null) {
+      market.remove(l);
+      notifyListeners();
+      return 'GONE';
+    }
+    final value = marketValue(p).toDouble();
+    final ratio = l.price / value;
+    final r = Random(DateTime.now().millisecondsSinceEpoch);
+    var chance = 0.95 - (ratio - 1.0) * 0.75;
+    chance = chance.clamp(0.20, 0.95);
+    if (r.nextDouble() > chance) {
+      notifyListeners();
+      return 'REJECT';
+    }
+    budget -= l.price;
+    final from = clubById(l.clubId);
+    from?.players.removeWhere((x) => x.id == p.id);
+    club?.players.add(p);
+    bought.add(p.id);
+    sold.remove(p.id);
+    market.remove(l);
+    _refillMarket();
+    notifyListeners();
+    _persist();
+    return 'DONE';
+  }
+
+  String? lastSaleNote;
+
+  // Training and development
+  String trainingFocus = 'MID'; // the line the coaches work with this week
+  int devPoints = 3;
+  final Map<String, int> boosts = {}; // playerId -> rating boost
+  final Map<String, int> progress = {}; // playerId -> 0..9 toward next +1
+
+  int ratingOf(Player p) => (p.rating ?? 50) + (boosts[p.id] ?? 0);
+
+  /// One value formula for every screen: rating drives it, age and position
+  /// nudge it. 44-rated ≈ 160k, 83-rated ≈ 2.6M Egyptian pounds.
+  int marketValue(Player p) {
+    final r = ratingOf(p).clamp(30, 99).toDouble();
+    final age = p.age ?? 26;
+    final ageFactor = (1 - (age - 24) * 0.022).clamp(0.55, 1.25);
+    final posFactor = switch (p.grp) {
+      'FWD' => 1.10,
+      'MID' => 1.00,
+      'DEF' => 0.95,
+      _ => 0.88,
+    };
+    final v = 0.0094 * pow(r, 4.4) * ageFactor * posFactor;
+    return (v / 10000).round() * 10000;
+  }
+
+  int get playedRounds => (currentRound - 1).clamp(0, 38);
+
+  int get myWins {
+    final c = club;
+    if (c == null) return 0;
+    var n = 0;
+    for (final f in schedule) {
+      final r = results[f.id];
+      if (r == null) continue;
+      final mine = f.homeId == c.id
+          ? r.homeGoals
+          : (f.awayId == c.id ? r.awayGoals : null);
+      if (mine == null) continue;
+      final other = f.homeId == c.id ? r.awayGoals : r.homeGoals;
+      if (mine > other) n++;
+    }
+    return n;
+  }
+
+  int get myLosses {
+    final c = club;
+    if (c == null) return 0;
+    var n = 0;
+    for (final f in schedule) {
+      final r = results[f.id];
+      if (r == null) continue;
+      final mine = f.homeId == c.id
+          ? r.homeGoals
+          : (f.awayId == c.id ? r.awayGoals : null);
+      if (mine == null) continue;
+      final other = f.homeId == c.id ? r.awayGoals : r.homeGoals;
+      if (mine < other) n++;
+    }
+    return n;
+  }
+
+  bool isStarting(Player p) => startingXI.any((x) => x.id == p.id);
+
+  int fitnessOf(Player p) => fitnessPct(p.id);
+
+  int moraleOf(Player p) => moralePct(p.id);
+
+  int goalsOf(Player p) {
+    final c = club;
+    if (c == null) return 0;
+    var n = 0;
+    for (final f in schedule) {
+      if (f.homeId != c.id && f.awayId != c.id) continue;
+      final r = results[f.id];
+      if (r == null) continue;
+      for (final e in r.events) {
+        if (e.type != 'goal') continue;
+        if (e.textAr.contains(p.ar)) n++;
+      }
+    }
+    return n;
+  }
+
+  int appsOf(Player p) => isStarting(p) ? playedRounds : (playedRounds - 2).clamp(0, 38);
+
+  int get squadFitness {
+    final ps = club?.players ?? const <Player>[];
+    if (ps.isEmpty) return 0;
+    return (ps.map(fitnessOf).reduce((a, b) => a + b) / ps.length).round();
+  }
+
+  int get squadMorale {
+    final ps = club?.players ?? const <Player>[];
+    if (ps.isEmpty) return 0;
+    return (ps.map(moraleOf).reduce((a, b) => a + b) / ps.length).round();
+  }
+
+  void setTrainingFocus(String v) {
+    trainingFocus = v;
+    notifyListeners();
+    _persist();
+  }
+
+  bool spendDevPoint(Player p) {
+    if (devPoints <= 0) return false;
+    devPoints--;
+    boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  void _applyTraining() {
+    final c = club;
+    if (c == null) return;
+    // Three sessions of eight hours every day. The line the coach is working
+    // with gets the full sessions, the rest keep ticking over. Better training
+    // grounds multiply both.
+    for (final p in c.players) {
+      if (injured(p.id)) continue;
+      final focused = p.grp == trainingFocus;
+      final gain = ((focused ? 3 : 1) * trainingQuality).round();
+      final cur = (progress[p.id] ?? 0) + gain;
+      if (cur >= 10) {
+        if ((boosts[p.id] ?? 0) < 6) boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+        progress[p.id] = cur - 10;
+      } else {
+        progress[p.id] = cur;
+      }
+    }
+    devPoints++;
+  }
+
+  // ---------- stadium ----------
+  int get baseCapacity => 18000 + ((club?.rating ?? 50) * 600).round();
+
+  int get stadiumCapacity => baseCapacity + capacityLevel * seatsPerLevel;
+
+  bool get stadiumUnderConstruction =>
+      capacityBuildDays > 0 || pitchBuildDays > 0 || trainingBuildDays > 0;
+
+  /// Extra home performance from the pitch level: 2% per level (max 6%).
+  double get pitchHomeBoost => pitchLevel * 0.02;
+
+  /// Training quality multiplier from the training ground level.
+  double get trainingQuality => 1 + trainingLevel * 0.10;
+
+  int levelOf(String kind) => switch (kind) {
+        'capacity' => capacityLevel,
+        'pitch' => pitchLevel,
+        _ => trainingLevel,
+      };
+
+  int costOf(String kind) => switch (kind) {
+        'capacity' => capacityCost[capacityLevel.clamp(0, 2)],
+        'pitch' => pitchCost[pitchLevel.clamp(0, 2)],
+        _ => trainingCost[trainingLevel.clamp(0, 2)],
+      };
+
+  int buildDaysOf(String kind) => kind == 'capacity' ? 2 : 1;
+
+  bool canUpgrade(String kind) =>
+      levelOf(kind) < 3 &&
+      !stadiumUnderConstruction &&
+      budget >= costOf(kind);
+
+  String? startUpgrade(String kind) {
+    if (levelOf(kind) >= 3) return 'MAX';
+    if (stadiumUnderConstruction) return 'BUSY';
+    final cost = costOf(kind);
+    if (budget < cost) return 'MONEY';
+    budget -= cost;
+    final d = buildDaysOf(kind);
+    switch (kind) {
+      case 'capacity':
+        capacityBuildDays = d;
+      case 'pitch':
+        pitchBuildDays = d;
+      default:
+        trainingBuildDays = d;
+    }
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// One day passes with each round: finish whatever was being built.
+  void _tickStadium() {
+    if (capacityBuildDays > 0) {
+      capacityBuildDays--;
+      if (capacityBuildDays == 0) capacityLevel++;
+    }
+    if (pitchBuildDays > 0) {
+      pitchBuildDays--;
+      if (pitchBuildDays == 0) pitchLevel++;
+    }
+    if (trainingBuildDays > 0) {
+      trainingBuildDays--;
+      if (trainingBuildDays == 0) trainingLevel++;
+    }
+  }
+
+  /// Ticket money for a home match: seats x price, with attendance driven by
+  /// the league position. Stands under construction earn nothing (OSM rule).
+  int homeMatchIncome() {
+    if (capacityBuildDays > 0) return 0;
+    final pos = club == null ? 10 : rankOf(club!.id);
+    final posFactor = pos <= 0 ? 0.7 : (1.0 - (pos - 1) * 0.02).clamp(0.6, 1.0);
+    final seats = (stadiumCapacity * (0.72 * posFactor + 0.1)).round();
+    return seats * ticketPrice;
+  }
+
+  GamePlan get gamePlan =>
+      gamePlans.firstWhere((p) => p.id == plan, orElse: () => gamePlans[3]);
+
+  int get tacklingIndex =>
+      tacklingLevels.indexWhere((t) => t.id == tackling).clamp(0, 3);
+
+  /// Referee for the next fixture, stable per fixture id.
+  RefereeColour get referee {
+    final f = myFixture;
+    final seed = f == null ? 0 : f.id.hashCode.abs();
+    return refereeColours[seed % refereeColours.length];
+  }
+
+  bool get tackleSafe =>
+      tacklingIndex <= refereeColours[refereeColours.indexOf(referee)].maxTackle;
+
+  void setPlan(String v) => _tactics(() => plan = v);
+  void setPressSlider(int v) => _tactics(() => pressSlider = v);
+  void setStyleSlider(int v) => _tactics(() => styleSlider = v);
+  void setTempoSlider(int v) => _tactics(() => tempoSlider = v);
+  void setLineAttack(String v) => _tactics(() => lineAttack = v);
+  void setLineMid(String v) => _tactics(() => lineMid = v);
+  void setLineDef(String v) => _tactics(() => lineDef = v);
+  void setMarking(String v) => _tactics(() => marking = v);
+  void setOffsideTrap(bool v) => _tactics(() => offsideTrap = v);
+  void setTackling(String v) => _tactics(() => tackling = v);
+
+  void _tactics(VoidCallback change) {
+    change();
+    tactic = styleSlider >= 60
+        ? 'attacking'
+        : (styleSlider <= 40 ? 'defensive' : 'balanced');
+    press = pressSlider >= 66 ? 'high' : (pressSlider <= 33 ? 'low' : 'mid');
+    notifyListeners();
+    _persist();
+  }
+
+  double get _planBonus {
+    switch (plan) {
+      case 'shoot':
+        return 0.6;
+      case 'counter':
+        return 0.9;
+      case 'wings':
+        return 0.7;
+      case 'longball':
+        return 0.4;
+      default:
+        return 0.8;
+    }
+  }
+
+  List<Slot> get slots => formationFor(formationCode).slots;
+  PlayStyle get style => styleFor(styleId);
+  int get formationFit => styleFit(styleId, formationCode);
+
+  final GameRepository gameRepo = GameRepository();
+  List<Fixture> schedule = [];
+  final Map<String, MatchResult> results = {};
+  int currentRound = 1;
+  String? lastPlayedDay;
+  DateTime? seasonStart; // day 1 of the season (first preparation day)
+
+  static const int kickoffHour = 21;
+
+  /// OSM starts every season with three preparation days without league
+  /// matches. Round 1 kicks off on the fourth day.
+  static const int prepDays = 3;
+
+  int get maxRoundNo =>
+      schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
+
+  DateTime kickoffFor(int round) {
+    final s = seasonStart ?? DateTime.now();
+    return DateTime(s.year, s.month, s.day, kickoffHour)
+        .add(Duration(days: prepDays + round - 1));
+  }
+
+  /// True while the season is still in its preparation days.
+  bool get inPrep => results.isEmpty && currentRound == 1 && !matchDue;
+
+  /// Whole days left until round 1 kicks off (0 once the match is due).
+  int get prepDaysLeft {
+    final now = DateTime.now();
+    final k = nextKickoff;
+    final days = DateTime(k.year, k.month, k.day)
+        .difference(DateTime(now.year, now.month, now.day))
+        .inDays;
+    return days < 0 ? 0 : days;
+  }
+
+  DateTime get nextKickoff => kickoffFor(currentRound);
+
+  bool get matchDue => !DateTime.now().isBefore(nextKickoff);
+
+  Duration get untilKickoff => nextKickoff.difference(DateTime.now());
+
+  bool get matchPlayed {
+    final f = myFixture;
+    return f != null && results.containsKey(f.id);
+  }
+
+  bool get seasonOver =>
+      schedule.isNotEmpty && currentRound >= maxRoundNo && matchPlayed;
+
+  /// Starts the next season with the same club, squad and money.
+  void startNewSeason() {
+    results.clear();
+    playerGoals.clear();
+    playerApps.clear();
+    playerYellows.clear();
+    playerReds.clear();
+    fitness.clear();
+    morale.clear();
+    injuryDays.clear();
+    yellows.clear();
+    banDays.clear();
+    seasonIncome = 0;
+    seasonWages = 0;
+    seasonSponsor = 0;
+    lastMatchIncome = 0;
+    currentRound = 1;
+    lastPlayedDay = null;
+    seasonStart = DateTime.now();
+    cupTies.clear();
+    cupChampionId = null;
+    cupRound = 0;
+    _buildCup();
+    _buildSchedule();
+    ensureMarket();
+    notifyListeners();
+    _persist();
+  }
+
+  /// Plays the round that is due right now. One round per day at most, and
+  /// rounds missed while the app was closed are never caught up in a burst:
+  /// the season never jumps ahead of the manager.
+  int syncToNow() {
+    if (schedule.isEmpty) return 0;
+    if (seasonStart == null) seasonStart = DateTime.now();
+    if (!matchDue) return 0;
+    if (lastPlayedDay == todayKey) return 0;
+    _simulateRound();
+    if (currentRound < maxRoundNo) currentRound++;
+    _syncCup();
+    notifyListeners();
+    _persist();
+    return 1;
+  }
+  bool saving = false;
+  String? saveError;
+
+  StreamSubscription<User?>? _authSub;
+
+  List<Club> get clubs => league?.clubs ?? const <Club>[];
+
+  Club? clubById(int id) {
+    for (final c in clubs) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  void _buildSchedule() {
+    if (clubs.isEmpty) return;
+    schedule = generateSchedule(clubs.map((c) => c.id).toList());
+  }
+
+  List<Fixture> get roundFixtures =>
+      schedule.where((f) => f.round == currentRound).toList();
+
+  Fixture? get myFixture {
+    final c = club;
+    if (c == null) return null;
+    for (final f in roundFixtures) {
+      if (f.homeId == c.id || f.awayId == c.id) return f;
+    }
+    return null;
+  }
+
+  bool get playedToday {
+    final today = DateTime.now();
+    final key =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    return lastPlayedDay == key;
+  }
+
+  String get todayKey {
+    final t = DateTime.now();
+    return '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+  }
+
+  MatchResult? resultFor(Fixture f) => results[f.id];
+
+  TeamSetup setupFor(Club c, {required bool human}) {
+    final xi = human ? startingXI : c.byRating.take(11).toList();
+    var avg = 0.0;
+    if (xi.isNotEmpty) {
+      avg = xi.map(effectiveRating).reduce((a, b) => a + b) / xi.length;
+    }
+    return TeamSetup(
+      clubId: c.id,
+      nameAr: c.ar,
+      nameEn: c.en,
+      squadRating: c.rating ?? 50,
+      xiRating: avg == 0 ? (c.rating ?? 50) : avg,
+      tactic: human ? tactic : _aiTactic(c),
+      press: human ? press : _aiPress(c),
+      styleBonus: human ? _humanBonus : _aiStyleBonus(c),
+      tackling: human ? tacklingIndex : 1,
+      human: human,
+    );
+  }
+
+  double get _humanBonus {
+    var b = _planBonus;
+    b += (styleSlider - 50) / 40.0;
+    b += (tempoSlider - 50) / 90.0;
+    b += offsideTrap ? 0.35 : 0;
+    b += marking == 'man' ? 0.25 : 0.0;
+    b += tacklingIndex == 3 ? -0.5 : (tacklingIndex == 2 ? 0.2 : 0.0);
+    b += _specialistBonus;
+    final g = gamePlan.goodFormations;
+    if (g.contains(formationCode)) b += 0.6;
+    return b;
+  }
+
+  double _aiStyleBonus(Club c) {
+    final f = formations.map((x) => styleFit(_aiStyleFor(c), x.code)).reduce((a, b) => a + b);
+    return (f / formations.length) * 1.2;
+  }
+
+  String _aiStyleFor(Club c) {
+    final r = c.rating ?? 50;
+    if (r >= 62) return 'highpress';
+    if (r <= 52) return 'lowblock';
+    return 'balanced';
+  }
+
+  String _aiTactic(Club c) {
+    final r = c.rating ?? 50;
+    if (r >= 62) return 'attacking';
+    if (r <= 52) return 'defensive';
+    return 'balanced';
+  }
+
+  String _aiPress(Club c) {
+    final r = c.rating ?? 50;
+    if (r >= 60) return 'high';
+    if (r <= 50) return 'low';
+    return 'mid';
+  }
+
+  List<PlayerPick> picksFor(Club c, {required bool human}) {
+    final xi = human ? startingXI : c.byRating.take(11).toList();
+    return xi
+        .map((p) => PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()))
+        .toList();
+  }
+
+  /// Plays the user's fixture for the current round and records every other
+  /// fixture of the round so the table is always complete.
+  MatchResult? _simulateRound() {
+    final c = club;
+    if (c == null || schedule.isEmpty) return null;
+    final mine = myFixture;
+    if (mine == null) return null;
+
+    for (final f in roundFixtures) {
+      if (results.containsKey(f.id)) continue;
+      final hc = clubById(f.homeId);
+      final ac = clubById(f.awayId);
+      if (hc == null || ac == null) continue;
+      final isMine = f.id == mine.id;
+      final res = simulateMatch(
+        refereeStrictness: refereeColours.indexOf(referee),
+        home: setupFor(hc, human: isMine && f.homeId == c.id),
+        away: setupFor(ac, human: isMine && f.awayId == c.id),
+        round: f.round,
+        homePitchBoost: f.homeId == c.id ? pitchHomeBoost : 0,
+        homeSquad: picksFor(hc, human: isMine && f.homeId == c.id),
+        awaySquad: picksFor(ac, human: isMine && f.awayId == c.id),
+      );
+      results[f.id] = res;
+    }
+    final myRes = results[mine.id];
+    if (myRes != null) {
+      for (final ev in myRes.events) {
+        final pid = ev.playerId;
+        if (pid == null) continue;
+        if (ev.type == 'goal') {
+          playerGoals[pid] = (playerGoals[pid] ?? 0) + 1;
+        } else if (ev.type == 'card') {
+          playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
+        } else if (ev.type == 'red') {
+          playerReds[pid] = (playerReds[pid] ?? 0) + 1;
+        }
+      }
+      for (final id in lineup.values) {
+        playerApps[id] = (playerApps[id] ?? 0) + 1;
+      }
+      _applyDiscipline(myRes);
+      final won = (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >
+          (myRes.homeId == c.id ? myRes.awayGoals : myRes.homeGoals);
+      final drew = myRes.homeGoals == myRes.awayGoals;
+      _tickPlayers(won: won, drew: drew, lost: !won && !drew);
+    }
+    lastPlayedDay = todayKey;
+    if (mine.homeId == c.id) {
+      lastMatchIncome = homeMatchIncome();
+      budget += lastMatchIncome;
+      seasonIncome += lastMatchIncome;
+    } else {
+      lastMatchIncome = 0;
+    }
+    final wages = roundWages;
+    budget -= wages;
+    seasonWages += wages;
+    final sponsor = sponsorIncome;
+    budget += sponsor;
+    seasonSponsor += sponsor;
+    _tickStadium();
+    _tickMarket();
+    _applyTraining();
+    return results[mine.id];
+  }
+
+  void advanceRound() {
+    final maxRound = schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
+    if (currentRound < maxRound) {
+      currentRound++;
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  List<LeagueRow> get table {
+    if (schedule.isEmpty) return const [];
+    return buildTable(clubs.map((c) => c.id).toList(), results.values.toList());
+  }
+
+  int rankOf(int clubId) {
+    final t = table;
+    for (var i = 0; i < t.length; i++) {
+      if (t[i].clubId == clubId) return i + 1;
+    }
+    return 0;
+  }
+
+  Future<void> _persist() async {
+    if (!firebaseReady) return;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return;
+    }
+    if (uid == null) return;
+    saving = true;
+    final state = GameState(
+      clubId: club?.id,
+      round: currentRound,
+      results: results.map((k, v) => MapEntry(k, '${v.homeGoals}-${v.awayGoals}')),
+      lineup: Map<String, String>.from(lineup),
+      tactic: tactic,
+      press: press,
+      formation: formationCode,
+      style: styleId,
+      plan: plan,
+      pressSlider: pressSlider,
+      styleSlider: styleSlider,
+      tempoSlider: tempoSlider,
+      lineAttack: lineAttack,
+      lineMid: lineMid,
+      lineDef: lineDef,
+      marking: marking,
+      offsideTrap: offsideTrap,
+      tackling: tackling,
+      trainingFocus: trainingFocus,
+      devPoints: devPoints,
+      boosts: Map<String, int>.from(boosts),
+      budget: budget,
+      capacityLevel: capacityLevel,
+      pitchLevel: pitchLevel,
+      trainingLevel: trainingLevel,
+      capacityBuildDays: capacityBuildDays,
+      pitchBuildDays: pitchBuildDays,
+      trainingBuildDays: trainingBuildDays,
+      seasonIncome: seasonIncome,
+      seasonWages: seasonWages,
+      seasonSponsor: seasonSponsor,
+      market: market.map((l) => l.encode()).toList(),
+      asks: Map<String, int>.from(myAsks),
+      specialists: Map<String, String>.from(specialists),
+      cup: cupTies
+          .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
+          .toList(),
+      cupRound: cupRound,
+      cupChampion: cupChampionId,
+      superHome: superHomeId,
+      superAway: superAwayId,
+      superHomeGoals: superHomeGoals,
+      superAwayGoals: superAwayGoals,
+      superWinner: superWinnerId,
+      bought: bought.toList(),
+      sold: sold.toList(),
+      seasonStart: seasonStart?.toIso8601String(),
+      lastPlayedDay: lastPlayedDay,
+    );
+    final err = await gameRepo.save(uid, state);
+    if (err != null) {
+      saveError = err;
+      notifyListeners();
+    } else if (saveError != null) {
+      saveError = null;
+      notifyListeners();
+    }
+    final mine = myFixture;
+    if (mine != null) {
+      final r = results[mine.id];
+      if (r != null) {
+        final ok = await gameRepo.claimMatch(
+          uid: uid,
+          seasonId: '2026-2027',
+          matchId: mine.id,
+          homeId: mine.homeId,
+          awayId: mine.awayId,
+          homeGoals: r.homeGoals,
+          awayGoals: r.awayGoals,
+          round: mine.round,
+        );
+        if (!ok) {
+          saveError = 'MATCH_WRITE';
+          notifyListeners();
+        }
+      }
+    }
+    saving = false;
+  }
+
+  Future<void> restore(GameState g) async {
+    currentRound = g.round;
+    lastPlayedDay = g.lastPlayedDay;
+    tactic = g.tactic;
+    press = g.press;
+    formationCode = g.formation;
+    styleId = g.style;
+    plan = g.plan;
+    pressSlider = g.pressSlider;
+    styleSlider = g.styleSlider;
+    tempoSlider = g.tempoSlider;
+    lineAttack = g.lineAttack;
+    lineMid = g.lineMid;
+    lineDef = g.lineDef;
+    marking = g.marking;
+    offsideTrap = g.offsideTrap;
+    tackling = g.tackling;
+    trainingFocus = g.trainingFocus;
+    devPoints = g.devPoints;
+    boosts
+      ..clear()
+      ..addAll(g.boosts);
+    budget = g.budget;
+    capacityLevel = g.capacityLevel;
+    pitchLevel = g.pitchLevel;
+    trainingLevel = g.trainingLevel;
+    capacityBuildDays = g.capacityBuildDays;
+    pitchBuildDays = g.pitchBuildDays;
+    trainingBuildDays = g.trainingBuildDays;
+    seasonIncome = g.seasonIncome;
+    seasonWages = g.seasonWages;
+    seasonSponsor = g.seasonSponsor;
+    market
+      ..clear()
+      ..addAll(g.market.map(Listing.decode).whereType<Listing>());
+    myAsks
+      ..clear()
+      ..addAll(g.asks);
+    specialists
+      ..clear()
+      ..addAll(g.specialists);
+    cupRound = g.cupRound;
+    cupChampionId = g.cupChampion;
+    superHomeId = g.superHome;
+    superAwayId = g.superAway;
+    superHomeGoals = g.superHomeGoals;
+    superAwayGoals = g.superAwayGoals;
+    superWinnerId = g.superWinner;
+    cupTies.clear();
+    for (final row in g.cup) {
+      final parts = row.split('|');
+      if (parts.length < 4) continue;
+      final t = CupTie(int.tryParse(parts[0]) ?? 0,
+          int.tryParse(parts[1]) ?? 0, int.tryParse(parts[2]) ?? 0);
+      final sc = parts[3].split('-');
+      if (sc.length == 4) {
+        t.homeGoals = int.tryParse(sc[0]);
+        t.awayGoals = int.tryParse(sc[1]);
+        t.penHome = int.tryParse(sc[2]);
+        t.penAway = int.tryParse(sc[3]);
+      }
+      cupTies.add(t);
+    }
+    if (cupTies.isEmpty) _buildCup();
+    bought
+      ..clear()
+      ..addAll(g.bought);
+    sold
+      ..clear()
+      ..addAll(g.sold);
+    _applyTransfers();
+    seasonStart = g.seasonStart == null ? null : DateTime.tryParse(g.seasonStart!);
+    lineup.clear();
+    lineup.addAll(g.lineup);
+    pruneLineup();
+    fillEmptySlots();
+    results.clear();
+    for (final e in g.results.entries) {
+      final parts = e.value.split('-');
+      if (parts.length != 2) continue;
+      final f = schedule.where((x) => x.id == e.key).toList();
+      if (f.isEmpty) continue;
+      final hg = int.tryParse(parts[0]) ?? 0;
+      final ag = int.tryParse(parts[1]) ?? 0;
+      results[e.key] = MatchResult(
+        homeId: f.first.homeId,
+        awayId: f.first.awayId,
+        homeGoals: hg,
+        awayGoals: ag,
+        homePossession: 50,
+        homeShots: 0,
+        awayShots: 0,
+        homeOnTarget: 0,
+        awayOnTarget: 0,
+        events: const [],
+        motmAr: '',
+        motmEn: '',
+      );
+    }
+    notifyListeners();
+  }
+
+  void attachAuth() {
+    if (!firebaseReady) return;
+    _authSub?.cancel();
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((u) {
+      user = u == null
+          ? null
+          : UserSession(
+              email: u.email ?? '',
+              name: (u.displayName?.isNotEmpty ?? false)
+                  ? u.displayName!
+                  : (u.email ?? '').split('@').first,
+            );
+      if (u == null) {
+        league = null;
+        club = null;
+        lineup.clear();
+      }
+      notifyListeners();
+      if (u != null && league == null) loadLeague();
+    });
+  }
+
+  String demoScreen = 'home';
+
+  Future<void> loadDemo() async {
+    try {
+      league = await fallback.load();
+      _buildSchedule();
+      if (clubs.isNotEmpty) {
+        club = clubs.first;
+        lineup.clear();
+        lineup.addAll(defaultLineup(club!));
+        _buildCup();
+        currentRound = 1;
+        results.clear();
+        if (Uri.base.queryParameters['fresh'] == '1') {
+          // Screenshot build of a brand new season: day 1, preparation days.
+          seasonStart = DateTime.now();
+        } else {
+          // Screenshot build: show a season already in progress.
+          seasonStart =
+              DateTime.now().subtract(const Duration(days: prepDays + 9));
+          for (var i = 0; i < 9; i++) {
+            _simulateRound();
+            currentRound++;
+          }
+          _syncCup();
+        }
+      }
+      user = const UserSession(email: '', name: 'محمد');
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> loadLeague() async {
+    if (loadingLeague) return;
+    loadingLeague = true;
+    loadError = null;
+    notifyListeners();
+    try {
+      league = await repo.load();
+      _buildSchedule();
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        final g = await gameRepo.load(uid);
+        if (g != null) {
+          if (g.clubId != null) {
+            final c = clubById(g.clubId!);
+            if (c != null && club == null) {
+              club = c;
+              if (lineup.isEmpty) lineup.addAll(defaultLineup(c));
+            }
+          }
+          await restore(g);
+        }
+      }
+    } catch (e) {
+      loadError = e.toString();
+      try {
+        league ??= await fallback.load();
+        _buildSchedule();
+      } catch (_) {}
+    }
+    loadingLeague = false;
+    notifyListeners();
+  }
+
+  void toggleLang() {
+    arabic = !arabic;
+    notifyListeners();
+  }
+
+  Future<void> signIn(String email, String password) async {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email.trim(), password: password);
+  }
+
+  Future<void> signUp(String email, String password) async {
+    final cred = await FirebaseAuth.instance
+        .createUserWithEmailAndPassword(email: email.trim(), password: password);
+    final prefix = email.trim().split('@').first;
+    await cred.user?.updateDisplayName(prefix);
+  }
+
+  Future<void> signOut() async {
+    await FirebaseAuth.instance.signOut();
+    user = null;
+    club = null;
+    league = null;
+    lineup.clear();
+    notifyListeners();
+  }
+
+  void _applyTransfers() {
+    final c = club;
+    if (c == null) return;
+    for (final id in sold) {
+      c.players.removeWhere((p) => p.id == id);
+    }
+    final have = c.players.map((p) => p.id).toSet();
+    for (final id in bought) {
+      if (have.contains(id)) continue;
+      final p = playerById(id);
+      if (p != null) c.players.add(p);
+    }
+    lineup.removeWhere((k, v) => sold.contains(v));
+  }
+
+  void pickClub(Club c) {
+    club = c;
+    seasonStart = DateTime.now();
+    currentRound = 1;
+    results.clear();
+    budget = 45000000 + ((c.rating ?? 50) * 900000).round();
+    capacityLevel = 0;
+    pitchLevel = 0;
+    trainingLevel = 0;
+    capacityBuildDays = 0;
+    pitchBuildDays = 0;
+    trainingBuildDays = 0;
+    lastMatchIncome = 0;
+    seasonIncome = 0;
+    seasonWages = 0;
+    seasonSponsor = 0;
+    market.clear();
+    myAsks.clear();
+    lastSaleNote = null;
+    bought.clear();
+    sold.clear();
+    _buildCup();
+    lineup.clear();
+    lineup.addAll(defaultLineup(c));
+    notifyListeners();
+    _persist();
+  }
+
+  static const Map<String, List<String>> _rolePrefs = {
+    'GK': ['Goalkeeper'],
+    'LB': ['Left-Back'],
+    'LWB': ['Left-Back', 'Left Winger'],
+    'RB': ['Right-Back'],
+    'RWB': ['Right-Back', 'Right Winger'],
+    'CB': ['Centre-Back', 'Defensive Midfield'],
+    'DM': ['Defensive Midfield', 'Central Midfield'],
+    'CM': ['Central Midfield', 'Defensive Midfield', 'Attacking Midfield'],
+    'LM': ['Left Winger', 'Left-Back'],
+    'RM': ['Right Winger', 'Right-Back'],
+    'AML': ['Left Winger', 'Attacking Midfield'],
+    'AMR': ['Right Winger', 'Attacking Midfield'],
+    'AMC': ['Attacking Midfield', 'Central Midfield'],
+    'AM': ['Attacking Midfield', 'Central Midfield'],
+    'LW': ['Left Winger', 'Centre-Forward'],
+    'RW': ['Right Winger', 'Centre-Forward'],
+    'ST': ['Centre-Forward'],
+    'P': [],
+  };
+
+  double _roleScore(Slot slot, Player p) {
+    var score = (p.rating ?? 50).toDouble();
+    final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
+    final idx = prefs.indexOf(p.pos);
+    if (idx == 0) score += 14;
+    if (idx == 1) score += 7;
+    if (idx > 1) score += 3;
+    return score;
+  }
+
+  /// Fills every slot with the best unused player for that role.
+  Map<String, String> defaultLineup(Club c) {
+    final out = <String, String>{};
+    final used = <String>{};
+    for (final slot in slots) {
+      final pool = c.ofGroup(slot.group).where((p) => !used.contains(p.id)).toList();
+      if (pool.isEmpty) continue;
+      pool.sort((a, b) => _roleScore(slot, b).compareTo(_roleScore(slot, a)));
+      out[slot.key] = pool.first.id;
+      used.add(pool.first.id);
+    }
+    return out;
+  }
+
+  /// Fills any slot that has no player with the best free player of that
+  /// slot's group. Keeps an existing pick when the slot already has one.
+  void fillEmptySlots() {
+    final c = club;
+    if (c == null) return;
+    final used = lineup.values.toSet();
+    for (final slot in slots) {
+      if (lineup[slot.key] != null) continue;
+      final pool = c.ofGroup(slot.group).where((p) => !used.contains(p.id)).toList();
+      if (pool.isEmpty) continue;
+      pool.sort((a, b) => _roleScore(slot, b).compareTo(_roleScore(slot, a)));
+      lineup[slot.key] = pool.first.id;
+      used.add(pool.first.id);
+    }
+  }
+
+  /// Drops lineup picks whose slot does not exist in the current formation.
+  void pruneLineup() {
+    final valid = slots.map((x) => x.key).toSet();
+    lineup.removeWhere((k, v) => !valid.contains(k));
+  }
+
+  void setFormation(String code) {
+    if (code == formationCode) return;
+    formationCode = code;
+    lineup.clear();
+    final c = club;
+    if (c != null) lineup.addAll(defaultLineup(c));
+    fillEmptySlots();
+    notifyListeners();
+    _persist();
+  }
+
+  void setStyle(String id) {
+    styleId = id;
+    final st = styleFor(id);
+    tactic = st.tactic;
+    press = st.press;
+    notifyListeners();
+    _persist();
+  }
+
+  Player? playerIn(String slotKey) {
+    final id = lineup[slotKey];
+    if (id == null) return null;
+    for (final p in club?.players ?? const <Player>[]) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Replaces injured or suspended picks with the best available player of
+  /// the same line, so the eleven on the pitch can always play.
+  void ensureAvailableLineup() {
+    final c = club;
+    if (c == null) return;
+    final used = lineup.values.toSet();
+    for (final slot in slots) {
+      final id = lineup[slot.key];
+      if (id != null && available(id)) continue;
+      final pool = c.ofGroup(slot.group)
+          .where((p) => available(p.id) && !used.contains(p.id))
+          .toList();
+      if (pool.isEmpty) continue;
+      pool.sort((a, b) => effectiveRating(b).compareTo(effectiveRating(a)));
+      lineup[slot.key] = pool.first.id;
+      used.add(pool.first.id);
+    }
+  }
+
+  List<Player> get startingXI {
+    final out = <Player>[];
+    for (final s in slots) {
+      final p = playerIn(s.key);
+      if (p != null) out.add(p);
+    }
+    return out;
+  }
+
+  double get xiAverage {
+    final xi = startingXI;
+    if (xi.isEmpty) return 0;
+    var sum = 0;
+    for (final p in xi) {
+      sum += p.rating ?? 0;
+    }
+    return sum / xi.length;
+  }
+
+  void swapSlots(String fromKey, String toKey) {
+    if (fromKey == toKey) return;
+    final a = lineup[fromKey];
+    final b = lineup[toKey];
+    if (b == null) {
+      lineup.remove(fromKey);
+    } else {
+      lineup[fromKey] = b;
+    }
+    if (a == null) {
+      lineup.remove(toKey);
+    } else {
+      lineup[toKey] = a;
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  void setSlot(String slotKey, String playerId) {
+    lineup[slotKey] = playerId;
+    notifyListeners();
+  }
+
+  void setTactic(String t) {
+    tactic = t;
+    notifyListeners();
+    _persist();
+  }
+
+  void setPress(String p) {
+    press = p;
+    notifyListeners();
+    _persist();
+  }
+}
+
+class Listing {
+  final String playerId;
+  final int clubId;
+  final int price;
+  int daysLeft;
+  Listing(this.playerId, this.clubId, this.price, this.daysLeft);
+
+  String encode() => '$playerId|$clubId|$price|$daysLeft';
+
+  static Listing? decode(String raw) {
+    final p = raw.split('|');
+    if (p.length < 4) return null;
+    final price = int.tryParse(p[2]);
+    final days = int.tryParse(p[3]);
+    if (price == null || days == null) return null;
+    return Listing(p[0], int.tryParse(p[1]) ?? 0, price, days);
+  }
+}

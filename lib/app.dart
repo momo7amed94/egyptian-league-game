@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/theme.dart';
+import 'core/l10n.dart';
+import 'data/app_state.dart';
+import 'data/media_store.dart';
+import 'features/auth/login_screen.dart';
+import 'features/onboarding/club_pick_screen.dart';
+import 'features/shell/app_shell.dart';
+import 'widgets/common.dart';
+import 'features/profile/profile_screen.dart';
+import 'features/extra/extra_screens.dart';
+import 'features/extra/cup_screen.dart';
+import 'features/extra/more_screens.dart';
+import 'features/extra/numbers_screens.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/team/formation_screen.dart';
+import 'features/team/player_screen.dart';
+import 'features/team/tactics_screen.dart';
+import 'features/team/team_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/matches/matches_screen.dart';
+import 'features/league/league_screen.dart';
+import 'features/market/market_screen.dart';
+import 'main.dart' show demoMode;
+
+class EgyptLeagueApp extends StatelessWidget {
+  const EgyptLeagueApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppState.I;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'الدوري المصري',
+          theme: buildTheme(),
+          locale: s.arabic ? const Locale('ar') : const Locale('en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          builder: (context, child) => Directionality(
+            textDirection: s.arabic ? TextDirection.rtl : TextDirection.ltr,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: demoMode
+              ? _demoHome(s)
+              : ListenableBuilder(
+                  listenable: MediaStore.I,
+                  builder: (context, _) {
+                    if (s.user == null) return const LoginScreen();
+                    if (s.league == null) return const LoadingScreen();
+                    // Images ship inside the APK: no first-run download screen.
+                    if (s.club == null) return const ClubPickScreen();
+                    return const AppShell();
+                  },
+                ),
+        );
+      },
+    );
+  }
+}
+
+Widget _demoHome(AppState s) {
+  final screen = Uri.base.queryParameters['screen'] ?? 'home';
+  s.demoScreen = screen;
+  switch (screen) {
+    case 'login':
+      return const LoginScreen();
+    case 'clubs':
+      return const ClubPickScreen();
+    case 'team':
+      return const AppShell(initialTab: 2);
+    case 'formation':
+      return const FormationScreen();
+    case 'player':
+      final c = s.club;
+      if (c == null || c.players.isEmpty) return const SizedBox.shrink();
+      final sorted = [...c.players]
+        ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+      return PlayerScreen(player: sorted.first);
+    case 'tactics':
+      return const TacticsScreen();
+    case 'matches':
+      return const AppShell(initialTab: 1);
+    case 'league':
+      return const AppShell(initialTab: 3);
+    case 'market':
+      return const AppShell(initialTab: 4);
+    case 'profile':
+      return const ProfileScreen();
+    case 'settings':
+      return const SettingsScreen();
+    case 'value':
+      return const ClubValueScreen();
+    case 'comp':
+      return const CompetitivenessScreen();
+    case 'sizes':
+      return const SquadSizeScreen();
+    case 'training':
+      return const TrainingScreen();
+    case 'finance':
+      return const FinanceScreen();
+    case 'news':
+      return const NewsScreen();
+    case 'stadium':
+      return const StadiumScreen();
+    case 'transfers':
+      return const TransfersScreen();
+    case 'develop':
+      return const DevelopmentScreen();
+    case 'summary':
+      return const SeasonSummaryScreen();
+    case 'split':
+      return const SplitStandingsScreen();
+    case 'numbers':
+      return const SeasonNumbersScreen();
+    case 'cup':
+      return CupScreen(
+          initialTab: int.tryParse(Uri.base.queryParameters['tab'] ?? '0') ?? 0);
+    case 'home':
+    default:
+      return const AppShell(initialTab: 0);
+  }
+}
+
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppState.I;
+    return Scaffold(
+      body: AppBackground(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/img/brand_mark.png', height: 76, fit: BoxFit.contain),
+              const SizedBox(height: 22),
+              if (s.loadingLeague || s.loadError == null)
+                const SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: C.accent),
+                ),
+              const SizedBox(height: 16),
+              Text(S.t('بنجهّز الدوري...', 'Loading the league...'),
+                  style: ts(size: 16, weight: FontWeight.w400, color: C.muted)),
+              if (s.loadError != null && !s.loadingLeague) ...[
+                const SizedBox(height: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    S.t('مش قادر أوصل للسيرفر. هنجرب تاني.',
+                        'Cannot reach the server. Retrying.'),
+                    textAlign: TextAlign.center,
+                    style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: 200,
+                  child: GoldButton(
+                    label: S.t('حاول تاني', 'Retry'),
+                    onTap: () => s.loadLeague(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

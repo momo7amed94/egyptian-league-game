@@ -1,0 +1,302 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../core/l10n.dart';
+import '../../data/app_state.dart';
+import '../../data/models.dart';
+import '../../engine/engine.dart';
+import '../../widgets/common.dart';
+import '../extra/cup_screen.dart';
+import 'match_view_screen.dart';
+
+class MatchesScreen extends StatefulWidget {
+  const MatchesScreen({super.key});
+  @override
+  State<MatchesScreen> createState() => _MatchesScreenState();
+}
+
+class _MatchesScreenState extends State<MatchesScreen> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppState.I;
+    final club = s.club;
+    if (club == null) return const SizedBox.shrink();
+
+    return Scaffold(
+      body: AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                child: Row(
+                  children: [
+                    GoldChip(label: S.t('الجولة ${s.currentRound}', 'Round ${s.currentRound}')),
+                    const Spacer(),
+                  ],
+                ),
+              ),
+              const ScreenHeader(
+                title: 'الماتشات',
+                subtitle: 'الدوري المصري الممتاز · 2026/2027',
+                showBack: false,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(child: _seg(0, S.t('الدوري', 'League'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _seg(1, S.t('الكأس', 'Cup'))),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  children: _tab == 0 ? _leagueTab(context) : _cupTab(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _seg(int i, String label) {
+    final active = _tab == i;
+    return Material(
+      color: active ? C.accent.withValues(alpha: 0.16) : C.surface.withValues(alpha: 0.85),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _tab = i),
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: active ? C.accent : C.line),
+          ),
+          child: Text(label,
+              style: ts(
+                  size: 16,
+                  weight: active ? FontWeight.w700 : FontWeight.w400,
+                  color: active ? C.accentSoft : C.muted)),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _leagueTab(BuildContext context) {
+    final s = AppState.I;
+    final mine = s.myFixture;
+    final played = s.matchPlayed;
+    return [
+      if (mine != null)
+        CardBox(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  s.inPrep
+                      ? S.t('أول ماتش في الموسم', 'First match of the season')
+                      : S.t('ماتش النهاردة', "Today's match"),
+                  style: ts(size: 20, weight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              _fixtureRow(mine, big: true),
+              const SizedBox(height: 14),
+              if (s.matchPlayed)
+                GestureDetector(
+                  onTap: () {
+                    final res = s.results[mine.id];
+                    if (res == null) return;
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => MatchViewScreen(fixture: mine, result: res),
+                    ));
+                  },
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle, color: C.green, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          S.t('الماتش خلص. دوس تشوف الملخص.',
+                              'Full time. Tap to see the summary.'),
+                          style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Row(
+                  children: [
+                    const Icon(Icons.schedule, color: C.accentSoft, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.inPrep
+                            ? S.t(
+                                'فترة إعداد — أول جولة بعد ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'يوم' : 'أيام'} الساعة ٩',
+                                'Pre-season — round 1 in ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'day' : 'days'} at 9 PM')
+                            : S.t('الماتش النهاردة الساعة ٩ — ${_countdown(s.untilKickoff)}',
+                                "Today's match at 9 PM — in ${_countdown(s.untilKickoff)}"),
+                        style: ts(size: 16, weight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 14),
+      GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CupScreen()),
+        ),
+        child: CardBox(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              const Icon(Icons.emoji_events_outlined, size: 20, color: C.accentSoft),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(S.t('كأس مصر · دور الـ16', 'Egypt Cup · Round of 16'),
+                      style: ts(size: 16, weight: FontWeight.w600))),
+              const Icon(Icons.chevron_left, size: 20, color: C.muted),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      SectionTitle(
+        S.t('ماتشات الجولة ${s.currentRound}', 'Round ${s.currentRound} fixtures'),
+        note: S.t('اللعبة هي اللي بتحدد المواجهات', 'The game sets the pairings'),
+      ),
+      CardBox(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+        child: Column(
+          children: [
+            for (final f in s.roundFixtures) _fixtureRow(f),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+    ];
+  }
+
+  Widget _fixtureRow(Fixture f, {bool big = false}) {
+    final s = AppState.I;
+    final ar = s.arabic;
+    final home = s.clubById(f.homeId);
+    final away = s.clubById(f.awayId);
+    final r = s.resultFor(f);
+    final mine = s.club;
+    final isMine = mine != null && (f.homeId == mine.id || f.awayId == mine.id);
+
+    return InkWell(
+      onTap: r == null
+          ? null
+          : () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => MatchViewScreen(fixture: f, result: r),
+              )),
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: big ? 6 : 10, horizontal: 4),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: C.line.withValues(alpha: 0.6))),
+        ),
+        child: Row(
+          children: [
+            // home club always on the right
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: Text(home?.name(ar) ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: ts(
+                            size: big ? 17 : 15,
+                            weight: isMine ? FontWeight.w700 : FontWeight.w600)),
+                  ),
+                  const SizedBox(width: 8),
+                  ClubBadge(club: home, size: big ? 34 : 24),
+                ],
+              ),
+            ),
+            Container(
+              width: big ? 74 : 56,
+              alignment: Alignment.center,
+              child: r == null
+                  ? Text(S.t('×', 'vs'),
+                      style: ts(size: 15, weight: FontWeight.w700, color: C.muted))
+                  : Text('${r.homeGoals} - ${r.awayGoals}',
+                      style: ts(size: big ? 22 : 16, weight: FontWeight.w900)),
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  ClubBadge(club: away, size: big ? 34 : 24),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(away?.name(ar) ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                            size: big ? 17 : 15,
+                            weight: isMine ? FontWeight.w700 : FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _cupTab() {
+    return [
+      CardBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(S.t('كأس مصر', 'Egypt Cup'),
+                style: ts(size: 20, weight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Text(
+              S.t('أدوار الكأس بتفتح مع تقدم الموسم.',
+                  'Cup rounds open as the season progresses.'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      EmptyNote(
+        icon: Icons.emoji_events_outlined,
+        text: S.t('مفيش أدوار كأس لسه', 'No cup rounds yet'),
+      ),
+    ];
+  }
+}
+
+String _countdown(Duration d) {
+  if (d.isNegative) return '0';
+  final h = d.inHours;
+  final m = d.inMinutes % 60;
+  if (h >= 24) {
+    final days = d.inDays;
+    final rh = h - days * 24;
+    return '$days يوم و $rh ساعة';
+  }
+  if (h > 0) return '$h ساعة و $m دقيقة';
+  return '$m دقيقة';
+}

@@ -1,0 +1,295 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../core/l10n.dart';
+import '../../core/fmt.dart';
+import '../../data/app_state.dart';
+import '../../data/models.dart';
+import '../../widgets/common.dart';
+import '../extra/more_screens.dart';
+import '../team/player_sheet.dart';
+
+class MarketScreen extends StatefulWidget {
+  const MarketScreen({super.key});
+  @override
+  State<MarketScreen> createState() => _MarketScreenState();
+}
+
+class _MarketScreenState extends State<MarketScreen> {
+  String _g = 'ALL';
+  String _sort = 'rating';
+  String _q = '';
+
+  List<MapEntry<Player, Club>> _rows() {
+    final s = AppState.I;
+    final out = <MapEntry<Player, Club>>[];
+    for (final c in s.clubs) {
+      for (final p in c.players) {
+        if (_g != 'ALL' && p.grp != _g) continue;
+        if (_q.isNotEmpty && !p.ar.contains(_q) && !p.en.toLowerCase().contains(_q.toLowerCase())) {
+          continue;
+        }
+        out.add(MapEntry(p, c));
+      }
+    }
+    if (_sort == 'rating') {
+      out.sort((a, b) => (b.key.rating ?? 0).compareTo(a.key.rating ?? 0));
+    } else if (_sort == 'value') {
+      out.sort((a, b) => (b.key.value ?? 0).compareTo(a.key.value ?? 0));
+    } else {
+      out.sort((a, b) => (a.key.rating ?? 0).compareTo(b.key.rating ?? 0));
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppState.I;
+    final club = s.club;
+    if (club == null) return const SizedBox.shrink();
+    final rows = _rows();
+
+    return Scaffold(
+      body: AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                child: Row(
+                  children: [
+                    GoldChip(label: S.t('${rows.length} لاعب', '${rows.length} players')),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TransfersScreen()),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: C.surface2,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: C.line),
+                        ),
+                        child: Text(S.t('انتقالات', 'Transfers'),
+                            style: ts(size: 15, weight: FontWeight.w600)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const ScreenHeader(
+                title: 'السوق',
+                subtitle: 'كل لاعيبة الدوري · أسعار وتقييمات',
+                showBack: false,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (v) => setState(() => _q = v),
+                  style: ts(size: 16, weight: FontWeight.w600),
+                  decoration: InputDecoration(
+                    hintText: S.t('دور على لاعب...', 'Search a player...'),
+                    hintStyle: ts(size: 16, weight: FontWeight.w400, color: C.muted),
+                    prefixIcon: const Icon(Icons.search, color: C.muted, size: 20),
+                    filled: true,
+                    fillColor: C.surface.withValues(alpha: 0.9),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: C.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: C.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: C.accent),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 40,
+                child: Stack(
+                  children: [
+                    ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                        _chip('ALL', S.t('الكل', 'All')),
+                        _chip('GK', S.t('حراس', 'GK')),
+                        _chip('DEF', S.t('دفاع', 'DEF')),
+                        _chip('MID', S.t('وسط', 'MID')),
+                        _chip('FWD', S.t('هجوم', 'FWD')),
+                        const SizedBox(width: 6),
+                        _chipSort('rating', S.t('تقييم', 'Rating')),
+                        _chipSort('value', S.t('سعر', 'Price')),
+                        const SizedBox(width: 12),
+                      ],
+                    ),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 24,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [C.bg, C.bg.withValues(alpha: 0)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) => _row(context, rows[i]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String key, String label) {
+    final active = _g == key;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Material(
+        color: active ? C.accent.withValues(alpha: 0.16) : C.surface.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () => setState(() => _g = key),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: active ? C.accent : C.line),
+            ),
+            child: Text(label,
+                style: ts(
+                    size: 15,
+                    weight: active ? FontWeight.w700 : FontWeight.w400,
+                    color: active ? C.accentSoft : C.muted)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chipSort(String key, String label) {
+    final active = _sort == key;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Material(
+        color: active ? C.surface2 : C.surface.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () => setState(() => _sort = key),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: active ? C.accentDeep : C.line),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.swap_vert, size: 16, color: active ? C.accent : C.muted),
+                const SizedBox(width: 4),
+                Text(label,
+                    style: ts(
+                        size: 15,
+                        weight: active ? FontWeight.w700 : FontWeight.w400,
+                        color: active ? C.accentSoft : C.muted)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, MapEntry<Player, Club> e) {
+    final p = e.key;
+    final c = e.value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: C.surface.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => showPlayerSheet(context, p, c),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: C.line),
+            ),
+            child: Row(
+              children: [
+                RatingPill(rating: p.rating, size: 42),
+                const SizedBox(width: 10),
+                PlayerAvatar(player: p, size: 38),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p.ar,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 16, weight: FontWeight.w700, height: 1.2)),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          ClubBadge(club: c, size: 16),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              '${c.name(AppState.I.arabic)} · ${AppState.I.arabic ? p.posAr : p.pos}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 96,
+                  child: Text(egpShort(p.value),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
