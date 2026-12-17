@@ -49,8 +49,8 @@ class GameNotices {
         route: 'formation',
       );
 
-  static GameNotice emptyTraining() => const GameNotice(
-        key: 'training:empty',
+  static GameNotice emptyTraining([String day = '']) => GameNotice(
+        key: 'training:empty:$day',
         titleAr: 'جلسات التدريب فاضية',
         titleEn: 'Training sessions are empty',
         bodyAr: 'جلسات التدريب فاضية، حط لاعيبة في الجلسة.',

@@ -222,6 +222,103 @@ class TrainingScreen extends StatelessWidget {
     ('FWD', 'مدرب الهجوم', 'شغل على التسديد والحركة'),
   ];
 
+  Widget _slotRow(BuildContext context, AppState s, int i) {
+    final ids = s.trainingSlots[i];
+    final names = ids
+        .map((id) {
+      final p = s.playerById(id);
+      if (p == null) return '';
+      return s.arabic ? p.ar : p.en;
+    })
+        .where((n) => n.isNotEmpty)
+        .toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: C.surface.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _pickPlayers(context, s, i),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: ids.isEmpty ? C.line : C.accent),
+            ),
+            child: Row(
+              children: [
+                Text(S.t('خانة ${i + 1}', 'Slot ${i + 1}'),
+                    style: ts(size: 15, weight: FontWeight.w700)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      names.isEmpty
+                          ? S.t('فاضية — دوس تحط لاعيبة', 'Empty — tap to add players')
+                          : names.join('، '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w400,
+                          color: names.isEmpty ? C.muted : C.cream)),
+                ),
+                if (names.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => s.clearTrainingSlots(),
+                    child: const Icon(Icons.close, size: 18, color: C.muted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPlayers(BuildContext context, AppState s, int slot) async {
+    final club = s.club;
+    if (club == null) return;
+    final players = [...club.players]
+      ..sort((a, b) => s.ratingOf(b).compareTo(s.ratingOf(a)));
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.surface,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(S.t('لاعيبة خانة ${slot + 1}', 'Players for slot ${slot + 1}'),
+                style: ts(size: 18, weight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            for (final p in players)
+              ListTile(
+                dense: true,
+                title: Text(s.arabic ? p.ar : p.en,
+                    style: ts(size: 15, weight: FontWeight.w600)),
+                subtitle: Text('${p.posAr} · ${s.ratingOf(p)}',
+                    style: ts(size: 15, color: C.muted)),
+                trailing: Icon(
+                    s.trainingSlots[slot].contains(p.id)
+                        ? Icons.check_circle
+                        : Icons.add_circle_outline,
+                    color: s.trainingSlots[slot].contains(p.id)
+                        ? C.accent
+                        : C.muted),
+                onTap: () {
+                  if (s.trainingSlots[slot].contains(p.id)) {
+                    s.removeFromTrainingSlot(slot, p.id);
+                  } else {
+                    s.addToTrainingSlot(slot, p.id);
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppState.I;
@@ -267,6 +364,31 @@ class TrainingScreen extends StatelessWidget {
                             Text('${s.devPoints}',
                                 style: numStyle(
                                     size: 26, weight: FontWeight.w700, color: C.accentSoft)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      CardBox(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                S.t('جلسات التدريب · ٦ خانات',
+                                    'Training sessions · 6 slots'),
+                                style: ts(size: 18, weight: FontWeight.w700)),
+                            const SizedBox(height: 6),
+                            Text(
+                                S.t(
+                                    'حصة كل ساعتين. حط لاعيبة في الخانات — الخانة اللي مفيهاش حد بتطلّع إشعار.',
+                                    'A session every two hours. Put players in the slots — an empty set raises a notice.'),
+                                style: ts(
+                                    size: 15,
+                                    weight: FontWeight.w400,
+                                    color: C.muted,
+                                    height: 1.4)),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < s.trainingSlots.length; i++)
+                              _slotRow(context, s, i),
                           ],
                         ),
                       ),

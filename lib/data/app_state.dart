@@ -868,6 +868,55 @@ class AppState extends ChangeNotifier {
 
   // Training and development
   String trainingFocus = 'MID'; // the line the coaches work with this week
+
+  /// Six training slots. The manager puts players in each one; a session runs
+  /// every two hours (twelve a day). An empty set of slots raises a notice.
+  final List<List<String>> trainingSlots = List.generate(6, (_) => <String>[]);
+
+  bool get trainingSlotsEmpty =>
+      trainingSlots.every((slot) => slot.isEmpty);
+
+  int get trainingSlotCount =>
+      trainingSlots.fold(0, (n, slot) => n + slot.length);
+
+  void addToTrainingSlot(int slot, String playerId) {
+    if (slot < 0 || slot >= trainingSlots.length) return;
+    if (trainingSlots.any((s) => s.contains(playerId))) return;
+    trainingSlots[slot].add(playerId);
+    notifyListeners();
+    _persist();
+  }
+
+  void removeFromTrainingSlot(int slot, String playerId) {
+    if (slot < 0 || slot >= trainingSlots.length) return;
+    trainingSlots[slot].remove(playerId);
+    notifyListeners();
+    _persist();
+  }
+
+  void clearTrainingSlots() {
+    for (final s in trainingSlots) {
+      s.clear();
+    }
+    notifyListeners();
+    _persist();
+  }
+
+  Timer? _sessions;
+
+  /// A training session every two hours. The empty-slot notice is raised once
+  /// a day, not every two hours.
+  void startSessions() {
+    if (_sessions != null) return;
+    _sessions = Timer.periodic(const Duration(hours: 2), (_) => runSession());
+    runSession();
+  }
+
+  void runSession() {
+    if (schedule.isEmpty || club == null) return;
+    if (!trainingSlotsEmpty) return;
+    Notifications.I.push(GameNotices.emptyTraining(todayKey));
+  }
   int devPoints = 3;
   final Map<String, int> boosts = {}; // playerId -> rating boost
   final Map<String, int> progress = {}; // playerId -> 0..9 toward next +1
@@ -986,7 +1035,11 @@ class AppState extends ChangeNotifier {
     // grounds multiply both.
     for (final p in c.players) {
       if (injured(p.id)) continue;
-      final focused = p.grp == trainingFocus;
+      // A player the manager put in a training slot gets the full sessions;
+      // with no slots used the coach's line still drives it.
+      final focused = trainingSlotsEmpty
+          ? p.grp == trainingFocus
+          : trainingSlots.any((s) => s.contains(p.id));
       final gain = ((focused ? 3 : 1) * trainingQuality).round();
       final cur = (progress[p.id] ?? 0) + gain;
       if (cur >= 10) {
@@ -1894,6 +1947,10 @@ class AppState extends ChangeNotifier {
       offsideTrap: offsideTrap,
       tackling: tackling,
       trainingFocus: trainingFocus,
+      trainingSlots: {
+        for (var i = 0; i < trainingSlots.length; i++)
+          '$i': trainingSlots[i].join(','),
+      },
       devPoints: devPoints,
       boosts: Map<String, int>.from(boosts),
       budget: budget,
@@ -1977,6 +2034,13 @@ class AppState extends ChangeNotifier {
     offsideTrap = g.offsideTrap;
     tackling = g.tackling;
     trainingFocus = g.trainingFocus;
+    for (var i = 0; i < trainingSlots.length; i++) {
+      trainingSlots[i]
+        ..clear()
+        ..addAll((g.trainingSlots['$i'] ?? '')
+            .split(',')
+            .where((id) => id.isNotEmpty));
+    }
     devPoints = g.devPoints;
     boosts
       ..clear()

@@ -24,6 +24,8 @@ class GameState {
   final bool offsideTrap;
   final String tackling;
   final String trainingFocus;
+  /// Six training slots: slot index -> comma separated player ids.
+  final Map<String, String> trainingSlots;
   final int devPoints;
   final Map<String, int> boosts;
   final Map<String, String> specialists;
@@ -75,6 +77,7 @@ class GameState {
     this.offsideTrap = false,
     this.tackling = 'normal',
     this.trainingFocus = 'fitness',
+    this.trainingSlots = const {},
     this.devPoints = 3,
     this.boosts = const {},
     this.specialists = const {},
@@ -127,6 +130,7 @@ class GameState {
     bool? offsideTrap,
     String? tackling,
     String? trainingFocus,
+    Map<String, String>? trainingSlots,
     int? devPoints,
     Map<String, int>? boosts,
     Map<String, String>? specialists,
@@ -167,6 +171,7 @@ class GameState {
         offsideTrap: offsideTrap ?? this.offsideTrap,
         tackling: tackling ?? this.tackling,
         trainingFocus: trainingFocus ?? this.trainingFocus,
+        trainingSlots: trainingSlots ?? this.trainingSlots,
         devPoints: devPoints ?? this.devPoints,
         boosts: boosts ?? this.boosts,
         specialists: specialists ?? this.specialists,
@@ -222,6 +227,9 @@ class GameRepository {
         offsideTrap: (d['offside_trap'] as bool?) ?? false,
         tackling: (d['tackling'] as String?) ?? 'normal',
         trainingFocus: (d['training_focus'] as String?) ?? 'fitness',
+        trainingSlots: (d['training_slots'] as Map?)?.map(
+                (k, v) => MapEntry('$k', '$v')) ??
+            const {},
         specialists: Map<String, String>.from(
             (d['specialists'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ??
                 const {}),
@@ -312,6 +320,7 @@ class GameRepository {
         'offside_trap': s.offsideTrap,
         'tackling': s.tackling,
         'training_focus': s.trainingFocus,
+        'training_slots': s.trainingSlots,
         'specialists': s.specialists,
         'cup': s.cup,
         'cup_round': s.cupRound,
