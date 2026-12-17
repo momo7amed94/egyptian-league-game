@@ -86,7 +86,7 @@ void main() {
           f.round == r && (f.homeId == c.id || f.awayId == c.id));
       if (!plays) rests++;
     }
-    expect(rests, 1);
+    expect(rests, 2, reason: 'a double round robin gives every side two rest days');
   });
 
   test('a generated foreign signing is priced like the league', () async {

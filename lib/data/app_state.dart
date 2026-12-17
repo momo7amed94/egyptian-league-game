@@ -38,8 +38,8 @@ class CupTie {
   int? leg2Against;
   CupTie(this.round, this.homeId, this.awayId);
 
-  // The Egypt Cup is a single match in every round, final included.
-  bool get twoLegs => false;
+  // Every round before the final is home and away; the final is one match.
+  bool get twoLegs => round < 4;
 
   bool get played => homeGoals != null && awayGoals != null;
 
@@ -252,7 +252,7 @@ class AppState extends ChangeNotifier {
   /// Cup rounds land every four league rounds.
   void _syncCup() {
     while (cupRound < 5) {
-      final due = cupDays[cupRound];
+      final due = cupRound < 4 ? cupLegDays[cupRound * 2 + 1] : cupFinalDay;
       if (seasonDay < due) break;
       _simulateCupRound(cupRound);
       cupRound++;
@@ -1144,9 +1144,15 @@ class AppState extends ChangeNotifier {
   int get maxRoundNo =>
       schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
 
-  /// The five days the Egypt Cup owns. They carry no league round.
-  static const List<int> cupDays = [9, 15, 21, 27, 55];
-  static const int seasonDays = 56;
+  /// The nine days the Egypt Cup owns: two legs for each of the four rounds
+  /// before the final, then the final itself. They carry no league round.
+  static const List<int> cupLegDays = [9, 11, 13, 15, 17, 19, 21, 23];
+  static const int cupFinalDay = 54;
+  static const List<int> cupDays = [
+    9, 11, 13, 15, 17, 19, 21, 23, 54,
+  ];
+  static const int superCupDay = 55;
+  static const int seasonDays = 55;
 
   /// Which calendar day a league round lands on: the cup days push everything
   /// after them by a day.
@@ -1155,7 +1161,7 @@ class AppState extends ChangeNotifier {
     var r = 1;
     while (r < round) {
       day++;
-      if (!cupDays.contains(day)) r++;
+      if (!cupDays.contains(day) && day != superCupDay) r++;
     }
     return day;
   }
@@ -1183,16 +1189,30 @@ class AppState extends ChangeNotifier {
   /// The whole season as days: what happens on each one.
   List<(int day, String ar, String en)> get calendarDays {
     final out = <(int, String, String)>[];
-    final maxRound = schedule.isEmpty ? 21 : maxRoundNo;
+    final maxRound = schedule.isEmpty ? 42 : maxRoundNo;
+    const en = ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final'];
     for (var d = 1; d <= seasonDays; d++) {
       if (d <= prepDays) {
         out.add((d, 'إعداد', 'Pre-season'));
         continue;
       }
-      final cupIndex = cupDays.indexOf(d);
-      if (cupIndex >= 0) {
-        out.add((d, 'كأس مصر · ${_cupRoundNames[cupIndex]}',
-            'Egypt Cup · ${const ['R32', 'R16', 'QF', 'SF', 'Final'][cupIndex]}'));
+      if (d == superCupDay) {
+        out.add((d, 'السوبر المصري', 'Egyptian Super Cup'));
+        continue;
+      }
+      if (d == cupFinalDay) {
+        out.add((d, 'كأس مصر · النهائي', 'Egypt Cup · Final'));
+        continue;
+      }
+      final leg = cupLegDays.indexOf(d);
+      if (leg >= 0) {
+        final round = leg ~/ 2;
+        final second = leg.isOdd;
+        out.add((
+          d,
+          'كأس مصر · ${_cupRoundNames[round]}${second ? ' (الإياب)' : ' (الذهاب)'}',
+          'Egypt Cup · ${en[round]} (${second ? '2nd leg' : '1st leg'})'
+        ));
         continue;
       }
       var round = 0;
@@ -1281,7 +1301,6 @@ class AppState extends ChangeNotifier {
     if (schedule.isEmpty) return;
     for (var i = 0; i < maxRoundNo; i++) {
       _simulateRound();
-      if (currentRound == 21) _buildSplit();
       if (currentRound < maxRoundNo) currentRound++;
     }
     _syncCup();
@@ -1347,7 +1366,6 @@ class AppState extends ChangeNotifier {
     if (!lineupComplete) return 0;
     _simulateRound();
     matchWatched = false;
-    if (currentRound == 21) _buildSplit();
     if (currentRound < maxRoundNo) currentRound++;
     _syncCup();
     notifyListeners();
@@ -1420,7 +1438,7 @@ class AppState extends ChangeNotifier {
 
   void _buildSchedule() {
     if (clubs.isEmpty) return;
-    schedule = generateSchedule(clubs.map((c) => c.id).toList());
+    schedule = generateDoubleSchedule(clubs.map((c) => c.id).toList());
     _putMyClubInRoundOne();
   }
 

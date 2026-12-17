@@ -61,7 +61,7 @@ void main() {
       s.syncToNow();
     }
     expect(s.seasonOver, isTrue);
-    final oldFixtures = 210; // 21 rounds of 10 matches again
+    final oldFixtures = 420; // 42 rounds of 10 matches
     s.startNewSeason();
     expect(s.currentRound, 1);
     expect(s.results, isEmpty);
