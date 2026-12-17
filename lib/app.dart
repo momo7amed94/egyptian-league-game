@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme.dart';
 import 'core/l10n.dart';
 import 'data/app_state.dart';
+import 'data/notifications.dart';
 import 'data/media_store.dart';
 import 'features/auth/login_screen.dart';
 import 'features/onboarding/club_pick_screen.dart';
@@ -37,6 +38,7 @@ class EgyptLeagueApp extends StatelessWidget {
       builder: (context, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          navigatorKey: appNavigatorKey,
           title: 'الدوري المصري',
           theme: buildTheme(),
           locale: s.arabic ? const Locale('ar') : const Locale('en'),
@@ -51,7 +53,7 @@ class EgyptLeagueApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           ),
           home: demoMode
-              ? _demoHome(s)
+              ? _NoticeRouter(child: _demoHome(s))
               : ListenableBuilder(
                   listenable: MediaStore.I,
                   builder: (context, _) {
@@ -59,7 +61,7 @@ class EgyptLeagueApp extends StatelessWidget {
                     if (s.league == null) return const LoadingScreen();
                     // Images ship inside the APK: no first-run download screen.
                     if (s.club == null) return const ClubPickScreen();
-                    return const AppShell();
+                    return const _NoticeRouter(child: AppShell());
                   },
                 ),
         );
@@ -145,6 +147,66 @@ Widget _demoHome(AppState s) {
     default:
       return const AppShell(initialTab: 0);
   }
+}
+
+/// The navigator the notification router pushes on.
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The screen a tapped notification opens.
+Widget? screenForRoute(String route) {
+  switch (route) {
+    case 'transfers':
+      return const TransfersScreen();
+    case 'formation':
+      return const FormationScreen();
+    case 'training':
+      return const TrainingScreen();
+    case 'market':
+      return const AppShell(initialTab: 4);
+    case 'stadium':
+      return const StadiumScreen();
+    case 'match':
+      return const AppShell(initialTab: 1);
+    case 'home':
+      return const AppShell(initialTab: 0);
+    default:
+      return null;
+  }
+}
+
+/// Opens whatever a notification asked for, on top of the running app.
+class _NoticeRouter extends StatefulWidget {
+  final Widget child;
+  const _NoticeRouter({required this.child});
+  @override
+  State<_NoticeRouter> createState() => _NoticeRouterState();
+}
+
+class _NoticeRouterState extends State<_NoticeRouter> {
+  @override
+  void initState() {
+    super.initState();
+    Notifications.I.openRoute.addListener(_open);
+  }
+
+  void _open() {
+    final route = Notifications.I.openRoute.value;
+    if (route == null || route.isEmpty) return;
+    Notifications.I.openRoute.value = null;
+    final nav = appNavigatorKey.currentState;
+    if (nav == null) return;
+    final screen = screenForRoute(route);
+    if (screen != null) nav.push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  @override
+  void dispose() {
+    Notifications.I.openRoute.removeListener(_open);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class LoadingScreen extends StatelessWidget {

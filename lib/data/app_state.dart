@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'notifications.dart';
 import 'dart:math';
 import '../engine/engine.dart';
 import '../engine/missions.dart';
@@ -786,6 +787,9 @@ class AppState extends ChangeNotifier {
       foreignPlayers[id] = p;
       market.add(
           Listing(id, -2, (base * (0.95 + r.nextDouble() * 0.20)).round(), 3));
+      if (rating >= 88) {
+        Notifications.I.push(GameNotices.legend(p.ar, p.en, rating));
+      }
     }
   }
 
@@ -816,6 +820,7 @@ class AppState extends ChangeNotifier {
         bought.remove(p.id);
         lineup.removeWhere((k, v) => v == p.id);
         lastSaleNote = '${p.ar}|${p.en}|${e.value}';
+        Notifications.I.push(GameNotices.sold(p.ar, p.en));
         gone.add(e.key);
       }
     }
@@ -1050,15 +1055,24 @@ class AppState extends ChangeNotifier {
   void _tickStadium() {
     if (capacityBuildDays > 0) {
       capacityBuildDays--;
-      if (capacityBuildDays == 0) capacityLevel++;
+      if (capacityBuildDays == 0) {
+        capacityLevel++;
+        Notifications.I.push(GameNotices.stadium('$capacityLevel'));
+      }
     }
     if (pitchBuildDays > 0) {
       pitchBuildDays--;
-      if (pitchBuildDays == 0) pitchLevel++;
+      if (pitchBuildDays == 0) {
+        pitchLevel++;
+        Notifications.I.push(GameNotices.stadium('$pitchLevel'));
+      }
     }
     if (trainingBuildDays > 0) {
       trainingBuildDays--;
-      if (trainingBuildDays == 0) trainingLevel++;
+      if (trainingBuildDays == 0) {
+        trainingLevel++;
+        Notifications.I.push(GameNotices.stadium('$trainingLevel'));
+      }
     }
   }
 
@@ -1369,7 +1383,18 @@ class AppState extends ChangeNotifier {
     _maybeSplit();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
-    if (!lineupComplete) return 0;
+    if (!lineupComplete) {
+      Notifications.I.push(
+          GameNotices.missingPlayers(11 - startingXI.length));
+      return 0;
+    }
+    final due = myFixture;
+    if (due != null) {
+      final other = clubById(due.homeId == club?.id ? due.awayId : due.homeId);
+      if (other != null) {
+        Notifications.I.push(GameNotices.kickoff(other.ar, other.en));
+      }
+    }
     _simulateRound();
     _maybeSplit();
     matchWatched = false;
