@@ -126,7 +126,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: ts(size: 16, weight: FontWeight.w700)),
                     Text(
-                        '${from?.name(s.arabic) ?? ''} · ${p.posAr} · ${s.ratingOf(p)}',
+                        '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${p.posAr} · ${s.ratingOf(p)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ts(

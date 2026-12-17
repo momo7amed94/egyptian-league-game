@@ -249,6 +249,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
   Widget _eventRow(MatchEvent e, bool ar) {
     final s = AppState.I;
     final isGoal = e.type == 'goal';
+    final isFlow = e.type == 'attack' || e.type == 'tackle';
     final club = e.clubId == null ? null : s.clubById(e.clubId!);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -277,8 +278,9 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
           Expanded(
             child: Text(ar ? e.textAr : e.textEn,
                 style: ts(
-                    size: 16,
-                    weight: isGoal ? FontWeight.w700 : FontWeight.w400)),
+                        size: 16,
+                        weight: isGoal ? FontWeight.w700 : FontWeight.w400)
+                    .copyWith(color: isFlow ? C.muted : null)),
           ),
         ],
       ),

@@ -1,42 +1,47 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
+import 'package:egyptleague/data/models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  double totalFor(AppState s, List<Player> ps) {
+    if (ps.isEmpty) return 0;
+    final t = ps
+        .map((p) => (s.progress[p.id] ?? 0) + 10 * (s.boosts[p.id] ?? 0))
+        .reduce((a, b) => a + b);
+    return t / ps.length;
+  }
 
   test('the coach lifts his own line faster, and the training ground helps', () async {
     final s = AppState.I;
     await s.loadDemo();
     final club = s.club!;
     s.trainingFocus = 'FWD';
+    s.trainingLevel = 0;
     s.progress.clear();
     s.boosts.clear();
-
-    // one round of training
-    s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 1));
+    s.lastTickDayNo = 0;
+    s.seasonStart = DateTime.now().subtract(const Duration(days: 1));
     s.currentRound = 1;
     s.results.clear();
     s.lastPlayedDay = null;
     s.fillLineupByPosition();
-      s.syncToNow();
+    s.syncToNow();
 
     final fwd = club.players.where((p) => p.grp == 'FWD' && !s.injured(p.id)).toList();
     final def = club.players.where((p) => p.grp == 'DEF' && !s.injured(p.id)).toList();
-    final fwdGain = fwd.map((p) => s.progress[p.id] ?? 0).reduce((a, b) => a + b) / fwd.length;
-    final defGain = def.map((p) => s.progress[p.id] ?? 0).reduce((a, b) => a + b) / def.length;
-    expect(fwdGain, greaterThan(defGain));
+    final plainFwd = totalFor(s, fwd);
+    expect(plainFwd, greaterThan(totalFor(s, def)));
 
     // a better training ground makes every session worth more
-    final before = fwdGain;
     s.trainingLevel = 3;
     s.progress.clear();
-    s.lastPlayedDay = null;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 2));
-    s.currentRound = 2;
-    s.fillLineupByPosition();
-      s.syncToNow();
-    final after = fwd.map((p) => s.progress[p.id] ?? 0).reduce((a, b) => a + b) / fwd.length;
-    expect(after, greaterThan(before));
+    s.boosts.clear();
+    s.lastTickDayNo = 0;
+    s.seasonStart = DateTime.now().subtract(const Duration(days: 1));
+    s.syncToNow();
+    expect(totalFor(s, fwd), greaterThan(plainFwd));
   });
 
   test('upgrading the training ground changes the level the screen shows', () async {

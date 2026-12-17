@@ -5,6 +5,7 @@ import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
+import 'player_screen.dart';
 
 void showPlayerSheet(BuildContext context, Player player, Club club) {
   showModalBottomSheet<void>(
@@ -132,6 +133,28 @@ class _PlayerSheet extends StatelessWidget {
               _cell(S.t('الرقم', 'Shirt'), player.shirt?.toString() ?? '—'),
               _cell(S.t('الميلاد', 'Born'), player.dob ?? '—'),
             ],
+          ),
+          const SizedBox(height: 16),
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => PlayerScreen(player: player)),
+              );
+            },
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: C.selected,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: C.accent),
+              ),
+              child: Text(S.t('الملف الكامل', 'Full profile'),
+                  style: ts(
+                      size: 16, weight: FontWeight.w700, color: C.accentSoft)),
+            ),
           ),
           if (player.apps != null || player.goals != null || player.assists != null) ...[
             const SizedBox(height: 18),

@@ -247,8 +247,8 @@ MatchResult simulateMatch({
   var hLambda = 1.45 * exp((hAtt - away.defence) / 32.0);
   var aLambda = 1.22 * exp((aAtt - home.defence) / 32.0);
   // a well-built tactic is worth a good chunk on top of the rating points
-  hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * 0.022);
-  aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * 0.022);
+  hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * 0.06);
+  aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * 0.06);
   hLambda = hLambda.clamp(0.06, 5.5).toDouble();
   aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 
@@ -518,10 +518,54 @@ MatchResult simulateMatch({
     }
   }
 
+  // The timeline shows the match itself, not only the score: attacks and
+  // tackles come from the same seed, so the same fixture always plays the same.
+  final attackCount = ((hShots + aShots) / 2.5).round().clamp(6, 26);
+  for (var i = 0; i < attackCount; i++) {
+    final homeAttack = r.nextDouble() < hPoss / 100;
+    final side = homeAttack ? home : away;
+    final squad = homeAttack ? homeSquad : awaySquad;
+    final man = pickScorerPick(squad, r);
+    events.add(MatchEvent(
+      1 + r.nextInt(89),
+      'attack',
+      side.clubId,
+      man == null ? 'هجمة لـ${side.nameAr}' : 'هجمة لـ${side.nameAr} بقيادة ${man.nameAr}',
+      man == null
+          ? 'Attack for ${side.nameEn}'
+          : 'Attack for ${side.nameEn} through ${man.nameEn}',
+      playerId: man?.id,
+    ));
+  }
+  final tackleCount = (cards + 3).clamp(3, 9);
+  for (var i = 0; i < tackleCount; i++) {
+    final homeTackle = r.nextBool();
+    final side = homeTackle ? home : away;
+    final squad = homeTackle ? homeSquad : awaySquad;
+    final man = pickScorerPick(squad, r);
+    events.add(MatchEvent(
+      1 + r.nextInt(89),
+      'tackle',
+      side.clubId,
+      man == null ? 'تدخل من ${side.nameAr}' : 'تدخل من ${man.nameAr}',
+      man == null ? 'Tackle by ${side.nameEn}' : 'Tackle by ${man.nameEn}',
+      playerId: man?.id,
+    ));
+  }
+
   events.addAll(subs);
   events.add(const MatchEvent(45, 'halftime', null, 'نهاية الشوط الأول', 'Half time'));
   events.add(const MatchEvent(90, 'fulltime', null, 'نهاية المباراة', 'Full time'));
-  events.sort((a, b) => a.minute.compareTo(b.minute));
+  int order(String type) => switch (type) {
+        'kickoff' => 0,
+        'fulltime' => 3,
+        _ => 1,
+      };
+  events.sort((a, b) {
+    final byMinute = a.minute.compareTo(b.minute);
+    if (byMinute != 0) return byMinute;
+    return order(a.type).compareTo(order(b.type));
+  });
 
   final motmSquad = hg >= ag ? homeSquad : awaySquad;
   final motmAr = motmSquad.isEmpty ? '' : motmSquad.first.nameAr;

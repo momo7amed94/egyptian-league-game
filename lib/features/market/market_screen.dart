@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/more_screens.dart';
 import '../team/player_sheet.dart';
+import '../team/player_screen.dart';
 
 class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key});
@@ -237,7 +238,10 @@ class _MarketScreenState extends State<MarketScreen> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => showPlayerSheet(context, p, c),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PlayerScreen(player: p)),
+          ),
+          onLongPress: () => showPlayerSheet(context, p, c),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(

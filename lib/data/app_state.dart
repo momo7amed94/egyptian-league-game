@@ -581,6 +581,8 @@ class AppState extends ChangeNotifier {
   }
 
   Player? playerById(String id) {
+    final foreign = foreignPlayers[id];
+    if (foreign != null) return foreign;
     for (final c in clubs) {
       for (final p in c.players) {
         if (p.id == id) return p;
@@ -694,6 +696,62 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---- Foreign signings: a few arrive from abroad every few rounds ----
+  static const int foreignEveryRounds = 3;
+  static const int foreignPerWave = 2;
+  final Map<String, Player> foreignPlayers = {};
+  int foreignSeq = 0;
+  int lastForeignRound = 0;
+
+  static const List<(String, String, String)> _foreignPool = [
+    ('إيمانويل أوكويي', 'Emmanuel Okoye', 'نيجيري'),
+    ('كارلوس إدواردو', 'Carlos Eduardo', 'برازيلي'),
+    ('ميلوش بتروفيتش', 'Milos Petrovic', 'صربي'),
+    ('أمادو ديالو', 'Amadou Diallo', 'سنغالي'),
+    ('يوسف بن علي', 'Youssef Ben Ali', 'مغربي'),
+    ('كريم السعيدي', 'Karim Saidi', 'تونسي'),
+    ('دييغو كاردوزو', 'Diego Cardozo', 'أوروغوياني'),
+    ('جون مينساه', 'John Mensah', 'غاني'),
+    ('لوكاس فييرا', 'Lucas Vieira', 'برازيلي'),
+    ('أنطونيو ريفاس', 'Antonio Rivas', 'كولومبي'),
+  ];
+
+  static const Map<String, (String, String)> _foreignPos = {
+    'GK': ('حارس مرمى', 'GK'),
+    'DEF': ('مدافع', 'CB'),
+    'MID': ('وسط', 'CM'),
+    'FWD': ('مهاجم', 'ST'),
+  };
+
+  /// Two new faces from abroad land in the market every few rounds.
+  void _addForeignPlayers(Random r) {
+    if (currentRound - lastForeignRound < foreignEveryRounds) return;
+    lastForeignRound = currentRound;
+    const groups = ['GK', 'DEF', 'MID', 'FWD'];
+    for (var i = 0; i < foreignPerWave; i++) {
+      final pick = _foreignPool[r.nextInt(_foreignPool.length)];
+      final grp = groups[r.nextInt(groups.length)];
+      final pos = _foreignPos[grp]!;
+      final id = 'fr-${foreignSeq++}';
+      final p = Player(
+        id: id,
+        ar: pick.$1,
+        en: pick.$2,
+        posAr: pos.$1,
+        pos: pos.$2,
+        grp: grp,
+        age: 20 + r.nextInt(12),
+        nat: pick.$3,
+        rating: 62 + r.nextInt(16),
+      );
+      final base = marketValue(p);
+      if (base <= 0) continue;
+      foreignPlayers[id] = p;
+      market.add(
+          Listing(id, -2, (base * (1.05 + r.nextDouble() * 0.35)).round(), 3));
+    }
+  }
+
   /// One day passes: listings age, some get bought by other clubs, and the
   /// players on my list may find a buyer. Price drives the odds.
   void _tickMarket() {
@@ -728,6 +786,7 @@ class AppState extends ChangeNotifier {
       myAsks.remove(id);
     }
     _refillMarket();
+    _addForeignPlayers(r);
   }
 
   /// Sends an offer for a listed player. The selling club may accept or say no.
@@ -1036,6 +1095,7 @@ class AppState extends ChangeNotifier {
   final Map<String, MatchResult> results = {};
   int currentRound = 1;
   String? lastPlayedDay;
+  int lastTickDayNo = 0;
   DateTime? seasonStart; // day 1 of the season (first preparation day)
 
   static const int kickoffHour = 21;
@@ -1212,6 +1272,7 @@ class AppState extends ChangeNotifier {
     currentRound = 1;
     lastPlayedDay = null;
     seasonStart = DateTime.now();
+    lastTickDayNo = 0;
     cupTies.clear();
     cupChampionId = null;
     cupRound = 0;
@@ -1225,9 +1286,25 @@ class AppState extends ChangeNotifier {
   /// Plays the round that is due right now. One round per day at most, and
   /// rounds missed while the app was closed are never caught up in a burst:
   /// the season never jumps ahead of the manager.
+  /// One calendar day passes: training, building work and the transfer market
+  /// move on every day from the day the manager signs, match or no match.
+  void _tickDays() {
+    final d = seasonDay;
+    if (d == lastTickDayNo) return;
+    final from = d > lastTickDayNo ? lastTickDayNo + 1 : d;
+    final n = (d - from + 1).clamp(1, 14);
+    lastTickDayNo = d;
+    for (var i = 0; i < n; i++) {
+      _tickStadium();
+      _tickMarket();
+      _applyTraining();
+    }
+  }
+
   int syncToNow() {
     if (schedule.isEmpty) return 0;
     if (seasonStart == null) seasonStart = DateTime.now();
+    _tickDays();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
     if (!lineupComplete) return 0;
@@ -1443,9 +1520,6 @@ class AppState extends ChangeNotifier {
       }
       lastPlayedDay = todayKey;
       lastMatchIncome = 0;
-      _tickStadium();
-      _tickMarket();
-      _applyTraining();
       return null;
     }
 
@@ -1504,9 +1578,6 @@ class AppState extends ChangeNotifier {
     final sponsor = sponsorIncome;
     budget += sponsor;
     seasonSponsor += sponsor;
-    _tickStadium();
-    _tickMarket();
-    _applyTraining();
     return results[mine.id];
   }
 
@@ -1886,19 +1957,18 @@ class AppState extends ChangeNotifier {
         _buildCup();
         currentRound = 1;
         results.clear();
-        if (Uri.base.queryParameters['fresh'] == '1') {
-          // Screenshot build of a brand new season: day 1, preparation days.
-          seasonStart = DateTime.now();
-        } else {
-          // Screenshot build: show a season already in progress.
-          seasonStart =
-              DateTime.now().subtract(const Duration(days: prepDays + 9));
-          for (var i = 0; i < 9; i++) {
-            _simulateRound();
-            currentRound++;
-          }
-          _syncCup();
+        // The game always opens on round one, day one: three preparation
+        // days, then round 1 on day four. A screenshot that needs a season in
+        // progress asks for it explicitly with ?played=<rounds>.
+        seasonStart = DateTime.now();
+        lastTickDayNo = 0;
+        final played =
+            int.tryParse(Uri.base.queryParameters['played'] ?? '') ?? 0;
+        for (var i = 0; i < played; i++) {
+          _simulateRound();
+          currentRound++;
         }
+        if (played > 0) _syncCup();
       }
       // The demo plays nine rounds, and an injury can empty a slot on the way,
       // so the screenshot build tops the eleven back up.
@@ -2008,6 +2078,7 @@ class AppState extends ChangeNotifier {
   void pickClub(Club c) {
     club = c;
     seasonStart = DateTime.now();
+    lastTickDayNo = 0;
     currentRound = 1;
     results.clear();
     budget = 45000000 + ((c.rating ?? 50) * 900000).round();
