@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math';
 import '../engine/engine.dart';
+import '../engine/missions.dart';
 import 'formations.dart';
 import 'tactics.dart';
 
@@ -404,6 +405,10 @@ class AppState extends ChangeNotifier {
 
   // Money and transfers
   int budget = 45000000;
+
+  /// Mission ids whose reward has already been paid. Persisted; the progress
+  /// itself is always recomputed from results, so it cannot drift.
+  final Set<String> claimedMissions = {};
 
   // ---- Stadium and facilities (OSM: capacity, pitch, training ground) ----
   static const List<int> capacityCost = [1500000, 3000000, 5000000];
@@ -1425,6 +1430,97 @@ class AppState extends ChangeNotifier {
     return 0;
   }
 
+  // ---- Missions and achievements -------------------------------------------
+  // Everything is read back from state the game already keeps, so a mission's
+  // progress always matches the scores, transfers and cup run on the screens.
+
+  MissionStats get missionStats {
+    final me = club?.id;
+    var played = 0, wins = 0, draws = 0, losses = 0, gf = 0, ga = 0, clean = 0;
+    var streak = 0, best = 0;
+    if (me != null && schedule.isNotEmpty) {
+      final mine = schedule
+          .where((f) => f.homeId == me || f.awayId == me)
+          .toList()
+        ..sort((a, b) => a.round.compareTo(b.round));
+      for (final f in mine) {
+        final r = results[f.id];
+        if (r == null) continue;
+        played++;
+        final home = f.homeId == me;
+        final my = home ? r.homeGoals : r.awayGoals;
+        final op = home ? r.awayGoals : r.homeGoals;
+        gf += my;
+        ga += op;
+        if (op == 0) clean++;
+        if (my >= op) {
+          streak++;
+          if (streak > best) best = streak;
+          if (my > op) {
+            wins++;
+          } else {
+            draws++;
+          }
+        } else {
+          losses++;
+          streak = 0;
+        }
+      }
+    }
+    var points = 0;
+    if (me != null) {
+      for (final row in table) {
+        if (row.clubId == me) {
+          points = row.points;
+          break;
+        }
+      }
+    }
+    return MissionStats(
+      played: played,
+      wins: wins,
+      draws: draws,
+      losses: losses,
+      goalsFor: gf,
+      goalsAgainst: ga,
+      cleanSheets: clean,
+      bestUnbeaten: best,
+      bought: bought.length,
+      sold: sold.length,
+      devSpent: boosts.values.fold(0, (a, b) => a + b),
+      cupRound: cupRound,
+      cupWon: (me != null && cupChampionId == me) ? 1 : 0,
+      superWon: (me != null && superWinnerId == me) ? 1 : 0,
+      rank: me == null ? 0 : rankOf(me),
+      points: points,
+    );
+  }
+
+  List<MissionView> get missions =>
+      buildMissionViews(missionStats, claimedMissions);
+
+  int get claimableRewards => claimableCount(missions);
+
+  MissionView? missionById(String id) {
+    for (final m in missions) {
+      if (m.def.id == id) return m;
+    }
+    return null;
+  }
+
+  /// Pays a finished mission once. Returns null on success, or the reason.
+  String? claimMission(String id) {
+    final m = missionById(id);
+    if (m == null) return 'UNKNOWN';
+    if (m.claimed) return 'CLAIMED';
+    if (!m.done) return 'NOT_READY';
+    claimedMissions.add(id);
+    budget += m.def.reward;
+    _persist();
+    notifyListeners();
+    return null;
+  }
+
   Future<void> _persist() async {
     if (!firebaseReady) return;
     String? uid;
@@ -1484,6 +1580,7 @@ class AppState extends ChangeNotifier {
       sold: sold.toList(),
       seasonStart: seasonStart?.toIso8601String(),
       lastPlayedDay: lastPlayedDay,
+      claimedMissions: claimedMissions.toList(),
     );
     final err = await gameRepo.save(uid, state);
     if (err != null) {
@@ -1539,6 +1636,9 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(g.boosts);
     budget = g.budget;
+    claimedMissions
+      ..clear()
+      ..addAll(g.claimedMissions);
     capacityLevel = g.capacityLevel;
     pitchLevel = g.pitchLevel;
     trainingLevel = g.trainingLevel;

@@ -5,6 +5,7 @@ import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
+import '../extra/missions_screen.dart';
 import '../team/player_sheet.dart';
 import '../../engine/engine.dart';
 
@@ -122,6 +123,47 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const MissionsScreen())),
+                  child: CardBox(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.emoji_events_outlined,
+                            size: 22, color: C.accentSoft),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(S.t('المهام والمكافآت', 'Missions & rewards'),
+                                  style: ts(size: 17, weight: FontWeight.w700)),
+                              const SizedBox(height: 3),
+                              Text(
+                                  s.claimableRewards > 0
+                                      ? S.t(
+                                          rewardsReadyAr(s.claimableRewards),
+                                          '${s.claimableRewards} reward${s.claimableRewards == 1 ? '' : 's'} ready')
+                                      : S.t('إنجازات ومهام بفلوس تدخل رصيدك',
+                                          'Missions and achievements that pay'),
+                                  style: ts(
+                                      size: 15,
+                                      weight: FontWeight.w400,
+                                      color: C.muted)),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_left, size: 20, color: C.faint),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 18),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

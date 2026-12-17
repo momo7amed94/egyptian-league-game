@@ -51,6 +51,7 @@ class GameState {
   final List<String> sold;
   final String? seasonStart;
   final String? lastPlayedDay;
+  final List<String> claimedMissions;
 
   const GameState({
     this.clubId,
@@ -99,6 +100,7 @@ class GameState {
     this.sold = const [],
     this.seasonStart,
     this.lastPlayedDay,
+    this.claimedMissions = const [],
   });
 
   GameState copyWith({
@@ -137,6 +139,7 @@ class GameState {
     List<String>? sold,
     String? seasonStart,
     String? lastPlayedDay,
+    List<String>? claimedMissions,
   }) =>
       GameState(
         clubId: clubId ?? this.clubId,
@@ -174,6 +177,7 @@ class GameState {
         sold: sold ?? this.sold,
         seasonStart: seasonStart ?? this.seasonStart,
         lastPlayedDay: lastPlayedDay ?? this.lastPlayedDay,
+        claimedMissions: claimedMissions ?? this.claimedMissions,
       );
 }
 
@@ -243,6 +247,9 @@ class GameRepository {
                 const {}),
         seasonStart: d['season_start'] as String?,
         lastPlayedDay: d['last_played_day'] as String?,
+        claimedMissions:
+            (d['missions_claimed'] as List?)?.map((e) => '$e').toList() ??
+                const [],
       );
     } catch (_) {
       return null;
@@ -298,6 +305,7 @@ class GameRepository {
         'boosts': s.boosts,
         'season_start': s.seasonStart,
         'last_played_day': s.lastPlayedDay,
+        'missions_claimed': s.claimedMissions,
         'updated_at': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return null;

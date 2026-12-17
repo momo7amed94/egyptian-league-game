@@ -66,3 +66,12 @@ String ageOf(int? age) => age == null ? '—' : '$age';
 /// Percent inside Arabic text: wrapped in a left-to-right isolate so the
 /// number and the sign never flip.
 String pct(num v) => '\u2066${v.round()}%\u2069';
+
+/// Arabic count for waiting mission rewards (١، ٢، ٣-١٠، ١١+ each take a
+/// different form).
+String rewardsReadyAr(int n) {
+  if (n == 1) return 'مكافأة واحدة جاهزة للاستلام';
+  if (n == 2) return 'مكافأتين جاهزتين للاستلام';
+  if (n >= 3 && n <= 10) return '$n مكافآت جاهزة للاستلام';
+  return '$n مكافأة جاهزة للاستلام';
+}

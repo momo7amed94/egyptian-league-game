@@ -11,6 +11,7 @@ import 'widgets/common.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/extra/extra_screens.dart';
 import 'features/extra/cup_screen.dart';
+import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
 import 'features/extra/numbers_screens.dart';
 import 'features/settings/settings_screen.dart';
@@ -128,6 +129,8 @@ Widget _demoHome(AppState s) {
       return const SplitStandingsScreen();
     case 'numbers':
       return const SeasonNumbersScreen();
+    case 'missions':
+      return const MissionsScreen();
     case 'cup':
       return CupScreen(
           initialTab: int.tryParse(Uri.base.queryParameters['tab'] ?? '0') ?? 0);
