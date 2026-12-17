@@ -18,6 +18,13 @@ String egp(int? v) {
   return '\u2066$body\u2069';
 }
 
+/// The exact amount, always spelled out in full (1,450,000 جنيه), for sums
+/// that have to add up on screen. egp() shortens anything over a million.
+String egpExact(int? v) {
+  if (v == null) return '—';
+  return '\u2066${_group(v)} جنيه\u2069';
+}
+
 /// signed amount: the sign sits before the number, the unit after it
 String egpSigned(int v) =>
     '\u2066${v < 0 ? '−' : '+'} ${v.abs() >= 1000000 ? egpShort(v.abs()) : '${_group(v.abs())} جنيه'}\u2069';

@@ -152,7 +152,7 @@ class LoadingScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/img/brand_mark.png', height: 76, fit: BoxFit.contain),
+              Image.asset('assets/img/brand_official.jpg', height: 76, fit: BoxFit.contain),
               const SizedBox(height: 22),
               if (s.loadingLeague || s.loadError == null)
                 const SizedBox(

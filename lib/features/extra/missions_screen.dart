@@ -42,8 +42,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     title: S.t('المهام والمكافآت', 'Missions & rewards'),
                     subtitle: open > 0
                         ? S.t(
-                            '${rewardsReadyAr(open)} · ${egpShort(readyMoney)}',
-                            '$open reward${open == 1 ? '' : 's'} ready · ${egpShort(readyMoney)}')
+                            '${rewardsReadyAr(open)} · ${egpExact(readyMoney)}',
+                            '$open reward${open == 1 ? '' : 's'} ready · ${egpExact(readyMoney)}')
                         : S.t('كل المكافآت المتاحة اتستلمت',
                             'All available rewards collected'),
                   ),
@@ -153,7 +153,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 Text(S.t('مستلم من المهام', 'Collected'),
                     style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
                 const SizedBox(height: 3),
-                Text(egp(earned), style: numStyle(size: 18, color: C.green)),
+                Text(egpExact(earned), style: numStyle(size: 18, color: C.green)),
               ],
             ),
           ),

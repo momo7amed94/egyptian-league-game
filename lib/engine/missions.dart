@@ -119,7 +119,7 @@ const List<MissionDef> missionDefs = [
     id: 'clean3',
     titleAr: 'شباك نظيفة',
     titleEn: 'Clean sheets',
-    descAr: 'اخرج من 3 ماتشات من غير هدف',
+    descAr: '3 ماتشات من غير ما تستقبل هدف',
     descEn: 'Keep 3 clean sheets',
     group: MissionGroup.mission,
     target: 3,

@@ -97,21 +97,12 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 10),
               Center(
                 child: SizedBox(
-                  height: 240,
-                  child: Image.asset('assets/img/brand_full.webp', fit: BoxFit.contain),
+                  height: 300,
+                  child: Image.asset('assets/img/brand_official.jpg', fit: BoxFit.contain),
                 ),
               ),
               const SizedBox(height: 16),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: S.t('الدوري ', 'Egyptian '), style: titleStyle(size: 38)),
-                  TextSpan(
-                      text: S.t('المصري', 'League'),
-                      style: titleStyle(size: 38, color: C.accentSoft)),
-                ]),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
+
               Text(
                 S.t('21 نادي · دوري وكأس وسوبر · 685 لاعب',
                     '21 clubs · league, cup and super cup · 685 players'),
