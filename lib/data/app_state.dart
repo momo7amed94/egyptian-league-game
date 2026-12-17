@@ -1346,6 +1346,7 @@ class AppState extends ChangeNotifier {
       styleBonus: human ? _humanBonus : _aiStyleBonus(c),
       tackling: human ? tacklingIndex : 1,
       human: human,
+      positionPenalty: human ? lineupPenalty : 0,
     );
   }
 
@@ -1887,6 +1888,15 @@ class AppState extends ChangeNotifier {
           _syncCup();
         }
       }
+      if (Uri.base.queryParameters['badlineup'] == '1' && club != null) {
+        // Screenshot build: a striker in goal and a defender up front.
+        final gkSlot = slots.firstWhere((x) => x.group == 'GK');
+        final stSlot = slots.lastWhere((x) => x.group == 'FWD');
+        final striker = club!.players.firstWhere((p) => p.grp == 'FWD');
+        final defender = club!.players.firstWhere((p) => p.grp == 'DEF');
+        lineup[gkSlot.key] = striker.id;
+        lineup[stSlot.key] = defender.id;
+      }
       user = const UserSession(email: '', name: 'محمد');
       // Screenshot build for the season-rollover screen: play a season out.
       if (Uri.base.queryParameters['screen'] == 'rollover') demoRollSeason();
@@ -2017,6 +2027,64 @@ class AppState extends ChangeNotifier {
     'ST': ['Centre-Forward'],
     'P': [],
   };
+
+  static const Map<String, int> _lineOf = {'GK': 0, 'DEF': 1, 'MID': 2, 'FWD': 3};
+
+  /// Is this player standing in the exact role the slot asks for?
+  bool _exactRole(Slot slot, Player p) {
+    final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
+    return prefs.isNotEmpty && prefs.first == p.pos;
+  }
+
+  /// Rating points the team loses for one player standing out of position.
+  /// Same line but another role -1.5, next line -3.0, two lines away -5.0, and
+  /// anybody in goal who is not a goalkeeper (or the other way round) -8.0.
+  double slotPenalty(Slot slot, Player p) {
+    final slotLine = _lineOf[slot.group] ?? 2;
+    final playerLine = _lineOf[p.grp] ?? 2;
+    if (slotLine == 0 || playerLine == 0) {
+      return slotLine == playerLine ? 0 : 8.0;
+    }
+    final gap = (slotLine - playerLine).abs();
+    if (gap == 0) return _exactRole(slot, p) ? 0 : 1.5;
+    return gap == 1 ? 3.0 : 5.0;
+  }
+
+  /// The whole eleven added up. Subtracted from both the attack and the
+  /// defence before the goal rate is worked out.
+  double get lineupPenalty {
+    var total = 0.0;
+    for (final slot in slots) {
+      final p = playerIn(slot.key);
+      if (p == null) continue;
+      total += slotPenalty(slot, p);
+    }
+    return total;
+  }
+
+  /// Every player standing out of place, in the manager's words.
+  List<String> get outOfPlace {
+    final out = <String>[];
+    for (final slot in slots) {
+      final p = playerIn(slot.key);
+      if (p == null) continue;
+      final pen = slotPenalty(slot, p);
+      if (pen == 0) continue;
+      out.add('${p.ar} (${p.posAr}) في مركز ${slot.labelAr} — خصم \u2066${pen.toStringAsFixed(1)}\u2069');
+    }
+    return out;
+  }
+
+  /// What the manager sees before kick off.
+  List<String> get lineupWarnings {
+    final list = outOfPlace;
+    if (list.isEmpty) return const <String>[];
+    final total = lineupPenalty;
+    return [
+      ...list,
+      'إجمالي النقص في قوة الفريق: خصم \u2066${total.toStringAsFixed(1)}\u2069',
+    ];
+  }
 
   double _roleScore(Slot slot, Player p) {
     var score = (p.rating ?? 50).toDouble();

@@ -109,6 +109,27 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   style: ts(size: 20, weight: FontWeight.w700)),
               const SizedBox(height: 12),
               _fixtureRow(mine, big: true),
+              if (s.lineupWarnings.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (final w in s.lineupWarnings)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.warning_amber_rounded,
+                            color: C.accentSoft, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(w,
+                              style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w600,
+                                  color: C.accentSoft)),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
               const SizedBox(height: 14),
               if (s.matchPlayed)
                 GestureDetector(

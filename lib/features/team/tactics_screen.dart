@@ -32,6 +32,37 @@ class TacticsScreen extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                       children: [
+                        if (s.lineupWarnings.isNotEmpty) ...[
+                          CardBox(
+                            color: C.surface2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.warning_amber_rounded,
+                                        color: C.accentSoft, size: 20),
+                                    const SizedBox(width: 8),
+                                    Text(S.t('قبل ما تنزل الملعب', 'Before kick off'),
+                                        style: ts(size: 17, weight: FontWeight.w700)),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                for (final w in s.lineupWarnings)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Text(w,
+                                        style: ts(
+                                            size: 15,
+                                            weight: FontWeight.w400,
+                                            color: C.cream,
+                                            height: 1.45)),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         _section(S.t('خطة اللعب', 'Game plan'), s.gamePlan.ar),
                         const SizedBox(height: 4),
                         SizedBox(

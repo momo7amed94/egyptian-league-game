@@ -17,6 +17,9 @@ class TeamSetup {
   final double styleBonus; // formation/style fit, roughly -2..+2
   final int tackling; // 0 careful .. 3 reckless
   final bool human;
+  /// Points taken off both the attack and the defence because players are
+  /// standing outside their own position. Summed over the eleven.
+  final double positionPenalty;
 
   const TeamSetup({
     required this.clubId,
@@ -29,6 +32,7 @@ class TeamSetup {
     this.styleBonus = 0,
     this.tackling = 1,
     this.human = false,
+    this.positionPenalty = 0,
   });
 
   double get attack {
@@ -37,6 +41,7 @@ class TeamSetup {
     if (tactic == 'defensive') a -= 3.5;
     if (press == 'high') a += 1.4;
     a += styleBonus.clamp(-8.0, 8.0);
+    a -= positionPenalty;
     return a;
   }
 
@@ -47,6 +52,7 @@ class TeamSetup {
     if (press == 'high') d -= 1.2;
     if (press == 'low') d += 1.2;
     d += styleBonus.clamp(-8.0, 8.0);
+    d -= positionPenalty;
     return d;
   }
 }
