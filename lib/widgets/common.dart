@@ -112,19 +112,12 @@ class BrandHeader extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset('assets/img/brand_players.png', height: 30),
-                      const SizedBox(width: 7),
-                      Text('الدوري المصري',
-                          style: ts(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              family: 'Almarai',
-                              height: 1.0)),
-                    ],
-                  ),
+                  Text('الدوري المصري',
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          family: 'Almarai',
+                          height: 1.0)),
                 ],
               ),
             ),

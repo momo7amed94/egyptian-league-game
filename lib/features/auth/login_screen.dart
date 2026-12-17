@@ -98,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Center(
                 child: SizedBox(
                   height: 300,
-                  child: Image.asset('assets/img/brand_official.jpg', fit: BoxFit.contain),
+                  child: Image.asset('assets/img/brand_transparent.png', fit: BoxFit.contain),
                 ),
               ),
               const SizedBox(height: 16),
