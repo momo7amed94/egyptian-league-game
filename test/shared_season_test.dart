@@ -12,7 +12,7 @@ void main() {
     expect(c.roundFor(today.subtract(const Duration(days: 3))), 1,
         reason: 'round one plays on day four');
     expect(c.roundFor(today.subtract(const Duration(days: 4))), 2);
-    expect(c.roundFor(today.subtract(const Duration(days: 30))), 27);
+    expect(c.roundFor(today.subtract(const Duration(days: 30))), 28);
     expect(c.roundFor(today.subtract(const Duration(days: 400))), 34,
         reason: 'a season never runs past the last round');
   });
@@ -22,7 +22,7 @@ void main() {
     final s = AppState.I;
     await s.loadDemo();
     final start = DateTime.now().subtract(const Duration(days: 20));
-    expect(SeasonCloud.I.roundFor(start), 17);
+    expect(SeasonCloud.I.roundFor(start), 18);
     // the same fixtures for everybody: the schedule does not depend on the club
     final a = s.schedule.map((f) => f.id).toList();
     expect(a.length, 210);
