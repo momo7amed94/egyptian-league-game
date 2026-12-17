@@ -12,8 +12,8 @@ class SplitStandingsScreen extends StatelessWidget {
     final s = AppState.I;
     final ar = s.arabic;
     final rows = s.table;
-    final top = rows.take(6).toList();
-    final rest = rows.skip(6).toList();
+    final top = rows.take(AppState.championshipSize).toList();
+    final rest = rows.skip(AppState.championshipSize).toList();
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -21,7 +21,7 @@ class SplitStandingsScreen extends StatelessWidget {
             children: [
               ScreenHeader(
                 title: S.t('ترتيب المجموعتين', 'Split standings'),
-                subtitle: S.t('بيتحدد بعد الجولة 19', 'Set after round 19'),
+                subtitle: S.t('بيتحدد بعد الجولة 21', 'Set after round 21'),
               ),
               Expanded(
                 child: ListView(
@@ -37,7 +37,7 @@ class SplitStandingsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     _groupTitle(S.t('مجموعة البطولة', 'Championship group'),
-                        S.t('7 أندية', '7 clubs')),
+                        S.t('${AppState.championshipSize} أندية', '${AppState.championshipSize} clubs')),
                     const SizedBox(height: 8),
                     for (var i = 0; i < top.length; i++) _row(top[i], i + 1, ar),
                     const SizedBox(height: 16),

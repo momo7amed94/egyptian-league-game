@@ -317,9 +317,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
       const SizedBox(height: 10),
       Row(
         children: [
-          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 12 ماتش', '7 clubs · 12 matches'))),
+          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 6 ماتش لكل فريق', '7 clubs · 6 matches each'))),
           const SizedBox(width: 10),
-          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('14 نادي · 26 ماتش', '14 clubs · 26 matches'))),
+          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('14 نادي · 13 ماتش لكل فريق', '14 clubs · 13 matches each'))),
         ],
       ),
       const SizedBox(height: 14),
