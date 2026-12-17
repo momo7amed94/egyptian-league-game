@@ -34,4 +34,38 @@ void main() {
     expect(s.syncToNow(), 0);
     expect(s.currentRound, 2);
   });
+
+  test('a finished season can roll over into a new one', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    expect(s.seasonOver, isFalse);
+    // play the first phase so the league splits, then the last round
+    s.currentRound = 19;
+    s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 19));
+    s.lastPlayedDay = null;
+    s.syncToNow();
+    expect(s.splitDone, isTrue);
+    // play every one of my own remaining fixtures
+    for (var i = 0; i < 40; i++) {
+      final mine = s.schedule
+          .where((f) => (f.homeId == s.club!.id || f.awayId == s.club!.id) &&
+              !s.results.containsKey(f.id))
+          .toList();
+      if (mine.isEmpty) break;
+      s.currentRound = mine.first.round;
+      s.seasonStart = DateTime.now().subtract(Duration(
+          days: AppState.prepDays + s.currentRound + 1));
+      s.lastPlayedDay = null;
+      s.syncToNow();
+    }
+    expect(s.seasonOver, isTrue);
+    final oldFixtures = 190; // 19 rounds of 10 matches again
+    s.startNewSeason();
+    expect(s.currentRound, 1);
+    expect(s.results, isEmpty);
+    expect(s.schedule.length, oldFixtures);
+    expect(s.seasonIncome, 0);
+    expect(s.seasonSponsor, 0);
+    expect(s.inPrep, isTrue);
+  });
 }

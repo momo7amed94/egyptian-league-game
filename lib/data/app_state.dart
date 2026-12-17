@@ -895,8 +895,14 @@ class AppState extends ChangeNotifier {
     return f != null && results.containsKey(f.id);
   }
 
-  bool get seasonOver =>
-      schedule.isNotEmpty && currentRound >= maxRoundNo && matchPlayed;
+  bool get seasonOver {
+    final c = club;
+    if (c == null || schedule.isEmpty) return false;
+    final mine = schedule
+        .where((f) => f.homeId == c.id || f.awayId == c.id)
+        .toList();
+    return mine.isNotEmpty && mine.every((f) => results.containsKey(f.id));
+  }
 
   /// Starts the next season with the same club, squad and money.
   void startNewSeason() {
@@ -936,6 +942,7 @@ class AppState extends ChangeNotifier {
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
     _simulateRound();
+    if (currentRound == 19) _buildSplit();
     if (currentRound < maxRoundNo) currentRound++;
     _syncCup();
     notifyListeners();
@@ -955,6 +962,26 @@ class AppState extends ChangeNotifier {
     }
     return null;
   }
+
+  /// The Egyptian Premier League split: after the single round of 19 matches
+  /// the table breaks into a championship group (1-6) and a relegation group
+  /// (7-20), and each group plays its own single round.
+  void _buildSplit() {
+    if (schedule.any((f) => f.round > 19)) return;
+    final t = table;
+    if (t.length < 20) return;
+    final top = t.take(6).map((r) => r.clubId).toList();
+    final rest = t.skip(6).map((r) => r.clubId).toList();
+    for (final f in generateSchedule(top, seed: 707070)) {
+      schedule.add(Fixture(f.round + 19, f.homeId, f.awayId));
+    }
+    for (final f in generateSchedule(rest, seed: 808080)) {
+      schedule.add(Fixture(f.round + 19, f.homeId, f.awayId));
+    }
+    schedule.sort((a, b) => a.round.compareTo(b.round));
+  }
+
+  bool get splitDone => schedule.any((f) => f.round > 19);
 
   void _buildSchedule() {
     if (clubs.isEmpty) return;

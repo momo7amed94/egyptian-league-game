@@ -20,6 +20,10 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
   int _minute = 0;
   Timer? _t;
   bool _done = false;
+  double _speed = 1; // x1, x2, x4
+
+  // ninety minutes of football in about five real minutes at x1
+  static const int _msPerMinute = 3200;
 
   @override
   void initState() {
@@ -29,7 +33,8 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
 
   void _start() {
     _t?.cancel();
-    _t = Timer.periodic(const Duration(milliseconds: 1300), (t) {
+    _t = Timer.periodic(
+        Duration(milliseconds: (_msPerMinute / _speed).round()), (t) {
       if (!mounted) return;
       setState(() {
         _minute += 1;
@@ -103,7 +108,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                               Text('$hg - $ag',
                                   style: ts(size: 40, weight: FontWeight.w900)),
                               const SizedBox(height: 2),
-                              Text(_done ? S.t('انتهت', 'FT') : "د' $_minute",
+                              Text(_done ? S.t('انتهت', 'FT') : S.t('الدقيقة $_minute', 'Minute $_minute'),
                                   style: ts(
                                       size: 15,
                                       weight: FontWeight.w700,
@@ -123,20 +128,65 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                           valueColor: const AlwaysStoppedAnimation(C.accent),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (final sp in [1.0, 2.0, 4.0]) ...[
+                            GestureDetector(
+                              onTap: _done
+                                  ? null
+                                  : () {
+                                      setState(() => _speed = sp);
+                                      _start();
+                                    },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                decoration: BoxDecoration(
+                                  color: _speed == sp ? C.selected : C.surface2,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: _speed == sp ? C.accent : C.line),
+                                ),
+                                child: Text(
+                                    S.t('×${sp.round()}', 'x${sp.round()}'),
+                                    style: numStyle(
+                                        size: 15,
+                                        weight: FontWeight.w700,
+                                        color: _speed == sp
+                                            ? C.accentSoft
+                                            : C.muted)),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 10),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                  itemCount: visible.length,
-                  itemBuilder: (context, i) {
-                    final e = visible[visible.length - 1 - i];
-                    return _eventRow(e, ar);
-                  },
-                ),
+                child: visible.isEmpty
+                    ? Center(
+                        child: Text(
+                            S.t('مفيش أحداث لسه — استنى الماتش يبدأ',
+                                'No events yet — wait for kick off'),
+                            style: ts(
+                                size: 16,
+                                weight: FontWeight.w400,
+                                color: C.muted)),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                        itemCount: visible.length,
+                        itemBuilder: (context, i) {
+                          final e = visible[visible.length - 1 - i];
+                          return _eventRow(e, ar);
+                        },
+                      ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -211,7 +261,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: isGoal ? C.accent : C.line),
             ),
-            child: Text("${e.minute}'",
+            child: Text(S.t('د ${e.minute}', '${e.minute}\''),
                 style: ts(
                     size: 15,
                     weight: FontWeight.w700,

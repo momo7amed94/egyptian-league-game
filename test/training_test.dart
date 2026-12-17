@@ -36,4 +36,22 @@ void main() {
     final after = fwd.map((p) => s.progress[p.id] ?? 0).reduce((a, b) => a + b) / fwd.length;
     expect(after, greaterThan(before));
   });
+
+  test('upgrading the training ground changes the level the screen shows', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.budget = 50000000;
+    s.trainingLevel = 0;
+    s.trainingBuildDays = 0;
+    expect(s.trainingQuality, 1.0);
+    expect(s.startUpgrade('training'), isNull);
+    expect(s.trainingBuildDays, greaterThan(0));
+    // one day passes with the round
+    s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 1));
+    s.currentRound = 1;
+    s.lastPlayedDay = null;
+    s.syncToNow();
+    expect(s.trainingLevel, 1);
+    expect(s.trainingQuality, closeTo(1.10, 0.0001));
+  });
 }

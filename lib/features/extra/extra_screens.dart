@@ -273,8 +273,8 @@ class TrainingScreen extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                           S.t(
-                              'المدرب الشغال النهاردة (جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى)',
-                              'Coach at work today (training quality ${pct((s.trainingQuality - 1) * 100)} higher)'),
+                              'المدرب الشغال النهاردة · ملعب التدريب مستوى ${s.trainingLevel} من 3',
+                              'Coach at work today · training ground level ${s.trainingLevel} of 3'),
                           style: ts(size: 18, weight: FontWeight.w700)),
                       const SizedBox(height: 8),
                       for (final f in _focus)

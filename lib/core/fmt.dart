@@ -12,13 +12,15 @@ String _group(int v) {
 /// 4.5 مليون ج.م above it.
 String egp(int? v) {
   if (v == null) return '—';
-  if (v.abs() >= 1000000) return egpShort(v);
-  return '${_group(v)} ج.م';
+  final body =
+      v.abs() >= 1000000 ? egpShort(v) : '${_group(v)} جنيه';
+  // keep the amount and its unit in one left-to-right run inside Arabic text
+  return '\u2066$body\u2069';
 }
 
 /// signed amount: the sign sits before the number, the unit after it
 String egpSigned(int v) =>
-    '${v < 0 ? '−' : '+'} ${egp(v.abs())}';
+    '\u2066${v < 0 ? '−' : '+'} ${v.abs() >= 1000000 ? egpShort(v.abs()) : '${_group(v.abs())} جنيه'}\u2069';
 
 /// compact amount for dense rows: 12.5M ج.م
 String egpShort(int? v) {
@@ -26,10 +28,10 @@ String egpShort(int? v) {
   if (v >= 1000000) {
     final m = v / 1000000;
     final t = m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(1);
-    return '$t مليون ج.م';
+    return '$t مليون جنيه';
   }
-  if (v >= 1000) return '${(v / 1000).round()} ألف ج.م';
-  return '$v ج.م';
+  if (v >= 1000) return '${(v / 1000).round()} ألف جنيه';
+  return '$v جنيه';
 }
 
 String money(int? eur) {

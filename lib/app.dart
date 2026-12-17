@@ -15,6 +15,7 @@ import 'features/extra/more_screens.dart';
 import 'features/extra/numbers_screens.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/team/formation_screen.dart';
+import 'features/matches/match_view_screen.dart';
 import 'features/team/player_screen.dart';
 import 'features/team/tactics_screen.dart';
 import 'features/team/team_screen.dart';
@@ -78,6 +79,13 @@ Widget _demoHome(AppState s) {
       return const AppShell(initialTab: 2);
     case 'formation':
       return const FormationScreen();
+    case 'match':
+      final played = s.schedule.where((f) => s.results.containsKey(f.id)).toList();
+      if (played.isEmpty) return const SizedBox.shrink();
+      final mine = played.where(
+          (f) => s.club != null && (f.homeId == s.club!.id || f.awayId == s.club!.id));
+      final f = mine.isNotEmpty ? mine.last : played.last;
+      return MatchViewScreen(fixture: f, result: s.results[f.id]!);
     case 'player':
       final c = s.club;
       if (c == null || c.players.isEmpty) return const SizedBox.shrink();
