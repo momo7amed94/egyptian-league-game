@@ -128,7 +128,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('الأندية الـ٢١', 'The 21 clubs'),
+                          Text(S.t('الأندية الـ21', 'The 21 clubs'),
                               style: ts(size: 18, weight: FontWeight.w700)),
                           const SizedBox(height: 8),
                           for (final c in s.clubs)

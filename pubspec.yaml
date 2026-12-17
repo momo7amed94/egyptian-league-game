@@ -15,7 +15,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   firebase_messaging: ^17.2.0
-  flutter_local_notifications: ^23.2.0
+  flutter_local_notifications: ^18.0.1
 flutter:
   uses-material-design: true
   assets:

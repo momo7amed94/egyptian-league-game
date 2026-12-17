@@ -97,7 +97,7 @@ class TacticsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
                         _section(S.t('تعليمات الخطوط', 'Line tactics'),
-                            S.t('٢٧ تركيبة', '27 combinations')),
+                            S.t('27 تركيبة', '27 combinations')),
                         _lineRow(
                             S.t('الهجوم', 'Attack'), attackTactics, s.lineAttack,
                             s.setLineAttack),

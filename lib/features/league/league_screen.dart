@@ -119,7 +119,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              S.t('التقسيم: بعد ٢١ جولة أول ٧ بيكوّنوا مجموعة البطولة، والباقي ١٤ مجموعة الهبوط. النقط بتتحمل، و٤ أندية بتهبط.',
+              S.t('التقسيم: بعد 21 جولة أول 7 بيكوّنوا مجموعة البطولة، والباقي 14 مجموعة الهبوط. النقط بتتحمل، و4 أندية بتهبط.',
                   'Split: after 21 rounds the top 7 form the championship group and the other 14 the relegation group. Points carry over and four clubs are relegated.'),
               style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
             ),

@@ -373,7 +373,7 @@ class TrainingScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                                S.t('جلسات التدريب · ٦ خانات',
+                                S.t('جلسات التدريب · 6 خانات',
                                     'Training sessions · 6 slots'),
                                 style: ts(size: 18, weight: FontWeight.w700)),
                             const SizedBox(height: 6),
@@ -501,7 +501,7 @@ class TrainingScreen extends StatelessWidget {
                         ),
                       const SizedBox(height: 8),
                       Text(
-                        S.t('كل تركيز بيطبّق زيادة تدريجية على اللاعيبة بعد كل جولة، وكل ١٠ نقاط تطوّر بتزوّد تقييم اللاعب واحد. كله بيتحفظ في حسابك.',
+                        S.t('كل تركيز بيطبّق زيادة تدريجية على اللاعيبة بعد كل جولة، وكل 10 نقاط تطوّر بتزوّد تقييم اللاعب واحد. كله بيتحفظ في حسابك.',
                             'Each focus applies steady progress after every round, and every 10 progress points add one to the rating. Everything saves to your account.'),
                         style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
                       ),

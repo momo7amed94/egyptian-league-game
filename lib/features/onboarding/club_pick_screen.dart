@@ -40,7 +40,8 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
             _q.isEmpty ||
             c.ar.contains(_q) ||
             c.en.toLowerCase().contains(_q.toLowerCase()))
-        .toList();
+        .toList()
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
 
     return Scaffold(
       body: AppBackground(

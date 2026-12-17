@@ -361,7 +361,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     'MIN_DEF' => S.t('لازم 4 دفاع على الأقل', 'Keep at least 4 defenders'),
                     'MIN_MID' => S.t('لازم 4 وسط على الأقل', 'Keep at least 4 midfielders'),
                     'MIN_FWD' => S.t('لازم 3 مهاجمين على الأقل', 'Keep at least 3 forwards'),
-                    'LIMIT' => S.t('٤ لاعبين بس على القايمة', 'Four players max on the list'),
+                    'LIMIT' => S.t('4 لاعبين بس على القايمة', 'Four players max on the list'),
                     'ALREADY' => S.t('اللاعب على القايمة خلاص', 'He is already listed'),
                     _ => S.t('اللاعب اتحط على القايمة', 'Player listed'),
                   }),
