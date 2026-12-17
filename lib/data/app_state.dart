@@ -1965,6 +1965,10 @@ class AppState extends ChangeNotifier {
         final played =
             int.tryParse(Uri.base.queryParameters['played'] ?? '') ?? 0;
         for (var i = 0; i < played; i++) {
+          // a played round is a day: training, building and the market tick too
+          lastTickDayNo = 0;
+          seasonStart = DateTime.now().subtract(Duration(days: i + 1));
+          _tickDays();
           _simulateRound();
           currentRound++;
         }
