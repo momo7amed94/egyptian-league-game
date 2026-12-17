@@ -181,6 +181,44 @@ class PlayerPick {
   const PlayerPick(this.id, this.nameAr, this.nameEn, this.group, this.rating);
 }
 
+
+/// The man the coach sends on from the bench. Not a like-for-like swap by
+/// position: the best body for the state of the match. [goalDiff] is from the
+/// injured side's point of view.
+PlayerPick? pickBenchReplacement(List<PlayerPick> bench, int goalDiff) {
+  if (bench.isEmpty) return null;
+  double weight(PlayerPick p) {
+    var w = p.rating.toDouble();
+    if (goalDiff < 0) {
+      if (p.group == 'FWD') {
+        w += 3;
+      } else if (p.group == 'MID') {
+        w += 1;
+      }
+    } else if (goalDiff > 0) {
+      if (p.group == 'DEF') {
+        w += 3;
+      } else if (p.group == 'MID') {
+        w += 1;
+      }
+    } else {
+      w += p.group == 'MID' ? 2 : 1;
+    }
+    return w;
+  }
+
+  var bestIdx = 0;
+  var bestScore = weight(bench.first);
+  for (var i = 1; i < bench.length; i++) {
+    final sc = weight(bench[i]);
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestIdx = i;
+    }
+  }
+  return bench.removeAt(bestIdx);
+}
+
 MatchResult simulateMatch({
   required TeamSetup home,
   required TeamSetup away,
@@ -206,13 +244,13 @@ MatchResult simulateMatch({
   // gap, so a much stronger side really does dominate (OSM-like), while the
   // weaker side always keeps a small chance. One rating point is worth
   // about 0.083 of a goal around the middle of the range.
-  var hLambda = 1.45 * exp((hAtt - (away.defence + aOff)) / 32.0);
-  var aLambda = 1.22 * exp((aAtt - (home.defence + hOff)) / 32.0);
+  var hLambda = 1.45 * exp((hAtt - away.defence) / 32.0);
+  var aLambda = 1.22 * exp((aAtt - home.defence) / 32.0);
   // a well-built tactic is worth a good chunk on top of the rating points
   hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * 0.022);
   aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * 0.022);
-  hLambda = hLambda.clamp(0.08, 5.0).toDouble();
-  aLambda = aLambda.clamp(0.06, 4.5).toDouble();
+  hLambda = hLambda.clamp(0.06, 5.5).toDouble();
+  aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 
   // Cards are decided first: a sending off changes the rest of the match.
   final tackleCards = (home.tackling + away.tackling) ~/ 2; // 0..3
@@ -240,34 +278,38 @@ MatchResult simulateMatch({
   if (homeReds > 0) {
     hLambda *= pow(0.86, homeReds);
     aLambda *= pow(1.14, homeReds);
+    // the coach covers the hole with a tactical change: a defensive plan and a
+    // low press for the rest of the match, not a reshuffle of the line
+    hLambda *= 0.94;
+    aLambda *= 0.97;
   }
   if (awayReds > 0) {
     aLambda *= pow(0.86, awayReds);
     hLambda *= pow(1.14, awayReds);
+    aLambda *= 0.94;
+    hLambda *= 0.97;
   }
-  // Automatic substitutions. Nobody touches anything: a man goes down, the
-  // nearest body on the bench of the same line takes his place. When the bench
-  // has nobody for that line the side is simply left a man short, and that
-  // shortfall really does cost it on both ends.
+  // Automatic substitutions. Nobody touches anything: a man goes down and the
+  // bench covers him. The man who comes on is not picked by position — the
+  // coach takes the best body for the state of the match (a forward when the
+  // side is behind, a defender when it is ahead, the middle when it is level).
+  // With an empty bench the side is left a man short, and that shortfall
+  // really does cost it on both ends.
   final subs = <MatchEvent>[];
-  List<PlayerPick> benchOf(List<PlayerPick> bench) => List<PlayerPick>.of(bench);
-
-  String? takeFromBench(List<PlayerPick> bench, String group) {
-    if (bench.isEmpty) return null;
-    final same = bench.indexWhere((p) => p.group == group);
-    final idx = same >= 0 ? same : 0;
-    final p = bench.removeAt(idx);
-    return p.nameAr;
-  }
+  final pendingInjuries = <({bool home, PlayerPick hurt, int minute, List<PlayerPick> bench})>[];
 
   for (var side = 0; side < 2; side++) {
     final homeSide = side == 0;
     final squad = homeSide ? homeSquad : awaySquad;
-    final bench = benchOf(homeSide ? homeBench : awayBench);
+    final bench = List<PlayerPick>.of(homeSide ? homeBench : awayBench);
     if (squad.isEmpty) continue;
     if (r.nextDouble() >= 0.12) continue; // roughly one match in eight
     final hurt = squad[r.nextInt(squad.length)];
     final minute = 15 + r.nextInt(70);
+    if (bench.isNotEmpty) {
+      pendingInjuries.add((home: homeSide, hurt: hurt, minute: minute, bench: bench));
+      continue;
+    }
     subs.add(MatchEvent(
       minute,
       'injury',
@@ -276,29 +318,18 @@ MatchResult simulateMatch({
       'Injury to ${hurt.nameEn}',
       playerId: hurt.id,
     ));
-    final replacement = takeFromBench(bench, hurt.group);
-    if (replacement != null) {
-      subs.add(MatchEvent(
-        minute,
-        'sub',
-        homeSide ? home.clubId : away.clubId,
-        'تبديل تلقائي: $replacement نزل مكان ${hurt.nameAr}',
-        'Automatic substitution: $replacement on for ${hurt.nameEn}',
-      ));
+    // no cover on the bench: a man short
+    if (homeSide) {
+      hLambda *= 0.90;
+      aLambda *= 1.10;
     } else {
-      // no cover on the bench: a man short
-      if (homeSide) {
-        hLambda *= 0.90;
-        aLambda *= 1.10;
-      } else {
-        aLambda *= 0.90;
-        hLambda *= 1.10;
-      }
+      aLambda *= 0.90;
+      hLambda *= 1.10;
     }
   }
 
   hLambda = hLambda.clamp(0.06, 5.5).toDouble();
-  aLambda = aLambda.clamp(0.05, 5.0).toDouble();
+  aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 
   var hg = _poisson(r, hLambda);
   var ag = _poisson(r, aLambda);
@@ -391,6 +422,7 @@ MatchResult simulateMatch({
     goalMinutes.add(1 + r.nextInt(90));
   }
   final sorted = goalMinutes.toList()..sort();
+  final goalLog = <({int minute, bool home})>[];
   var usedHome = 0;
   var usedAway = 0;
   for (final m in sorted) {
@@ -404,6 +436,7 @@ MatchResult simulateMatch({
     } else {
       usedAway++;
     }
+    goalLog.add((minute: m, home: homeGoal));
     events.add(MatchEvent(
       m,
       'goal',
@@ -412,6 +445,35 @@ MatchResult simulateMatch({
       'Goal! $en',
       playerId: scorer?.id,
     ));
+  }
+
+  // Now that the score is known, the bench cover is picked for the state of
+  // the match at the minute the man went down.
+  for (final p in pendingInjuries) {
+    var diff = 0;
+    for (final g in goalLog) {
+      if (g.minute > p.minute) continue;
+      diff += g.home ? 1 : -1;
+    }
+    if (!p.home) diff = -diff;
+    final replacement = pickBenchReplacement(p.bench, diff);
+    subs.add(MatchEvent(
+      p.minute,
+      'injury',
+      p.home ? home.clubId : away.clubId,
+      'إصابة لـ${p.hurt.nameAr}',
+      'Injury to ${p.hurt.nameEn}',
+      playerId: p.hurt.id,
+    ));
+    if (replacement != null) {
+      subs.add(MatchEvent(
+        p.minute,
+        'sub',
+        p.home ? home.clubId : away.clubId,
+        'تبديل تلقائي: ${replacement.nameAr} نزل مكان ${p.hurt.nameAr}',
+        'Automatic substitution: ${replacement.nameEn} on for ${p.hurt.nameEn}',
+      ));
+    }
   }
 
   for (var i = 0; i < cards; i++) {
@@ -434,14 +496,26 @@ MatchResult simulateMatch({
     final squad = homeRed ? homeSquad : awaySquad;
     final sent = pickScorerPick(squad, r);
     final ar = sent?.nameAr ?? pickScorer(squad);
+    final minute = 20 + r.nextInt(70);
     events.add(MatchEvent(
-      20 + r.nextInt(70),
+      minute,
       'red',
       homeRed ? home.clubId : away.clubId,
       'كارت أحمر لـ$ar',
       'Red card for ${sent?.nameEn ?? pickScorerEn(squad, ar)}',
       playerId: sent?.id,
     ));
+    {
+      // the coach reacts to the sending off with a tactical change that covers
+      // the hole: a defensive plan and a low press for the rest of the match
+      events.add(MatchEvent(
+        minute,
+        'tactic',
+        homeRed ? home.clubId : away.clubId,
+        'تغيير تكتيكي بعد الطرد: ${homeRed ? home.nameAr : away.nameAr} رجع لخطة دفاعية بضغط منخفض لسد الفراغ',
+        'Tactical change after the red: ${homeRed ? home.nameEn : away.nameEn} drops into a defensive plan to cover the hole',
+      ));
+    }
   }
 
   events.addAll(subs);

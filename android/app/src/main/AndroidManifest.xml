@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The game saves to the cloud, so release builds need the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="الدوري المصري"
         android:name="${applicationName}"

@@ -1880,6 +1880,9 @@ class AppState extends ChangeNotifier {
         if (Uri.base.queryParameters['empty'] != '1') {
           lineup.addAll(defaultLineup(club!));
         }
+        // Screenshot build: force reckless tackling so reds and the tactical
+        // change show up in the demo match.
+        if (Uri.base.queryParameters['red'] == '1') tackling = 'reckless';
         _buildCup();
         currentRound = 1;
         results.clear();

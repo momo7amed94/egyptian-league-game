@@ -37,6 +37,38 @@ MatchResult play(int round, {bool withBench = true, int strictness = 2, int tack
     );
 
 void main() {
+  test('the bench cover is picked for the match state, not the position', () {
+    List<PlayerPick> three() => [
+          const PlayerPick('d', 'd', 'd', 'DEF', 60),
+          const PlayerPick('m', 'm', 'm', 'MID', 60),
+          const PlayerPick('f', 'f', 'f', 'FWD', 60),
+        ];
+    expect(pickBenchReplacement(three(), -1)!.group, 'FWD',
+        reason: 'behind: the coach wants a goal');
+    expect(pickBenchReplacement(three(), 1)!.group, 'DEF',
+        reason: 'ahead: the coach protects the result');
+    expect(pickBenchReplacement(three(), 0)!.group, 'MID',
+        reason: 'level: the middle of the park');
+    expect(pickBenchReplacement(const [], 0), isNull);
+  });
+
+  test('every sending off brings a tactical change, not a reshuffle', () {
+    var reds = 0;
+    for (var round = 1; round <= 200; round++) {
+      final r = play(round, tackling: 3, strictness: 4);
+      final red = r.events.where((e) => e.type == 'red').toList();
+      final tac = r.events.where((e) => e.type == 'tactic').toList();
+      reds += red.length;
+      expect(tac.length, red.length,
+          reason: 'one tactical change for every red card');
+      for (var i = 0; i < red.length && i < tac.length; i++) {
+        expect(tac[i].clubId, red[i].clubId,
+            reason: 'the side that lost the man is the side that changes');
+      }
+    }
+    expect(reds, greaterThan(0), reason: 'reckless tackling gets men sent off');
+  });
+
   test('an injury brings the nearest bench man on automatically', () {
     var injuries = 0;
     var subs = 0;

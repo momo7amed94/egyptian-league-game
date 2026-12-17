@@ -85,7 +85,12 @@ Widget _demoHome(AppState s) {
       if (played.isEmpty) return const SizedBox.shrink();
       final mine = played.where(
           (f) => s.club != null && (f.homeId == s.club!.id || f.awayId == s.club!.id));
-      final f = mine.isNotEmpty ? mine.last : played.last;
+      final pool = mine.isNotEmpty ? mine.toList() : played.toList();
+      // Screenshot build: ?red=1 opens a match that really had a red card.
+      final withRed = pool.where((f) =>
+          (s.results[f.id]?.events ?? const [])
+              .any((e) => e.type == 'red'));
+      final f = withRed.isNotEmpty ? withRed.last : pool.last;
       return MatchViewScreen(fixture: f, result: s.results[f.id]!);
     case 'player':
       final c = s.club;
