@@ -87,6 +87,15 @@ class GameNotices {
         route: 'league',
       );
 
+  static GameNotice scoutedBy(String round) => GameNotice(
+        key: 'scouted:$round',
+        titleAr: 'حد بعت محلل عليك',
+        titleEn: 'An analyst was sent at you',
+        bodyAr: 'فيه محلل أداء اتبعت على فريقك في الجولة $round. لو مستعجل، فعّل الحماية من شاشة محلل الأداء.',
+        bodyEn: 'An analyst was sent at your squad for round $round. Turn on protection from the analyst screen.',
+        route: 'scouting',
+      );
+
   static GameNotice stadium(String level) => GameNotice(
         key: 'stadium:$level',
         titleAr: 'المدرج اتطوّر',

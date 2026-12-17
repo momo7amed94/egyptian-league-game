@@ -1446,11 +1446,23 @@ class AppState extends ChangeNotifier {
 
   Future<void> _tickClock() async {
     if (schedule.isEmpty || club == null) return;
+    await checkScouted();
     await syncSharedRound();
     if (syncToNow() > 0) {
       await publishRoundResults();
       notifyListeners();
     }
+  }
+
+  /// Tells the manager, inside the app, when another manager sent an analyst
+  /// at him this round. One notice per round.
+  Future<void> checkScouted() async {
+    if (!firebaseReady) return;
+    final me = uidOrEmpty;
+    if (me.isEmpty) return;
+    final scouts = await Scouting.I.scoutsAgainst(me, currentRound);
+    if (scouts.isEmpty) return;
+    Notifications.I.push(GameNotices.scoutedBy('$currentRound'));
   }
 
   /// Adopts the results other managers' devices already wrote for the round

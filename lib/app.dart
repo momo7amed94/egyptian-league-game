@@ -16,6 +16,7 @@ import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
 import 'features/extra/numbers_screens.dart';
 import 'features/extra/managers_screen.dart';
+import 'features/extra/scouting_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/team/formation_screen.dart';
 import 'features/matches/match_view_screen.dart';
@@ -127,6 +128,8 @@ Widget _demoHome(AppState s) {
       return const NewsScreen();
     case 'stadium':
       return const StadiumScreen();
+    case 'scouting':
+      return const ScoutingScreen();
     case 'transfers':
       return const TransfersScreen();
     case 'develop':
@@ -139,6 +142,8 @@ Widget _demoHome(AppState s) {
       return const SeasonNumbersScreen();
     case 'managers':
       return const ManagersScreen();
+    case 'scouting':
+      return const ScoutingScreen();
     case 'rollover':
       return const AppShell(initialTab: 3);
     case 'missions':
@@ -168,6 +173,8 @@ Widget? screenForRoute(String route) {
       return const AppShell(initialTab: 4);
     case 'stadium':
       return const StadiumScreen();
+    case 'scouting':
+      return const ScoutingScreen();
     case 'match':
       return const AppShell(initialTab: 1);
     case 'home':
