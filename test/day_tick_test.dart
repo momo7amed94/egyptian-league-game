@@ -35,6 +35,9 @@ void main() {
     s.seasonStart = DateTime.now().subtract(const Duration(days: 1));
     s.syncToNow();
     expect(s.foreignPlayers, isNotEmpty);
+    // a fresh wave lands at the end of a day tick, so it is in the market
+    // right after that tick and no later tick can have removed it yet
+    s.lastForeignRound = 0;
     s.lastTickDayNo = 0;
     s.seasonStart = DateTime.now().subtract(const Duration(days: 2));
     s.syncToNow();
