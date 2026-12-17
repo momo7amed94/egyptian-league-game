@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math';
 import '../engine/engine.dart';
-import '../engine/live_match.dart';
 import '../engine/missions.dart';
 import '../engine/promotion.dart';
 import 'formations.dart';
@@ -427,10 +426,6 @@ class AppState extends ChangeNotifier {
   }
 
   SeasonRollover? lastRollover;
-
-  /// The manager's own match, played minute by minute so the substitutions
-  /// are the manager's decisions and not the engine's.
-  LiveMatch? liveMatch;
 
   /// Mission ids whose reward has already been paid. Persisted; the progress
   /// itself is always recomputed from results, so it cannot drift.
@@ -1231,13 +1226,6 @@ class AppState extends ChangeNotifier {
     if (seasonStart == null) seasonStart = DateTime.now();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
-    // The manager plays their own match: the round waits for them instead of
-    // being simulated behind their back.
-    if (myFixture != null && !matchPlayed) {
-      _simulateOtherFixtures();
-      notifyListeners();
-      return 0;
-    }
     _simulateRound();
     if (currentRound == 21) _buildSplit();
     if (currentRound < maxRoundNo) currentRound++;
@@ -1472,37 +1460,29 @@ class AppState extends ChangeNotifier {
       results[f.id] = res;
     }
     final myRes = results[mine.id];
-    if (myRes != null) _applyMyResult(myRes);
-    return results[mine.id];
-  }
-
-  /// Everything that happens once the manager's own match is over: player
-  /// records, fitness and mood, the gate money, the wages and the sponsor.
-  void _applyMyResult(MatchResult myRes) {
-    final c = club;
-    if (c == null) return;
-    final mine = myFixture;
-    for (final ev in myRes.events) {
-      final pid = ev.playerId;
-      if (pid == null) continue;
-      if (ev.type == 'goal') {
-        playerGoals[pid] = (playerGoals[pid] ?? 0) + 1;
-      } else if (ev.type == 'card') {
-        playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
-      } else if (ev.type == 'red') {
-        playerReds[pid] = (playerReds[pid] ?? 0) + 1;
+    if (myRes != null) {
+      for (final ev in myRes.events) {
+        final pid = ev.playerId;
+        if (pid == null) continue;
+        if (ev.type == 'goal') {
+          playerGoals[pid] = (playerGoals[pid] ?? 0) + 1;
+        } else if (ev.type == 'card') {
+          playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
+        } else if (ev.type == 'red') {
+          playerReds[pid] = (playerReds[pid] ?? 0) + 1;
+        }
       }
+      for (final id in lineup.values) {
+        playerApps[id] = (playerApps[id] ?? 0) + 1;
+      }
+      _applyDiscipline(myRes);
+      final won = (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >
+          (myRes.homeId == c.id ? myRes.awayGoals : myRes.homeGoals);
+      final drew = myRes.homeGoals == myRes.awayGoals;
+      _tickPlayers(won: won, drew: drew, lost: !won && !drew);
     }
-    for (final id in lineup.values) {
-      playerApps[id] = (playerApps[id] ?? 0) + 1;
-    }
-    _applyDiscipline(myRes);
-    final won = (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >
-        (myRes.homeId == c.id ? myRes.awayGoals : myRes.homeGoals);
-    final drew = myRes.homeGoals == myRes.awayGoals;
-    _tickPlayers(won: won, drew: drew, lost: !won && !drew);
     lastPlayedDay = todayKey;
-    if (mine != null && mine.homeId == c.id) {
+    if (mine.homeId == c.id) {
       lastMatchIncome = homeMatchIncome();
       budget += lastMatchIncome;
       seasonIncome += lastMatchIncome;
@@ -1518,104 +1498,7 @@ class AppState extends ChangeNotifier {
     _tickStadium();
     _tickMarket();
     _applyTraining();
-  }
-
-  bool get canPlayLive =>
-      matchDue && myFixture != null && !matchPlayed && !seasonOver;
-
-  /// The bench the manager can bring on: a goalkeeper first, then the best of
-  /// the rest, seven in all.
-  List<PlayerPick> benchFor(Club c, {required bool human}) {
-    final xi = human
-        ? startingXI.map((p) => p.id).toSet()
-        : c.byRating.take(11).map((p) => p.id).toSet();
-    final rest = c.players.where((p) => !xi.contains(p.id)).toList()
-      ..sort((a, b) => effectiveRating(b).compareTo(effectiveRating(a)));
-    final out = <Player>[];
-    final keepers = rest.where((p) => p.grp == 'GK').toList();
-    if (keepers.isNotEmpty) out.add(keepers.first);
-    for (final p in rest) {
-      if (out.length >= 7) break;
-      if (out.any((x) => x.id == p.id)) continue;
-      out.add(p);
-    }
-    return out
-        .map((p) => PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()))
-        .toList();
-  }
-
-  /// Starts the manager's match and records the rest of the round, so the
-  /// table is complete the moment their own match ends.
-  LiveMatch? startLiveMatch() {
-    final f = myFixture;
-    final c = club;
-    if (f == null || c == null) return null;
-    final hc = clubById(f.homeId);
-    final ac = clubById(f.awayId);
-    if (hc == null || ac == null) return null;
-    final humanHome = f.homeId == c.id;
-    final live = LiveMatch(
-      fixture: f,
-      home: LiveTeam(
-        setup: setupFor(hc, human: humanHome),
-        onPitch: picksFor(hc, human: humanHome),
-        bench: benchFor(hc, human: humanHome),
-      ),
-      away: LiveTeam(
-        setup: setupFor(ac, human: !humanHome),
-        onPitch: picksFor(ac, human: !humanHome),
-        bench: benchFor(ac, human: !humanHome),
-      ),
-      homePitchBoost: f.homeId == c.id ? pitchHomeBoost : 0,
-      refereeStrictness: refereeColours.indexOf(referee),
-    );
-    liveMatch = live;
-    _simulateOtherFixtures();
-    notifyListeners();
-    return live;
-  }
-
-  /// Full time: the live result becomes the result of the round.
-  void finishLiveMatch() {
-    final live = liveMatch;
-    if (live == null) return;
-    live.advanceTo(90);
-    final res = live.toResult();
-    results[live.fixture.id] = res;
-    liveMatch = null;
-    _applyMyResult(res);
-    if (currentRound == 21) _buildSplit();
-    if (currentRound < maxRoundNo) currentRound++;
-    _syncCup();
-    notifyListeners();
-    _persist();
-  }
-
-  /// Plays the manager's match straight through with no substitutions. Used
-  /// by the skip button and by the season tests.
-  void playOwnMatchNow() {
-    if (!canPlayLive) return;
-    if (startLiveMatch() == null) return;
-    finishLiveMatch();
-  }
-
-  void _simulateOtherFixtures() {
-    final mine = myFixture;
-    for (final f in roundFixtures) {
-      if (mine != null && f.id == mine.id) continue;
-      if (results.containsKey(f.id)) continue;
-      final hc = clubById(f.homeId);
-      final ac = clubById(f.awayId);
-      if (hc == null || ac == null) continue;
-      results[f.id] = simulateMatch(
-        refereeStrictness: refereeColours.indexOf(referee),
-        home: setupFor(hc, human: false),
-        away: setupFor(ac, human: false),
-        round: f.round,
-        homeSquad: picksFor(hc, human: false),
-        awaySquad: picksFor(ac, human: false),
-      );
-    }
+    return results[mine.id];
   }
 
   void advanceRound() {

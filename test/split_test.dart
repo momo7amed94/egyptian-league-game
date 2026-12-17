@@ -22,14 +22,12 @@ void main() {
       s.seasonStart =
           DateTime.now().subtract(Duration(days: s.dayOfRound(r)));
       s.syncToNow();
-      s.playOwnMatchNow();
     }
     s.currentRound = 22;
     s.seasonStart =
         DateTime.now().subtract(Duration(days: s.dayOfRound(22)));
     s.lastPlayedDay = null;
     s.syncToNow();
-      s.playOwnMatchNow();
 
     expect(s.splitDone, isTrue);
     final maxRound = s.schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);

@@ -16,7 +16,6 @@ import 'features/extra/more_screens.dart';
 import 'features/extra/numbers_screens.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/team/formation_screen.dart';
-import 'features/matches/live_match_screen.dart';
 import 'features/matches/match_view_screen.dart';
 import 'features/team/player_screen.dart';
 import 'features/team/tactics_screen.dart';
@@ -130,9 +129,6 @@ Widget _demoHome(AppState s) {
       return const SplitStandingsScreen();
     case 'numbers':
       return const SeasonNumbersScreen();
-    case 'live':
-      s.startLiveMatch();
-      return const LiveMatchScreen();
     case 'rollover':
       return const AppShell(initialTab: 3);
     case 'missions':

@@ -44,7 +44,6 @@ void main() {
     s.seasonStart = DateTime.now().subtract(Duration(days: s.dayOfRound(21)));
     s.lastPlayedDay = null;
     s.syncToNow();
-      s.playOwnMatchNow();
     expect(s.splitDone, isTrue);
     // play every one of my own remaining fixtures
     for (var i = 0; i < 40; i++) {
@@ -58,7 +57,6 @@ void main() {
           .subtract(Duration(days: s.dayOfRound(s.currentRound)));
       s.lastPlayedDay = null;
       s.syncToNow();
-      s.playOwnMatchNow();
     }
     expect(s.seasonOver, isTrue);
     final oldFixtures = 210; // 21 rounds of 10 matches again

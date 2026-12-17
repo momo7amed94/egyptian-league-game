@@ -37,13 +37,11 @@ void main() {
     s.results.clear();
     s.lastPlayedDay = null;
     final played = s.syncToNow();
-      s.playOwnMatchNow();
     expect(played, greaterThan(0));
     final f = s.schedule.firstWhere((x) => x.round == 1);
     expect(s.results.containsKey(f.id), true);
     final first = s.results[f.id]!;
     s.syncToNow();
-      s.playOwnMatchNow();
     expect(s.results[f.id]!.homeGoals, first.homeGoals);
     expect(s.results[f.id]!.awayGoals, first.awayGoals);
   });
@@ -81,7 +79,6 @@ void main() {
       s.currentRound = 1;
       s.lastPlayedDay = null;
       s.syncToNow();
-      s.playOwnMatchNow();
     }
     final r = s.results[f.id] ?? s.results.values.first;
     await t.pumpWidget(_wrap(MatchViewScreen(fixture: f, result: r!)));

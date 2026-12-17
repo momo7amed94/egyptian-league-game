@@ -6,7 +6,6 @@ import '../../data/models.dart';
 import '../../engine/engine.dart';
 import '../../widgets/common.dart';
 import '../extra/cup_screen.dart';
-import 'live_match_screen.dart';
 import 'match_view_screen.dart';
 
 class MatchesScreen extends StatefulWidget {
@@ -134,31 +133,6 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ],
                   ),
                 )
-              else if (s.canPlayLive) ...[
-                GoldButton(
-                  label: S.t('العب الماتش', 'Play the match'),
-                  onTap: () {
-                    s.startLiveMatch();
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const LiveMatchScreen(),
-                    ));
-                  },
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.swap_horiz, color: C.accentSoft, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        S.t('٥ تبديلات في ٣ نوافذ — التبديل في إيدك.',
-                            'Five subs in three windows — yours to make.'),
-                        style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ]
               else
                 Row(
                   children: [
