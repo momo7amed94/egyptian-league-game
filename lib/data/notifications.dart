@@ -126,7 +126,7 @@ class Notifications {
     const ios = DarwinInitializationSettings();
     try {
       await _local.initialize(
-        settings: const InitializationSettings(android: android, iOS: ios),
+        const InitializationSettings(android: android, iOS: ios),
         onDidReceiveNotificationResponse: (response) {
           final route = response.payload;
           if (route != null && route.isNotEmpty) openRoute.value = route;
@@ -196,10 +196,10 @@ class Notifications {
     );
     try {
       await _local.show(
-        id: notice.key.hashCode & 0x7fffffff,
-        title: notice.titleAr,
-        body: notice.bodyAr,
-        notificationDetails: details,
+        notice.key.hashCode & 0x7fffffff,
+        notice.titleAr,
+        notice.bodyAr,
+        details,
         payload: notice.route,
       );
     } catch (_) {
