@@ -47,7 +47,7 @@ void main() {
       s.syncToNow();
     expect(s.splitDone, isTrue);
     // play every one of my own remaining fixtures
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 60; i++) {
       final mine = s.schedule
           .where((f) => (f.homeId == s.club!.id || f.awayId == s.club!.id) &&
               !s.results.containsKey(f.id))

@@ -723,6 +723,24 @@ class AppState extends ChangeNotifier {
     'FWD': ('مهاجم', 'ST'),
   };
 
+  /// The middle price of the Egyptians who play the same line at about the
+  /// same rating. A generated signing is priced inside that range, not above
+  /// the whole league.
+  int _comparableValue(String grp, int rating) {
+    final vals = <int>[];
+    for (final c in clubs) {
+      for (final p in c.players) {
+        if (p.grp != grp) continue;
+        if (((p.rating ?? 50) - rating).abs() > 3) continue;
+        final v = marketValue(p);
+        if (v > 0) vals.add(v);
+      }
+    }
+    if (vals.isEmpty) return 0;
+    vals.sort();
+    return vals[vals.length ~/ 2];
+  }
+
   /// Two new faces from abroad land in the market every few rounds.
   void _addForeignPlayers(Random r) {
     if (currentRound - lastForeignRound < foreignEveryRounds) return;
@@ -733,6 +751,25 @@ class AppState extends ChangeNotifier {
       final grp = groups[r.nextInt(groups.length)];
       final pos = _foreignPos[grp]!;
       final id = 'fr-${foreignSeq++}';
+      final rating = 62 + r.nextInt(16);
+      // Age is chosen so the value formula lands on what the league already
+      // pays for that line at that rating.
+      final ref = _comparableValue(grp, rating);
+      var age = 20 + r.nextInt(12);
+      if (ref > 0) {
+        final posFactor = switch (grp) {
+          'FWD' => 1.10,
+          'MID' => 1.00,
+          'DEF' => 0.95,
+          _ => 0.88,
+        };
+        final raw = 0.0094 *
+            pow(rating.toDouble(), 4.4) *
+            posFactor;
+        if (raw > 0) {
+          age = (24 + ((1 - ref / raw) / 0.022)).round().clamp(18, 34);
+        }
+      }
       final p = Player(
         id: id,
         ar: pick.$1,
@@ -740,15 +777,15 @@ class AppState extends ChangeNotifier {
         posAr: pos.$1,
         pos: pos.$2,
         grp: grp,
-        age: 20 + r.nextInt(12),
+        age: age,
         nat: pick.$3,
-        rating: 62 + r.nextInt(16),
+        rating: rating,
       );
       final base = marketValue(p);
       if (base <= 0) continue;
       foreignPlayers[id] = p;
       market.add(
-          Listing(id, -2, (base * (1.05 + r.nextDouble() * 0.35)).round(), 3));
+          Listing(id, -2, (base * (0.95 + r.nextDouble() * 0.20)).round(), 3));
     }
   }
 
@@ -1384,6 +1421,25 @@ class AppState extends ChangeNotifier {
   void _buildSchedule() {
     if (clubs.isEmpty) return;
     schedule = generateSchedule(clubs.map((c) => c.id).toList());
+    _putMyClubInRoundOne();
+  }
+
+  /// The manager always plays the opening round. With an odd number of clubs
+  /// every side rests exactly one round, so the rest day cannot be swapped
+  /// with another one: the whole calendar shifts by a round and his bye falls
+  /// at the end of the season instead of the opening day.
+  void _putMyClubInRoundOne() {
+    final c = club;
+    if (c == null || schedule.isEmpty) return;
+    bool plays(int round) => schedule.any((f) =>
+        f.round == round && (f.homeId == c.id || f.awayId == c.id));
+    if (plays(1)) return;
+    final maxRound = schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
+    for (var i = 0; i < schedule.length; i++) {
+      final f = schedule[i];
+      final r = f.round == 1 ? maxRound : f.round - 1;
+      schedule[i] = Fixture(r, f.homeId, f.awayId);
+    }
   }
 
   List<Fixture> get roundFixtures =>
@@ -1947,6 +2003,7 @@ class AppState extends ChangeNotifier {
             }
           }
         }
+        _putMyClubInRoundOne();
         lineup.clear();
         if (Uri.base.queryParameters['empty'] != '1') {
           lineup.addAll(defaultLineup(club!));

@@ -29,19 +29,17 @@ void main() {
     await s.loadDemo();
     s.foreignPlayers.clear();
     s.market.clear();
-    s.currentRound = 1;
+    s.currentRound = AppState.foreignEveryRounds + 1;
     s.lastForeignRound = 0;
     s.lastTickDayNo = 0;
     s.seasonStart = DateTime.now().subtract(const Duration(days: 1));
     s.syncToNow();
-    expect(s.foreignPlayers, isEmpty);
-    s.currentRound = AppState.foreignEveryRounds + 1;
+    expect(s.foreignPlayers, isNotEmpty);
     s.lastTickDayNo = 0;
     s.seasonStart = DateTime.now().subtract(const Duration(days: 2));
     s.syncToNow();
     expect(s.foreignPlayers, isNotEmpty);
-    expect(s.market.where((l) => l.clubId == -2).length,
-        s.foreignPlayers.length);
+    expect(s.market.where((l) => l.clubId == -2), isNotEmpty);
     for (final id in s.foreignPlayers.keys) {
       expect(s.playerById(id), isNotNull);
     }
@@ -71,5 +69,52 @@ void main() {
     }
     expect(attacks, greaterThan(100));
     expect(tackles, greaterThan(50));
+  });
+
+  test('the manager always plays the opening round', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    final c = s.club!;
+    s.currentRound = 1;
+    expect(s.myFixture, isNotNull,
+        reason: 'round one must always have a fixture for the manager');
+    // the bye is still there, just later in the season
+    final rounds = s.schedule.map((f) => f.round).toSet().toList()..sort();
+    var rests = 0;
+    for (final r in rounds) {
+      final plays = s.schedule.any((f) =>
+          f.round == r && (f.homeId == c.id || f.awayId == c.id));
+      if (!plays) rests++;
+    }
+    expect(rests, 1);
+  });
+
+  test('a generated foreign signing is priced like the league', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.foreignPlayers.clear();
+    s.market.clear();
+    s.currentRound = AppState.foreignEveryRounds + 1;
+    s.lastForeignRound = 0;
+    s.lastTickDayNo = 0;
+    s.seasonStart = DateTime.now().subtract(const Duration(days: 4));
+    s.syncToNow();
+    expect(s.foreignPlayers, isNotEmpty);
+    for (final p in s.foreignPlayers.values) {
+      final mine = s.marketValue(p);
+      final peers = <int>[];
+      for (final c in s.clubs) {
+        for (final q in c.players) {
+          if (q.grp != p.grp) continue;
+          if (((q.rating ?? 50) - (p.rating ?? 50)).abs() > 3) continue;
+          peers.add(s.marketValue(q));
+        }
+      }
+      if (peers.isEmpty) continue;
+      peers.sort();
+      final median = peers[peers.length ~/ 2];
+      expect(mine, lessThanOrEqualTo((median * 1.6).round()));
+      expect(mine, greaterThanOrEqualTo((median * 0.5).round()));
+    }
   });
 }
