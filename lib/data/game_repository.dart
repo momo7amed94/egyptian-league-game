@@ -52,6 +52,8 @@ class GameState {
   final String? seasonStart;
   final String? lastPlayedDay;
   final List<String> claimedMissions;
+  final List<int> seasonClubIds;
+  final int seasonNumber;
 
   const GameState({
     this.clubId,
@@ -101,6 +103,8 @@ class GameState {
     this.seasonStart,
     this.lastPlayedDay,
     this.claimedMissions = const [],
+    this.seasonClubIds = const [],
+    this.seasonNumber = 1,
   });
 
   GameState copyWith({
@@ -140,6 +144,8 @@ class GameState {
     String? seasonStart,
     String? lastPlayedDay,
     List<String>? claimedMissions,
+    List<int>? seasonClubIds,
+    int? seasonNumber,
   }) =>
       GameState(
         clubId: clubId ?? this.clubId,
@@ -178,6 +184,8 @@ class GameState {
         seasonStart: seasonStart ?? this.seasonStart,
         lastPlayedDay: lastPlayedDay ?? this.lastPlayedDay,
         claimedMissions: claimedMissions ?? this.claimedMissions,
+        seasonClubIds: seasonClubIds ?? this.seasonClubIds,
+        seasonNumber: seasonNumber ?? this.seasonNumber,
       );
 }
 
@@ -250,6 +258,11 @@ class GameRepository {
         claimedMissions:
             (d['missions_claimed'] as List?)?.map((e) => '$e').toList() ??
                 const [],
+        seasonClubIds: (d['season_club_ids'] as List?)
+                ?.map((e) => (e as num).toInt())
+                .toList() ??
+            const [],
+        seasonNumber: (d['season_number'] as num?)?.toInt() ?? 1,
       );
     } catch (_) {
       return null;
@@ -306,6 +319,8 @@ class GameRepository {
         'season_start': s.seasonStart,
         'last_played_day': s.lastPlayedDay,
         'missions_claimed': s.claimedMissions,
+        'season_club_ids': s.seasonClubIds,
+        'season_number': s.seasonNumber,
         'updated_at': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return null;

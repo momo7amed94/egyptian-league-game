@@ -129,6 +129,8 @@ Widget _demoHome(AppState s) {
       return const SplitStandingsScreen();
     case 'numbers':
       return const SeasonNumbersScreen();
+    case 'rollover':
+      return const AppShell(initialTab: 3);
     case 'missions':
       return const MissionsScreen();
     case 'cup':

@@ -55,7 +55,7 @@ class Player {
   factory Player.fromJson(Map<String, dynamic> j) => Player(
         id: j['id'] as String,
         ar: (j['ar'] ?? j['en']) as String,
-        en: j['en'] as String,
+        en: (j['en'] as String?) ?? (j['ar'] as String),
         posAr: (j['posAr'] ?? '') as String,
         pos: (j['pos'] ?? '') as String,
         grp: _normGroup((j['grp'] ?? 'MID') as String),

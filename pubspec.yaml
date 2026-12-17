@@ -18,6 +18,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/league.json
+    - assets/data/second_division.json
     - assets/players/
     - assets/logos_big/
     - assets/img/

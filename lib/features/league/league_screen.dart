@@ -33,14 +33,14 @@ class _LeagueScreenState extends State<LeagueScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                 child: Row(
                   children: [
-                    GoldChip(label: S.t('موسم 2026/2027', 'Season 2026/2027')),
+                    GoldChip(label: S.t('موسم ${s.seasonLabel}', 'Season ${s.seasonLabel}')),
                     const Spacer(),
                   ],
                 ),
               ),
-              const ScreenHeader(
+              ScreenHeader(
                 title: 'جدول الدوري',
-                subtitle: '21 نادي · ماتش واحد في اليوم',
+                subtitle: '${s.clubs.length} نادي · ماتش واحد في اليوم',
                 showBack: false,
               ),
               Padding(

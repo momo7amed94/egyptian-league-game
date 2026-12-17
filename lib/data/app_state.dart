@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math';
 import '../engine/engine.dart';
 import '../engine/missions.dart';
+import '../engine/promotion.dart';
 import 'formations.dart';
 import 'tactics.dart';
 
@@ -405,6 +408,24 @@ class AppState extends ChangeNotifier {
 
   // Money and transfers
   int budget = 45000000;
+
+  /// The twenty-one clubs playing this season. Starts as the official list and
+  /// changes with every season: three go down, three come up.
+  List<Club>? _seasonClubs;
+
+  /// The division below: real clubs with generated squads, used for promotion.
+  List<Club> divisionBelow = [];
+
+  /// How many seasons have been played, so promotion changes but stays stable.
+  int seasonNumber = 1;
+
+  /// 2026/2027 for the first season, then the years move on.
+  String get seasonLabel {
+    final y = 2026 + seasonNumber - 1;
+    return '$y/${y + 1}';
+  }
+
+  SeasonRollover? lastRollover;
 
   /// Mission ids whose reward has already been paid. Persisted; the progress
   /// itself is always recomputed from results, so it cannot drift.
@@ -1123,7 +1144,53 @@ class AppState extends ChangeNotifier {
   }
 
   /// Starts the next season with the same club, squad and money.
+  /// Applies relegation and promotion to the club list for the new season.
+  void _rollSeasonOver() {
+    final base = league?.clubs;
+    if (base == null || base.isEmpty || schedule.isEmpty) return;
+    final order = table.map((r) => r.clubId).toList();
+    if (order.length < 4) return;
+    final pool = divisionBelow.map((c) => c.id).toList();
+    if (pool.length < 3) return;
+    seasonNumber += 1;
+    final roll = rolloverSeason(
+      tableOrder: order,
+      poolIds: pool,
+      userClubId: club?.id ?? -1,
+      seed: seasonNumber * 7919 + 13,
+    );
+    final byId = <int, Club>{
+      for (final c in base) c.id: c,
+      for (final c in divisionBelow) c.id: c,
+    };
+    final next = <Club>[];
+    for (final id in roll.clubs) {
+      final c = byId[id];
+      if (c != null) next.add(c);
+    }
+    if (next.length == base.length) {
+      _seasonClubs = next;
+      lastRollover = roll;
+    }
+  }
+
+  /// Screenshot helper: play the whole season out and roll it over, so the
+  /// new club list can be seen without waiting fifty-six days.
+  void demoRollSeason() {
+    if (schedule.isEmpty) return;
+    for (var i = 0; i < maxRoundNo; i++) {
+      _simulateRound();
+      if (currentRound == 21) _buildSplit();
+      if (currentRound < maxRoundNo) currentRound++;
+    }
+    _syncCup();
+    startNewSeason();
+    notifyListeners();
+  }
+
   void startNewSeason() {
+    // The season that just ended decides who goes down and who comes up.
+    _rollSeasonOver();
     results.clear();
     playerGoals.clear();
     playerApps.clear();
@@ -1172,7 +1239,33 @@ class AppState extends ChangeNotifier {
 
   StreamSubscription<User?>? _authSub;
 
-  List<Club> get clubs => league?.clubs ?? const <Club>[];
+  List<Club> get clubs => _seasonClubs ?? league?.clubs ?? const <Club>[];
+
+  /// Reads the division below once, from the bundled data.
+  Future<void> loadDivisionBelow() async {
+    if (divisionBelow.isNotEmpty) return;
+    try {
+      final raw = await rootBundle.loadString('assets/data/second_division.json');
+      final d = LeagueData.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+      divisionBelow = d.clubs;
+    } catch (_) {
+      divisionBelow = const [];
+    }
+  }
+
+  Club? anyClubById(int id) {
+    for (final c in clubs) {
+      if (c.id == id) return c;
+    }
+    for (final c in divisionBelow) {
+      if (c.id == id) return c;
+    }
+    for (final c in cupExtras) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
 
   Club? clubById(int id) {
     for (final c in clubs) {
@@ -1581,6 +1674,9 @@ class AppState extends ChangeNotifier {
       seasonStart: seasonStart?.toIso8601String(),
       lastPlayedDay: lastPlayedDay,
       claimedMissions: claimedMissions.toList(),
+      seasonClubIds:
+          (_seasonClubs ?? const <Club>[]).map((c) => c.id).toList(),
+      seasonNumber: seasonNumber,
     );
     final err = await gameRepo.save(uid, state);
     if (err != null) {
@@ -1639,6 +1735,15 @@ class AppState extends ChangeNotifier {
     claimedMissions
       ..clear()
       ..addAll(g.claimedMissions);
+    seasonNumber = g.seasonNumber;
+    if (g.seasonClubIds.isNotEmpty) {
+      final list = <Club>[];
+      for (final id in g.seasonClubIds) {
+        final c = anyClubById(id);
+        if (c != null) list.add(c);
+      }
+      if (list.length == g.seasonClubIds.length) _seasonClubs = list;
+    }
     capacityLevel = g.capacityLevel;
     pitchLevel = g.pitchLevel;
     trainingLevel = g.trainingLevel;
@@ -1749,6 +1854,7 @@ class AppState extends ChangeNotifier {
   Future<void> loadDemo() async {
     try {
       league = await fallback.load();
+      await loadDivisionBelow();
       _buildSchedule();
       if (clubs.isNotEmpty) {
         club = clubs.first;
@@ -1782,6 +1888,8 @@ class AppState extends ChangeNotifier {
         }
       }
       user = const UserSession(email: '', name: 'محمد');
+      // Screenshot build for the season-rollover screen: play a season out.
+      if (Uri.base.queryParameters['screen'] == 'rollover') demoRollSeason();
     } catch (_) {}
     notifyListeners();
   }
@@ -1793,6 +1901,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       league = await repo.load();
+      await loadDivisionBelow();
       _buildSchedule();
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid != null) {
