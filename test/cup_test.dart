@@ -26,12 +26,14 @@ void main() {
           DateTime.now().subtract(Duration(days: AppState.prepDays + r + 1));
       s.lastPlayedDay = null;
       s.syncToNow();
+      s.playOwnMatchNow();
     }
     // the semi-final (day 27) and the final (day 55) need their days
     for (final day in [27, 55]) {
       s.seasonStart = DateTime.now().subtract(Duration(days: day - 1));
       s.lastPlayedDay = null;
       s.syncToNow();
+      s.playOwnMatchNow();
     }
     expect(s.tiesForRound(1).length, 8);
     expect(s.tiesForRound(2).length, 4);

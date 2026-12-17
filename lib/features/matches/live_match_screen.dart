@@ -36,7 +36,30 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   void initState() {
     super.initState();
     _live = AppState.I.liveMatch ?? AppState.I.startLiveMatch();
+    final q = Uri.base.queryParameters;
+    if (q['subdemo'] == '1') {
+      // Screenshot build: two substitutions already made in one window.
+      final live = _live;
+      if (live != null) {
+        live.advanceTo(55);
+        _minute = 55;
+        final me = AppState.I.club?.id == live.fixture.homeId
+            ? live.home
+            : live.away;
+        final home = AppState.I.club?.id == live.fixture.homeId;
+        final out = me.onPitch.skip(1).take(2).toList();
+        for (var i = 0; i < 2 && i < me.bench.length; i++) {
+          live.substitute(
+              homeSide: home, outId: out[i].id, inId: me.bench[i].id);
+        }
+      }
+    }
     _start();
+    if (q['bench'] == '1') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openBench(AppState.I.club?.id == _live?.fixture.homeId);
+      });
+    }
   }
 
   void _start() {

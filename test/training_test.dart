@@ -18,6 +18,7 @@ void main() {
     s.results.clear();
     s.lastPlayedDay = null;
     s.syncToNow();
+      s.playOwnMatchNow();
 
     final fwd = club.players.where((p) => p.grp == 'FWD' && !s.injured(p.id)).toList();
     final def = club.players.where((p) => p.grp == 'DEF' && !s.injured(p.id)).toList();
@@ -33,6 +34,7 @@ void main() {
     s.seasonStart = DateTime.now().subtract(const Duration(days: AppState.prepDays + 2));
     s.currentRound = 2;
     s.syncToNow();
+      s.playOwnMatchNow();
     final after = fwd.map((p) => s.progress[p.id] ?? 0).reduce((a, b) => a + b) / fwd.length;
     expect(after, greaterThan(before));
   });
@@ -51,6 +53,7 @@ void main() {
     s.currentRound = 1;
     s.lastPlayedDay = null;
     s.syncToNow();
+      s.playOwnMatchNow();
     expect(s.trainingLevel, 1);
     expect(s.trainingQuality, closeTo(1.10, 0.0001));
   });

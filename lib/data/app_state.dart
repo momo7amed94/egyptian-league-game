@@ -1591,6 +1591,14 @@ class AppState extends ChangeNotifier {
     _persist();
   }
 
+  /// Plays the manager's match straight through with no substitutions. Used
+  /// by the skip button and by the season tests.
+  void playOwnMatchNow() {
+    if (!canPlayLive) return;
+    if (startLiveMatch() == null) return;
+    finishLiveMatch();
+  }
+
   void _simulateOtherFixtures() {
     final mine = myFixture;
     for (final f in roundFixtures) {
