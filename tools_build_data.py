@@ -1,6 +1,7 @@
 import json,os
 ROOT=os.path.dirname(os.path.abspath(__file__))
 SRC='/downloads/epl_2026_27_final_v4_photos-4e0a3279.json'
+AR_NAMES={"Ibrahim El Asyuti": "إبراهيم الأسيوطي", "Ahmed Abdelaziz": "أحمد عبد العزيز", "Mohamed Emad": "محمد عماد", "Ahmed Kofta": "أحمد كفتة", "Adam El Mallah": "آدم الملاح", "Mostafa Fawzy": "مصطفى فوزي", "El Limby": "الليمبي", "Zaghloul El Zoughbi": "زغلول الزغبي"}
 d=json.load(open(SRC))
 clubs=[]
 have=0; miss=0
@@ -13,7 +14,7 @@ for c in d['clubs']:
         else: miss+=1
         players.append({
           'id':pid,
-          'ar':p.get('name_ar') or p.get('name_en'),
+          'ar':AR_NAMES.get(p.get('name_en')) or p.get('name_ar') or p.get('name_en'),
           'en':p.get('name_en'),
           'posAr':p.get('position_ar'),
           'pos':p.get('position'),
