@@ -2456,6 +2456,17 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// The round the manager paid for protection in.
+  int? protectionRound;
+
+  bool get protectionActive => protectionRound == currentRound;
+
+  void applyProtection(int round) {
+    protectionRound = round;
+    notifyListeners();
+    _persist();
+  }
+
   /// The camp the manager paid for this round.
   int? campRound;
 

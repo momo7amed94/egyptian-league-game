@@ -71,6 +71,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     }
     setState(() => _busy = true);
     await Scouting.I.protect(_uid, s.currentRound);
+    s.applyProtection(s.currentRound);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -108,6 +109,21 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                 title: S.t('محلل الأداء', 'Performance analyst'),
                 subtitle: S.t('الجولة ${s.currentRound}', 'Round ${s.currentRound}'),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    Text(S.t('رصيد النادي', 'Club balance'),
+                        style: ts(size: 15, color: C.muted)),
+                    const Spacer(),
+                    Text(money(s.budget),
+                        style: numStyle(
+                            size: 18,
+                            weight: FontWeight.w700,
+                            color: C.accentSoft)),
+                  ],
+                ),
+              ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
@@ -119,19 +135,40 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                           _action(
                             S.t('ابعت محلل على الخصم', 'Send an analyst'),
                             money(Scouting.analystPrice),
-                            _busy ? null : _sendAnalyst,
+                            _busy || s.budget < Scouting.analystPrice
+                                ? null
+                                : _sendAnalyst,
+                            note: s.budget < Scouting.analystPrice
+                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                : null,
                           ),
                           const SizedBox(height: 10),
                           _action(
                             S.t('فعّل الحماية', 'Turn on protection'),
                             money(Scouting.protectionPrice),
-                            _busy ? null : _protect,
+                            _busy || s.budget < Scouting.protectionPrice
+                                ? null
+                                : _protect,
+                            note: s.budget < Scouting.protectionPrice
+                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                : (s.protectionActive
+                                    ? S.t('مفعّلة للجولة ${s.currentRound}',
+                                        'On for round ${s.currentRound}')
+                                    : null),
                           ),
                           const SizedBox(height: 10),
                           _action(
                             S.t('معسكر تدريبي', 'Training camp'),
                             money(Scouting.campPrice),
-                            _busy ? null : _camp,
+                            _busy || s.budget < Scouting.campPrice
+                                ? null
+                                : _camp,
+                            note: s.budget < Scouting.campPrice
+                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                : (s.campActive
+                                    ? S.t('الفريق في معسكر الجولة ${s.currentRound}',
+                                        'In camp for round ${s.currentRound}')
+                                    : null),
                           ),
                         ],
                       ),
@@ -181,7 +218,9 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     );
   }
 
-  Widget _action(String label, String price, VoidCallback? tap) => Material(
+  Widget _action(String label, String price, VoidCallback? tap,
+          {String? note}) =>
+      Material(
         color: C.surface.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
@@ -196,10 +235,24 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
             child: Row(
               children: [
                 Expanded(
-                    child: Text(label,
-                        style: ts(size: 16, weight: FontWeight.w600))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label,
+                          style: ts(size: 16, weight: FontWeight.w600)),
+                      if (note != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(note,
+                              style: ts(size: 15, color: C.muted)),
+                        ),
+                    ],
+                  ),
+                ),
                 Text(price,
-                    style: numStyle(size: 15, color: C.accentSoft)),
+                    style: numStyle(
+                        size: 15,
+                        color: tap == null ? C.muted : C.accentSoft)),
               ],
             ),
           ),
