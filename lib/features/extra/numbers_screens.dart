@@ -29,15 +29,15 @@ class SplitStandingsScreen extends StatelessWidget {
                   children: [
                     CardBox(
                       child: Text(
-                        S.t('بعد 19 جولة، أول 6 أندية بيلعبوا مجموعة البطولة، والباقي بيلعبوا مجموعة الهبوط. الترتيب تحت بيوضح مكان كل نادي لو الموسم وقف دلوقتي.',
-                            'After 19 rounds the top 6 play the championship group and the rest play the relegation group. This shows where each club sits right now.'),
+                        S.t('بعد 21 جولة، أول 7 أندية بيلعبوا مجموعة البطولة، والباقي بيلعبوا مجموعة الهبوط. الترتيب تحت بيوضح مكان كل نادي لو الموسم وقف دلوقتي.',
+                            'After 21 rounds the top 7 play the championship group and the rest play the relegation group. This shows where each club sits right now.'),
                         style: ts(
                             size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
                       ),
                     ),
                     const SizedBox(height: 14),
                     _groupTitle(S.t('مجموعة البطولة', 'Championship group'),
-                        S.t('6 أندية', '6 clubs')),
+                        S.t('7 أندية', '7 clubs')),
                     const SizedBox(height: 8),
                     for (var i = 0; i < top.length; i++) _row(top[i], i + 1, ar),
                     const SizedBox(height: 16),

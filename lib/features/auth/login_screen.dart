@@ -113,8 +113,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                S.t('20 نادي · دوري وكأس وسوبر · 685 لاعب',
-                    '20 clubs · league, cup and super cup · 685 players'),
+                S.t('21 نادي · دوري وكأس وسوبر · 685 لاعب',
+                    '21 clubs · league, cup and super cup · 685 players'),
                 textAlign: TextAlign.center,
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
               ),

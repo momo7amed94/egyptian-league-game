@@ -40,7 +40,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
               ),
               const ScreenHeader(
                 title: 'جدول الدوري',
-                subtitle: '20 نادي · ماتش واحد في اليوم',
+                subtitle: '21 نادي · ماتش واحد في اليوم',
                 showBack: false,
               ),
               Padding(
@@ -265,8 +265,8 @@ class _LeagueScreenState extends State<LeagueScreen> {
                 style: ts(size: 20, weight: FontWeight.w700)),
             const SizedBox(height: 10),
             Text(
-              S.t('20 نادي، دور واحد 19 جولة، وبعدها الموسم بيتقسم لمجموعتين.',
-                  '20 clubs, a 19-round first phase, then the season splits into two groups.'),
+              S.t('21 نادي، دور واحد 21 جولة، وبعدها الموسم بيتقسم لمجموعتين.',
+                  '21 clubs, a 21-round first phase, then the season splits into two groups.'),
               style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
             ),
           ],
@@ -275,15 +275,15 @@ class _LeagueScreenState extends State<LeagueScreen> {
       const SizedBox(height: 14),
       Row(
         children: [
-          Expanded(child: _mini(S.t('المرحلة الأولى', 'First phase'), S.t('19 جولة · كل فريق يلعب مع كل فريق مرة', '19 rounds · each club plays each once'))),
+          Expanded(child: _mini(S.t('المرحلة الأولى', 'First phase'), S.t('21 جولة · كل فريق يلعب مع كل فريق مرة ويرتاح جولة', '21 rounds · each club plays each once with one bye'))),
         ],
       ),
       const SizedBox(height: 10),
       Row(
         children: [
-          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('6 أندية · 5 ماتشات', '6 clubs · 5 matches'))),
+          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 12 ماتش', '7 clubs · 12 matches'))),
           const SizedBox(width: 10),
-          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('13 نادي · 13 ماتش', '13 clubs · 13 matches'))),
+          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('14 نادي · 26 ماتش', '14 clubs · 26 matches'))),
         ],
       ),
       const SizedBox(height: 14),

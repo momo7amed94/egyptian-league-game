@@ -29,7 +29,7 @@ class _CupScreenState extends State<CupScreen> {
                 ScreenHeader(
                   title: S.t('كأس مصر', 'Egypt Cup'),
                   subtitle: s.cupChampionId == null
-                      ? S.t('خروج المغلوب · 16 نادي', 'Knockout · 16 clubs')
+                      ? S.t('خروج المغلوب · 32 نادي', 'Knockout · 32 clubs')
                       : S.t('البطل: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
                           'Winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}'),
                 ),

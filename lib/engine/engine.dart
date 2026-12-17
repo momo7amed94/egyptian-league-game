@@ -104,7 +104,7 @@ class Fixture {
   String get id => '${round}_${homeId}_$awayId';
 }
 
-/// Round-robin: every club meets every other club once (19 rounds for 20 clubs).
+/// Round-robin: every club meets every other club once (21 rounds for 21 clubs).
 List<Fixture> generateSchedule(List<int> clubIds, {int seed = 20262027}) {
   final ids = List<int>.from(clubIds);
   if (ids.length.isOdd) ids.add(-1);

@@ -580,8 +580,8 @@ class NewsScreen extends StatelessWidget {
     final items = <(String, String)>[
       (
         S.t('الموسم الجديد بيبدأ من الصفر', 'The new season starts from zero'),
-        S.t('20 نادي، 19 جولة، وكل فريق بيلعب مع كل فريق مرة واحدة قبل التقسيم.',
-            '20 clubs, 19 rounds, every club meets every other once before the split.')
+        S.t('21 نادي، 21 جولة، وكل فريق بيلعب مع كل فريق مرة واحدة قبل التقسيم.',
+            '21 clubs, 21 rounds, every club meets every other once before the split.')
       ),
       (
         S.t('${top[0].name(ar)} أقوى قايمة في الدوري',
