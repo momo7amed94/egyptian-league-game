@@ -1376,6 +1376,27 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Timer? _clock;
+
+  /// The game moves on its own. Every half minute the app checks whether the
+  /// day changed or the round is due and plays it — one round a day, no
+  /// catch-up: days missed while the app was closed never replay in a burst.
+  void startClock() {
+    if (_clock != null) return;
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) => _tickClock());
+    _tickClock();
+  }
+
+  void _tickClock() {
+    if (schedule.isEmpty || club == null) return;
+    if (syncToNow() > 0) notifyListeners();
+  }
+
+  void stopClock() {
+    _clock?.cancel();
+    _clock = null;
+  }
+
   int syncToNow() {
     if (schedule.isEmpty) return 0;
     if (seasonStart == null) seasonStart = DateTime.now();

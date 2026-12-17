@@ -187,6 +187,7 @@ class _NoticeRouterState extends State<_NoticeRouter> {
   void initState() {
     super.initState();
     Notifications.I.openRoute.addListener(_open);
+    if (!demoMode) AppState.I.startClock();
   }
 
   void _open() {

@@ -147,6 +147,14 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   ),
               ],
               const SizedBox(height: 14),
+              if (!s.matchPlayed && s.matchDue && s.lineupComplete)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => s.syncToNow(),
+                    child: Text(S.t('العب الجولة', 'Play the round')),
+                  ),
+                ),
               if (s.matchPlayed)
                 GestureDetector(
                   onTap: () {
