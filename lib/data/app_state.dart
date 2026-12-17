@@ -25,6 +25,8 @@ class CupTie {
   int? awayGoals;
   int? penHome;
   int? penAway;
+  int? etHome; // goals in the 30 extra minutes, home side of the tie
+  int? etAway;
   // the two legs, from the point of view of the first-leg home side
   int? leg1For;
   int? leg1Against;
@@ -52,6 +54,8 @@ class CupTie {
         awayGoals ?? '',
         penHome ?? '',
         penAway ?? '',
+        etHome ?? '',
+        etAway ?? '',
         leg1For ?? '',
         leg1Against ?? '',
         leg2For ?? '',
@@ -153,6 +157,10 @@ class AppState extends ChangeNotifier {
   int? superHomeId;
   int? superAwayId;
   int? superHomeGoals;
+  int? superEtHome;
+  int? superEtAway;
+  int? superPenHome;
+  int? superPenAway;
   int? superAwayGoals;
   int? superWinnerId;
 
@@ -294,22 +302,33 @@ class AppState extends ChangeNotifier {
       t.awayGoals = totalAgainst;
 
       if (totalFor == totalAgainst) {
-        final rnd = Random(matchSeed(900 + round, t.homeId, t.awayId));
-        var ph = 0;
-        var pa = 0;
-        for (var i = 0; i < 5; i++) {
-          if (rnd.nextDouble() < 0.74) ph++;
-          if (rnd.nextDouble() < 0.72) pa++;
+        // 30 minutes of extra time with tired legs, then a shootout decided by
+        // the takers' ratings, the opposing keeper and squad morale.
+        final homeIsFirst = true;
+        final et = playExtraTime(
+          home: setupFor(hc, human: meId != null && hc.id == meId),
+          away: setupFor(ac, human: meId != null && ac.id == meId),
+          round: 700 + round,
+          homeFatigue: fatigueOf(hc, human: meId != null && hc.id == meId),
+          awayFatigue: fatigueOf(ac, human: meId != null && ac.id == meId),
+        );
+        t.etHome = et.homeGoals;
+        t.etAway = et.awayGoals;
+        totalFor += et.homeGoals;
+        totalAgainst += et.awayGoals;
+        t.homeGoals = totalFor;
+        t.awayGoals = totalAgainst;
+        if (homeIsFirst && totalFor == totalAgainst) {
+          final so = penaltyShootout(
+            homeSquad: picksFor(hc, human: meId != null && hc.id == meId),
+            awaySquad: picksFor(ac, human: meId != null && ac.id == meId),
+            homeMorale: moraleOf11(hc, human: meId != null && hc.id == meId),
+            awayMorale: moraleOf11(ac, human: meId != null && ac.id == meId),
+            seed: matchSeed(900 + round, t.homeId, t.awayId),
+          );
+          t.penHome = so.homeScore;
+          t.penAway = so.awayScore;
         }
-        while (ph == pa) {
-          if (rnd.nextBool()) {
-            ph++;
-          } else {
-            pa++;
-          }
-        }
-        t.penHome = ph;
-        t.penAway = pa;
       }
     }
     if (round < 4) {
@@ -348,13 +367,39 @@ class AppState extends ChangeNotifier {
       homeSquad: picksFor(hc, human: isMine && hc.id == club!.id),
       awaySquad: picksFor(ac, human: isMine && ac.id == club!.id),
     );
-    superHomeGoals = res.homeGoals;
-    superAwayGoals = res.awayGoals;
-    if (res.homeGoals == res.awayGoals) {
-      superWinnerId = res.homeGoals >= res.awayGoals ? hc.id : ac.id;
+    var hg = res.homeGoals;
+    var ag = res.awayGoals;
+    if (hg == ag) {
+      final et = playExtraTime(
+        home: setupFor(hc, human: isMine && hc.id == club!.id),
+        away: setupFor(ac, human: isMine && ac.id == club!.id),
+        round: 501,
+        homeFatigue: fatigueOf(hc, human: isMine && hc.id == club!.id),
+        awayFatigue: fatigueOf(ac, human: isMine && ac.id == club!.id),
+      );
+      hg += et.homeGoals;
+      ag += et.awayGoals;
+      superEtHome = et.homeGoals;
+      superEtAway = et.awayGoals;
+      if (hg == ag) {
+        final so = penaltyShootout(
+          homeSquad: picksFor(hc, human: isMine && hc.id == club!.id),
+          awaySquad: picksFor(ac, human: isMine && ac.id == club!.id),
+          homeMorale: moraleOf11(hc, human: isMine && hc.id == club!.id),
+          awayMorale: moraleOf11(ac, human: isMine && ac.id == club!.id),
+          seed: matchSeed(501, hc.id, ac.id),
+        );
+        superPenHome = so.homeScore;
+        superPenAway = so.awayScore;
+        superWinnerId = so.homeScore > so.awayScore ? hc.id : ac.id;
+      } else {
+        superWinnerId = hg > ag ? hc.id : ac.id;
+      }
     } else {
-      superWinnerId = res.homeGoals > res.awayGoals ? hc.id : ac.id;
+      superWinnerId = hg > ag ? hc.id : ac.id;
     }
+    superHomeGoals = hg;
+    superAwayGoals = ag;
   }
 
   // Money and transfers
@@ -1245,6 +1290,22 @@ class AppState extends ChangeNotifier {
     return 'mid';
   }
 
+  /// 0 = fresh legs, 1 = empty tank. Feeds the extra-time rating penalty.
+  double fatigueOf(Club c, {required bool human}) {
+    final xi = human ? startingXI : c.byRating.take(11).toList();
+    if (xi.isEmpty) return 0;
+    final f = xi.map((p) => fitnessPct(p.id)).reduce((a, b) => a + b) / xi.length;
+    return ((100 - f) / 100).clamp(0.0, 1.0);
+  }
+
+  /// 0..1, used by the shootout so a low-morale squad misses more.
+  double moraleOf11(Club c, {required bool human}) {
+    final xi = human ? startingXI : c.byRating.take(11).toList();
+    if (xi.isEmpty) return 0.7;
+    final m = xi.map((p) => moralePct(p.id)).reduce((a, b) => a + b) / xi.length;
+    return (m / 100).clamp(0.0, 1.0);
+  }
+
   List<PlayerPick> picksFor(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     return xi
@@ -1510,11 +1571,15 @@ class AppState extends ChangeNotifier {
       final t = CupTie(int.tryParse(parts[0]) ?? 0,
           int.tryParse(parts[1]) ?? 0, int.tryParse(parts[2]) ?? 0);
       final sc = parts[3].split('-');
-      if (sc.length == 4) {
+      if (sc.length >= 4) {
         t.homeGoals = int.tryParse(sc[0]);
         t.awayGoals = int.tryParse(sc[1]);
         t.penHome = int.tryParse(sc[2]);
         t.penAway = int.tryParse(sc[3]);
+        if (sc.length >= 6) {
+          t.etHome = int.tryParse(sc[4]);
+          t.etAway = int.tryParse(sc[5]);
+        }
       }
       cupTies.add(t);
     }

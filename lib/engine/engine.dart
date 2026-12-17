@@ -498,11 +498,12 @@ ExtraTimeResult playExtraTime({
   final hFat = homeFatigue.clamp(0.0, 1.0);
   final aFat = awayFatigue.clamp(0.0, 1.0);
 
-  // tired legs: up to 6 rating points off, and the home edge halves
-  final hAtt = home.attack - 6.0 * hFat + 1.5;
-  final aAtt = away.attack - 6.0 * aFat;
-  final hDef = home.defence - 6.0 * hFat;
-  final aDef = away.defence - 6.0 * aFat;
+  // tired legs: the attack loses up to 4 points and the defence up to 7, so a
+  // spent side both scores less and concedes more; the home edge halves
+  final hAtt = home.attack - 4.0 * hFat + 1.5;
+  final aAtt = away.attack - 4.0 * aFat;
+  final hDef = home.defence - 7.0 * hFat;
+  final aDef = away.defence - 7.0 * aFat;
 
   // 30 minutes out of 90
   var hLambda = (1.45 * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
@@ -521,10 +522,8 @@ ExtraTimeResult playExtraTime({
     }
   }
 
-  addGoals(hg, home.clubId, home.nameAr, home.nameEn, 91, 105);
-  addGoals(ag, away.clubId, away.nameAr, away.nameEn, 91, 105);
-  addGoals(hg > 0 ? 0 : 0, home.clubId, home.nameAr, home.nameEn, 106, 120);
-  addGoals(0, away.clubId, away.nameAr, away.nameEn, 106, 120);
+  addGoals(hg, home.clubId, home.nameAr, home.nameEn, 91, 120);
+  addGoals(ag, away.clubId, away.nameAr, away.nameEn, 91, 120);
   events.add(const MatchEvent(120, 'fulltime', null, 'نهاية الوقت الإضافي', 'End of extra time'));
   events.sort((a, b) => a.minute.compareTo(b.minute));
   return ExtraTimeResult(hg, ag, events);

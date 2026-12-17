@@ -200,7 +200,9 @@ class _CupScreenState extends State<CupScreen> {
       padding: const EdgeInsets.only(bottom: 8),
       child: CardBox(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
+        child: Column(
+          children: [
+            Row(
           children: [
             ClubBadge(club: home, size: 30),
             const SizedBox(width: 8),
@@ -209,10 +211,24 @@ class _CupScreenState extends State<CupScreen> {
             scoreBox(t.played ? '${t.homeGoals}' : '-', t.penHome, homeWon),
             const SizedBox(width: 4),
             scoreBox(t.played ? '${t.awayGoals}' : '-', t.penAway, awayWon),
+
             const SizedBox(width: 6),
             Expanded(child: teamName(away, awayWon, TextAlign.end)),
             const SizedBox(width: 8),
             ClubBadge(club: away, size: 30),
+          ],
+        ),
+            if (t.played && t.etHome != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    t.penHome != null
+                        ? S.t('بعد وقت إضافي ${t.etHome} - ${t.etAway}، والترجيح ${t.penHome} - ${t.penAway}',
+                            'AET ${t.etHome}-${t.etAway}, penalties ${t.penHome}-${t.penAway}')
+                        : S.t('اتحسم في الوقت الإضافي ${t.etHome} - ${t.etAway}',
+                            'Decided in extra time ${t.etHome}-${t.etAway}'),
+                    style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+              ),
           ],
         ),
       ),
@@ -254,6 +270,17 @@ class _CupScreenState extends State<CupScreen> {
                           style: ts(size: 16, weight: FontWeight.w700))),
                 ],
               ),
+              if (s.superEtHome != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                      s.superPenHome != null
+                          ? S.t('الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}، والترجيح ${s.superPenHome} - ${s.superPenAway}',
+                              'Extra time ${s.superEtHome}-${s.superEtAway}, penalties ${s.superPenHome}-${s.superPenAway}')
+                          : S.t('اتحسم في الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}',
+                              'Decided in extra time ${s.superEtHome}-${s.superEtAway}'),
+                      style: ts(size: 14, weight: FontWeight.w400, color: C.muted)),
+                ),
               const SizedBox(height: 10),
               Text(
                   s.superWinnerId == null
