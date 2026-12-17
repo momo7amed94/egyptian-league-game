@@ -158,7 +158,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
   Widget _row(LeagueRow r, int rank, bool isMine, bool ar) {
     final c = AppState.I.clubById(r.clubId);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
         color: isMine ? C.selected : null,
         border: Border(bottom: BorderSide(color: C.rowDivider)),
@@ -166,12 +166,16 @@ class _LeagueScreenState extends State<LeagueScreen> {
       child: Row(
         children: [
           SizedBox(
-            width: 22,
+            width: 20,
             child: Text('$rank', style: numStyle(size: 15, color: C.muted)),
           ),
           const SizedBox(width: 2),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 5),
+            child: ClubBadge(club: c, size: 20),
+          ),
           SizedBox(
-            width: 84,
+            width: 80,
             child: Text(c?.name(ar) ?? '',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
@@ -184,14 +188,14 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: [
-                _c('${r.points}', w: 32, strong: true),
-                _c('${r.played}', w: 28),
-                _c('${r.won}', w: 28),
-                _c('${r.drawn}', w: 30),
-                _c('${r.lost}', w: 28),
-                _c('${r.gf}', w: 30),
-                _c('${r.ga}', w: 36),
-                _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 34),
+                _c('${r.points}', w: 28, strong: true),
+                _c('${r.played}', w: 26),
+                _c('${r.won}', w: 26),
+                _c('${r.drawn}', w: 26),
+                _c('${r.lost}', w: 26),
+                _c('${r.gf}', w: 28),
+                _c('${r.ga}', w: 32),
+                _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 30),
               ]),
             ),
           ),
@@ -224,11 +228,11 @@ class _LeagueScreenState extends State<LeagueScreen> {
 
   Widget _head() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       child: Row(
         children: [
           const SizedBox(
-              width: 22,
+              width: 20,
               child: Text('#',
                   style: TextStyle(
                       fontFamily: 'Almarai',
@@ -236,8 +240,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
                       fontWeight: FontWeight.w700,
                       color: C.muted))),
           const SizedBox(width: 2),
+          const SizedBox(width: 24),
           SizedBox(
-            width: 84,
+            width: 80,
             child: Text(S.t('الفريق', 'Club'),
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
@@ -245,14 +250,14 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: [
-                _h(S.t('ن', 'P'), 32),
-                _h(S.t('ل', 'Pl'), 28),
-                _h(S.t('ف', 'W'), 28),
-                _h(S.t('ت', 'D'), 30),
-                _h(S.t('خ', 'L'), 28),
-                _h(S.t('له', 'GF'), 30),
-                _h(S.t('عليه', 'GA'), 36),
-                _h(S.t('±', 'GD'), 34),
+                _h(S.t('ن', 'P'), 28),
+                _h(S.t('ل', 'Pl'), 26),
+                _h(S.t('ف', 'W'), 26),
+                _h(S.t('ت', 'D'), 26),
+                _h(S.t('خ', 'L'), 26),
+                _h(S.t('له', 'GF'), 28),
+                _h(S.t('عليه', 'GA'), 32),
+                _h(S.t('±', 'GD'), 30),
               ]),
             ),
           ),
