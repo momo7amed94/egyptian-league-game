@@ -206,6 +206,15 @@ class _MatchesScreenState extends State<MatchesScreen> {
               height: 62,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
+                // demo/screenshot helper: ?calDay=38 opens the strip at day 38
+                controller: () {
+                  final d = int.tryParse(
+                          Uri.base.queryParameters['calDay'] ?? '') ??
+                      0;
+                  return d > 0
+                      ? ScrollController(initialScrollOffset: (d - 1) * 98.0)
+                      : null;
+                }(),
                 itemCount: s.calendarDays.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 6),
                 itemBuilder: (context, i) {
