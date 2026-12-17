@@ -7,6 +7,7 @@ import '../../widgets/common.dart';
 import '../extra/extra_screens.dart';
 import '../extra/more_screens.dart';
 import '../extra/numbers_screens.dart';
+import '../extra/managers_screen.dart';
 
 class LeagueScreen extends StatefulWidget {
   const LeagueScreen({super.key});
@@ -333,6 +334,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
       const SizedBox(height: 8),
       _nav(S.t('ترتيب المجموعتين', 'Split standings'), Icons.call_split,
           () => const SplitStandingsScreen()),
+      const SizedBox(height: 8),
+      _nav(S.t('لاعيبة الموسم', 'Season managers'), Icons.groups_outlined,
+          () => const ManagersScreen()),
       const SizedBox(height: 8),
       _nav(S.t('أرقام الموسم', 'Season numbers'), Icons.numbers,
           () => const SeasonNumbersScreen()),

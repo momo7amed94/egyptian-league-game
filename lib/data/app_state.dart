@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'notifications.dart';
 import 'managers.dart';
+import 'season_cloud.dart';
 import 'dart:math';
 import '../engine/engine.dart';
 import '../engine/missions.dart';
@@ -1441,9 +1442,57 @@ class AppState extends ChangeNotifier {
     _tickClock();
   }
 
-  void _tickClock() {
+  Future<void> _tickClock() async {
     if (schedule.isEmpty || club == null) return;
-    if (syncToNow() > 0) notifyListeners();
+    await syncSharedRound();
+    if (syncToNow() > 0) {
+      await publishRoundResults();
+      notifyListeners();
+    }
+  }
+
+  /// Adopts the results other managers' devices already wrote for the round
+  /// that is being played. The season is one, so a fixture has one result.
+  Future<void> syncSharedRound() async {
+    if (!firebaseReady || schedule.isEmpty) return;
+    final shared = await SeasonCloud.I.roundResults(currentRound);
+    if (shared.isEmpty) return;
+    var changed = false;
+    for (final e in shared.entries) {
+      if (results.containsKey(e.key)) continue;
+      final parts = e.value.split('-');
+      if (parts.length != 2) continue;
+      final f = schedule.where((x) => x.id == e.key).toList();
+      if (f.isEmpty) continue;
+      results[e.key] = MatchResult(
+        homeId: f.first.homeId,
+        awayId: f.first.awayId,
+        homeGoals: int.tryParse(parts[0]) ?? 0,
+        awayGoals: int.tryParse(parts[1]) ?? 0,
+        homePossession: 50,
+        homeShots: 0,
+        awayShots: 0,
+        homeOnTarget: 0,
+        awayOnTarget: 0,
+        events: const [],
+        motmAr: '',
+        motmEn: '',
+      );
+      changed = true;
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Writes the fixture this device played, so the other managers see the same
+  /// score. A fixture another device already wrote stays as it is.
+  Future<void> publishRoundResults() async {
+    if (!firebaseReady) return;
+    final mine = myFixture;
+    if (mine == null) return;
+    final r = results[mine.id];
+    if (r == null) return;
+    await SeasonCloud.I.writeRoundResults(
+        mine.round, {mine.id: '${r.homeGoals}-${r.awayGoals}'});
   }
 
   void stopClock() {
@@ -1581,7 +1630,6 @@ class AppState extends ChangeNotifier {
     champGroup = [];
     relGroup = [];
     schedule = generateSchedule(clubs.map((c) => c.id).toList());
-    _putMyClubInRoundOne();
   }
 
   /// The manager always plays the opening round. With an odd number of clubs
@@ -2182,7 +2230,6 @@ class AppState extends ChangeNotifier {
             }
           }
         }
-        _putMyClubInRoundOne();
         lineup.clear();
         if (Uri.base.queryParameters['empty'] != '1') {
           lineup.addAll(defaultLineup(club!));
@@ -2316,12 +2363,29 @@ class AppState extends ChangeNotifier {
     lineup.removeWhere((k, v) => sold.contains(v));
   }
 
-  void pickClub(Club c) {
+  /// Takes the club for this manager. False when another manager already has
+  /// it: the club is exclusive, claimed in a Firestore transaction.
+  Future<bool> pickClub(Club c) async {
+    if (firebaseReady) {
+      final start = await SeasonCloud.I.ensureSeasonStart();
+      final uid = _uid();
+      if (uid != null) {
+        final ok = await SeasonCloud.I.claimClub(
+            uid: uid, displayName: user?.name ?? '', clubId: c.id);
+        if (!ok) return false;
+      }
+      // One season for everybody: a manager who joins late joins the calendar
+      // where it is today and plays the rounds that are left.
+      seasonStart = start ?? DateTime.now();
+      currentRound =
+          SeasonCloud.I.roundFor(seasonStart!, maxRound: leagueRounds);
+    } else {
+      seasonStart = DateTime.now();
+      currentRound = 1;
+    }
     club = c;
     _publishProfile(c);
-    seasonStart = DateTime.now();
     lastTickDayNo = 0;
-    currentRound = 1;
     results.clear();
     budget = 45000000 + ((c.rating ?? 50) * 900000).round();
     capacityLevel = 0;
@@ -2344,6 +2408,15 @@ class AppState extends ChangeNotifier {
     lineup.clear();
     notifyListeners();
     _persist();
+    return true;
+  }
+
+  String? _uid() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Publishes this manager's display name and club so the other managers can

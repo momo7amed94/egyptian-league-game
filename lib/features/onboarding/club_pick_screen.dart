@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/season_cloud.dart';
 import '../../widgets/common.dart';
 
 class ClubPickScreen extends StatefulWidget {
@@ -14,6 +15,22 @@ class ClubPickScreen extends StatefulWidget {
 
 class _ClubPickScreenState extends State<ClubPickScreen> {
   String _q = '';
+  Map<int, String> _taken = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTaken();
+  }
+
+  /// Clubs are exclusive: whoever took one keeps it, and the rest of the list
+  /// shows the empty clubs only.
+  Future<void> _loadTaken() async {
+    if (!AppState.I.firebaseReady) return;
+    final taken = await SeasonCloud.I.takenClubs();
+    if (!mounted) return;
+    setState(() => _taken = taken);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,22 +111,29 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
   }
 
   Widget _clubTile(Club c) {
+    final owner = _taken[c.id];
+    final taken = owner != null && owner.isNotEmpty;
     return Material(
-      color: C.surface.withValues(alpha: 0.92),
+      color: taken
+          ? C.surface.withValues(alpha: 0.5)
+          : C.surface.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => _confirm(c),
+        onTap: taken ? null : () => _confirm(c),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: C.line),
+            border: Border.all(color: taken ? C.rowDivider : C.line),
           ),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ClubBadge(club: c, size: 42),
+              Opacity(
+                opacity: taken ? 0.35 : 1,
+                child: ClubBadge(club: c, size: 42),
+              ),
               const SizedBox(height: 8),
               Text(
                 c.name(AppState.I.arabic),
@@ -118,6 +142,18 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: ts(size: 15, weight: FontWeight.w700, height: 1.2),
               ),
+              if (taken)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(S.t('خدها $owner', 'Taken by $owner'),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: C.accentSoft)),
+                ),
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -167,9 +203,19 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
             const SizedBox(height: 20),
             GoldButton(
               label: S.t('ابدأ بالموسم', 'Start the season'),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                AppState.I.pickClub(c);
+              onTap: () async {
+                final ok = await AppState.I.pickClub(c);
+                if (!ok) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                      content: Text(S.t(
+                          'النادي ده حد خده قبلك. اختار نادي تاني.',
+                          'Another manager already took this club. Pick another one.')),
+                    ));
+                  }
+                  return;
+                }
+                if (ctx.mounted) Navigator.of(ctx).pop();
               },
             ),
           ],

@@ -15,6 +15,7 @@ import 'features/extra/cup_screen.dart';
 import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
 import 'features/extra/numbers_screens.dart';
+import 'features/extra/managers_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/team/formation_screen.dart';
 import 'features/matches/match_view_screen.dart';
@@ -136,6 +137,8 @@ Widget _demoHome(AppState s) {
       return const SplitStandingsScreen();
     case 'numbers':
       return const SeasonNumbersScreen();
+    case 'managers':
+      return const ManagersScreen();
     case 'rollover':
       return const AppShell(initialTab: 3);
     case 'missions':

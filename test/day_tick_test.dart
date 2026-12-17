@@ -35,11 +35,12 @@ void main() {
     s.seasonStart = DateTime.now().subtract(const Duration(days: 1));
     s.syncToNow();
     expect(s.foreignPlayers, isNotEmpty);
-    // a fresh wave lands at the end of a day tick, so it is in the market
-    // right after that tick and no later tick can have removed it yet
+    // a fresh wave lands at the end of a day tick, so exactly one tick is run
+    // here: the market holds the wave right after it, with no later tick to
+    // take it away (each tick removes 18% of the listings at random)
     s.lastForeignRound = 0;
     s.lastTickDayNo = 0;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: 2));
+    s.seasonStart = DateTime.now();
     s.syncToNow();
     expect(s.foreignPlayers, isNotEmpty);
     expect(s.market.where((l) => l.clubId == -2), isNotEmpty);
@@ -74,13 +75,11 @@ void main() {
     expect(tackles, greaterThan(50));
   });
 
-  test('the manager always plays the opening round', () async {
+  test('one calendar for everybody: no per-manager shifting', () async {
     final s = AppState.I;
     await s.loadDemo();
     final c = s.club!;
     s.currentRound = 1;
-    expect(s.myFixture, isNotNull,
-        reason: 'round one must always have a fixture for the manager');
     // the bye is still there, just later in the season
     final rounds = s.schedule.map((f) => f.round).toSet().toList()..sort();
     var rests = 0;
