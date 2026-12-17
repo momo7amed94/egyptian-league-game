@@ -1752,6 +1752,16 @@ class AppState extends ChangeNotifier {
       _buildSchedule();
       if (clubs.isNotEmpty) {
         club = clubs.first;
+        // Screenshot builds can point at any club: ?club=<id>
+        final demoClub = int.tryParse(Uri.base.queryParameters['club'] ?? '');
+        if (demoClub != null) {
+          for (final c in clubs) {
+            if (c.id == demoClub) {
+              club = c;
+              break;
+            }
+          }
+        }
         lineup.clear();
         lineup.addAll(defaultLineup(club!));
         _buildCup();
