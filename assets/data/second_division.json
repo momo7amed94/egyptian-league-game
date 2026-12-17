@@ -1,0 +1,16 @@
+{
+  "_source": "https://koraplus.com/article/90352 — قائمة أندية دوري المحترفين المصري 2025-2026 (18 ناديًا). اختُرِنت عشرة منها كبركة الصعود، واستُثنيت «وي» لتفادي اللبس مع وادي دجلة الموجود في دوري النخبة.",
+  "_note": "ids تبدأ من 101 عشان ما تتعارضش مع أندية الدوري الممتاز (1-21). القوايم بتتولّد بنفس مولّد القوايم المستخدم للأندية الأربعة.",
+  "clubs": [
+    {"id": 101, "nameAr": "أسوان", "nameEn": "Aswan", "rating": 62},
+    {"id": 102, "nameAr": "الإنتاج الحربي", "nameEn": "El Entag El Harby", "rating": 63},
+    {"id": 103, "nameAr": "الداخلية", "nameEn": "El Dakhleya", "rating": 61},
+    {"id": 104, "nameAr": "بترول أسيوط", "nameEn": "Petrojet Assiut", "rating": 60},
+    {"id": 105, "nameAr": "بلدية المحلة", "nameEn": "Baladeyet El Mahalla", "rating": 61},
+    {"id": 106, "nameAr": "المنصورة", "nameEn": "El Mansoura", "rating": 62},
+    {"id": 107, "nameAr": "طنطا", "nameEn": "Tanta", "rating": 61},
+    {"id": 108, "nameAr": "الترسانة", "nameEn": "El Teranah", "rating": 60},
+    {"id": 109, "nameAr": "السكة الحديد", "nameEn": "El Sekka El Hadid", "rating": 60},
+    {"id": 110, "nameAr": "لافيينا", "nameEn": "La Viena", "rating": 59}
+  ]
+}
