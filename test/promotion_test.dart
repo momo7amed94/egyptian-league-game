@@ -5,11 +5,11 @@ void main() {
   final table = [for (var i = 1; i <= 21; i++) i];
   final pool = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
 
-  test('the bottom three go down and three come up', () {
+  test('the bottom four go down and four come up', () {
     final r = rolloverSeason(
         tableOrder: table, poolIds: pool, userClubId: 1, seed: 5);
-    expect(r.relegated, [19, 20, 21]);
-    expect(r.promoted.length, 3);
+    expect(r.relegated, [18, 19, 20, 21]);
+    expect(r.promoted.length, 4);
     expect(r.clubs.length, 21);
     for (final id in r.relegated) {
       expect(r.clubs.contains(id), isFalse);
@@ -23,12 +23,12 @@ void main() {
     final r = rolloverSeason(
         tableOrder: table, poolIds: pool, userClubId: 21, seed: 5);
     expect(r.relegated.contains(21), isFalse);
-    expect(r.relegated, [18, 19, 20]);
+    expect(r.relegated, [17, 18, 19, 20]);
     expect(r.clubs.length, 21);
     expect(r.clubs.contains(21), isTrue);
   });
 
-  test('the same season always promotes the same three', () {
+  test('the same season always promotes the same four', () {
     final a = rolloverSeason(
         tableOrder: table, poolIds: pool, userClubId: 7, seed: 42);
     final b = rolloverSeason(
@@ -36,7 +36,7 @@ void main() {
     expect(a.promoted, b.promoted);
   });
 
-  test('a new season promotes a different trio', () {
+  test('a new season promotes a different four', () {
     final a = rolloverSeason(
         tableOrder: table, poolIds: pool, userClubId: 7, seed: 42);
     final b = rolloverSeason(
@@ -47,7 +47,7 @@ void main() {
   test('the league keeps its order, with promoted clubs taking the slots', () {
     final r = rolloverSeason(
         tableOrder: table, poolIds: pool, userClubId: 7, seed: 9);
-    expect(r.clubs.take(18).toList(), table.take(18).toList());
-    expect(r.clubs.sublist(18), r.promoted);
+    expect(r.clubs.take(17).toList(), table.take(17).toList());
+    expect(r.clubs.sublist(17), r.promoted);
   });
 }

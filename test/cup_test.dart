@@ -28,8 +28,9 @@ void main() {
       s.fillLineupByPosition();
       s.syncToNow();
     }
-    // the semi-final (day 27) and the final (day 55) need their days
-    for (final day in [27, 55]) {
+    // the cup lives on its own days after the league: second legs on 39, 41,
+    // 43 and 45, the final on 46
+    for (final day in [39, 41, 43, 45, 46]) {
       s.seasonStart = DateTime.now().subtract(Duration(days: day - 1));
       s.lastPlayedDay = null;
       s.fillLineupByPosition();

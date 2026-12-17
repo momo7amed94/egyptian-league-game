@@ -116,6 +116,12 @@ class _LeagueScreenState extends State<LeagueScreen> {
                   'Column keys: P points · Pl played · W won · D drawn · L lost · GF goals for · GA goals against · ± difference'),
               style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
             ),
+            const SizedBox(height: 6),
+            Text(
+              S.t('التقسيم: بعد ٢١ جولة أول ٧ بيكوّنوا مجموعة البطولة، والباقي ١٤ مجموعة الهبوط. النقط بتتحمل، و٤ أندية بتهبط.',
+                  'Split: after 21 rounds the top 7 form the championship group and the other 14 the relegation group. Points carry over and four clubs are relegated.'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
+            ),
           ],
         ),
       ),
@@ -128,8 +134,16 @@ class _LeagueScreenState extends State<LeagueScreen> {
               children: [
                 _head(),
                 const Divider(height: 1, color: C.line),
-                for (var i = 0; i < rows.length; i++)
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (s.splitDone && i == 0)
+                    _groupHeader(
+                        'مجموعة البطولة · ${s.champGroup.length} أندية',
+                        'Championship group · ${s.champGroup.length} clubs'),
+                  if (s.splitDone && i == AppState.championshipSize)
+                    _groupHeader('مجموعة الهبوط · ${s.relGroup.length} نادي',
+                        'Relegation group · ${s.relGroup.length} clubs'),
                   _row(rows[i], i + 1, rows[i].clubId == mine?.id, ar),
+                ],
               ],
             ),
             Positioned(
@@ -154,6 +168,17 @@ class _LeagueScreenState extends State<LeagueScreen> {
       ),
     ];
   }
+
+  Widget _groupHeader(String ar, String en) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+        decoration: BoxDecoration(
+          color: C.accent.withValues(alpha: 0.10),
+          border: Border(bottom: BorderSide(color: C.rowDivider)),
+        ),
+        child: Text(S.t(ar, en),
+            style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+      );
 
   Widget _row(LeagueRow r, int rank, bool isMine, bool ar) {
     final c = AppState.I.clubById(r.clubId);

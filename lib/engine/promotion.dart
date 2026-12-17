@@ -1,7 +1,7 @@
 /// Who goes down and who comes up when a season ends.
 ///
-/// The top flight keeps twenty-one clubs. The three clubs that finish lowest go
-/// down, three come up from the professional league below, and the league list
+/// The top flight keeps twenty-one clubs. The four clubs that finish lowest go
+/// down, four come up from the professional league below, and the league list
 /// really changes: the promoted clubs carry their own squads into the new
 /// season. The manager's own club is never relegated out of the playable
 /// league, because the game only has one division to play in.
@@ -20,15 +20,15 @@ class SeasonRollover {
 }
 
 /// [tableOrder] is the final table, best first. [poolIds] is the division below.
-/// [seed] makes the promoted trio change from season to season but stay the
+/// [seed] makes the promoted four change from season to season but stay the
 /// same when the same season is rolled over twice.
 SeasonRollover rolloverSeason({
   required List<int> tableOrder,
   required List<int> poolIds,
   required int userClubId,
   required int seed,
-  int downCount = 3,
-  int upCount = 3,
+  int downCount = 4,
+  int upCount = 4,
 }) {
   final downIdx = <int>[];
   for (var i = tableOrder.length - 1; i >= 0 && downIdx.length < downCount; i--) {
@@ -38,7 +38,7 @@ SeasonRollover rolloverSeason({
   downIdx.sort(); // keep them in table order so slots and clubs line up
   final down = [for (final i in downIdx) tableOrder[i]];
 
-  // The division below is ranked by a season seed: same seed, same trio.
+  // The division below is ranked by a season seed: same seed, same four.
   final pool = List<int>.from(poolIds);
   var s = seed & 0x7fffffff;
   int next() {

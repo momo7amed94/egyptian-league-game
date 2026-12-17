@@ -601,32 +601,50 @@ class LeagueRow {
 }
 
 /// Sort: points, then goal difference, then goals scored, then head to head.
-List<LeagueRow> buildTable(List<int> clubIds, List<MatchResult> results) {
+///
+/// With [carryOutside] a match counts for whichever of its two clubs is in the
+/// table even when the other one is not: that is how the Egyptian Premier
+/// League group tables work, where the points from the single round carry into
+/// the championship or relegation group including the results against clubs
+/// that stayed in the other group.
+List<LeagueRow> buildTable(List<int> clubIds, List<MatchResult> results,
+    {bool carryOutside = false}) {
   final rows = {for (final id in clubIds) id: LeagueRow(id)};
   final h2h = <String, int>{};
 
   for (final m in results) {
     final h = rows[m.homeId];
     final a = rows[m.awayId];
-    if (h == null || a == null) continue;
-    h.played++;
-    a.played++;
-    h.gf += m.homeGoals;
-    h.ga += m.awayGoals;
-    a.gf += m.awayGoals;
-    a.ga += m.homeGoals;
-    if (m.homeGoals > m.awayGoals) {
-      h.won++;
-      a.lost++;
-    } else if (m.homeGoals < m.awayGoals) {
-      a.won++;
-      h.lost++;
-    } else {
-      h.drawn++;
-      a.drawn++;
+    if (h == null && a == null) continue;
+    if (!carryOutside && (h == null || a == null)) continue;
+    if (h != null) {
+      h.played++;
+      h.gf += m.homeGoals;
+      h.ga += m.awayGoals;
+      if (m.homeGoals > m.awayGoals) {
+        h.won++;
+      } else if (m.homeGoals < m.awayGoals) {
+        h.lost++;
+      } else {
+        h.drawn++;
+      }
     }
-    final key = '${m.homeId}_${m.awayId}';
-    h2h[key] = (m.homeGoals - m.awayGoals);
+    if (a != null) {
+      a.played++;
+      a.gf += m.awayGoals;
+      a.ga += m.homeGoals;
+      if (m.awayGoals > m.homeGoals) {
+        a.won++;
+      } else if (m.awayGoals < m.homeGoals) {
+        a.lost++;
+      } else {
+        a.drawn++;
+      }
+    }
+    if (h != null && a != null) {
+      final key = '${m.homeId}_${m.awayId}';
+      h2h[key] = (m.homeGoals - m.awayGoals);
+    }
   }
 
   int h2hScore(int a, int b) {

@@ -884,7 +884,7 @@ class AppState extends ChangeNotifier {
     return (v / 10000).round() * 10000;
   }
 
-  int get playedRounds => (currentRound - 1).clamp(0, 38);
+  int get playedRounds => (currentRound - 1).clamp(0, leagueRounds);
 
   int get myWins {
     final c = club;
@@ -942,7 +942,8 @@ class AppState extends ChangeNotifier {
     return n;
   }
 
-  int appsOf(Player p) => isStarting(p) ? playedRounds : (playedRounds - 2).clamp(0, 38);
+  int appsOf(Player p) =>
+      isStarting(p) ? playedRounds : (playedRounds - 2).clamp(0, leagueRounds);
 
   int get squadFitness {
     final ps = club?.players ?? const <Player>[];
@@ -1141,30 +1142,30 @@ class AppState extends ChangeNotifier {
   /// matches. Round 1 kicks off on the fourth day.
   static const int prepDays = 3;
 
-  int get maxRoundNo =>
-      schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
+  /// The real Egyptian Premier League shape: one single round of 21 rounds
+  /// for 21 clubs (one club rests each round), then the table splits into a
+  /// championship group (1-7, seven more rounds) and a relegation group
+  /// (8-21, thirteen more rounds). Points carry into the group.
+  static const int phaseOneRounds = 21;
+  static const int championshipSize = 7;
+  static const int leagueRounds = 34; // 21 + 13, the longest path
+
+  int get maxRoundNo => schedule.isEmpty
+      ? leagueRounds
+      : schedule.map((f) => f.round).reduce(max);
 
   /// The nine days the Egypt Cup owns: two legs for each of the four rounds
-  /// before the final, then the final itself. They carry no league round.
-  static const List<int> cupLegDays = [9, 11, 13, 15, 17, 19, 21, 23];
-  static const int cupFinalDay = 54;
-  static const List<int> cupDays = [
-    9, 11, 13, 15, 17, 19, 21, 23, 54,
-  ];
-  static const int superCupDay = 55;
-  static const int seasonDays = 55;
+  /// before the final, then the final itself. They come after the league and
+  /// carry no league round.
+  static const List<int> cupLegDays = [38, 39, 40, 41, 42, 43, 44, 45];
+  static const int cupFinalDay = 46;
+  static const List<int> cupDays = [38, 39, 40, 41, 42, 43, 44, 45, 46];
+  static const int superCupDay = 47;
+  static const int seasonDays = 47;
 
-  /// Which calendar day a league round lands on: the cup days push everything
-  /// after them by a day.
-  int dayOfRound(int round) {
-    var day = prepDays + 1; // round 1 is day 4
-    var r = 1;
-    while (r < round) {
-      day++;
-      if (!cupDays.contains(day) && day != superCupDay) r++;
-    }
-    return day;
-  }
+  /// League rounds run on consecutive days after the preparation days, with no
+  /// cup day in between: round 1 is day 4 and round 34 is day 37.
+  int dayOfRound(int round) => prepDays + round;
 
   /// 1 on the first day of the season, counting real calendar days.
   int get seasonDay {
@@ -1189,7 +1190,6 @@ class AppState extends ChangeNotifier {
   /// The whole season as days: what happens on each one.
   List<(int day, String ar, String en)> get calendarDays {
     final out = <(int, String, String)>[];
-    final maxRound = schedule.isEmpty ? 42 : maxRoundNo;
     const en = ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final'];
     for (var d = 1; d <= seasonDays; d++) {
       if (d <= prepDays) {
@@ -1215,15 +1215,17 @@ class AppState extends ChangeNotifier {
         ));
         continue;
       }
-      var round = 0;
-      for (var r = 1; r <= maxRound; r++) {
-        if (dayOfRound(r) == d) {
-          round = r;
-          break;
+      final r = d - prepDays;
+      if (r >= 1 && r <= leagueRounds) {
+        if (r <= phaseOneRounds) {
+          out.add((d, 'الجولة $r', 'Round $r'));
+        } else if (r <= phaseOneRounds + championshipSize) {
+          out.add((d, 'الجولة $r · المرحلة التانية',
+              'Round $r · Second phase'));
+        } else {
+          out.add((d, 'الجولة $r · مجموعة الهبوط',
+              'Round $r · Relegation group'));
         }
-      }
-      if (round > 0) {
-        out.add((d, 'الجولة $round', 'Round $round'));
       } else {
         out.add((d, 'راحة', 'Rest day'));
       }
@@ -1279,6 +1281,8 @@ class AppState extends ChangeNotifier {
       poolIds: pool,
       userClubId: club?.id ?? -1,
       seed: seasonNumber * 7919 + 13,
+      downCount: 4,
+      upCount: 4,
     );
     final byId = <int, Club>{
       for (final c in base) c.id: c,
@@ -1299,7 +1303,8 @@ class AppState extends ChangeNotifier {
   /// new club list can be seen without waiting fifty-six days.
   void demoRollSeason() {
     if (schedule.isEmpty) return;
-    for (var i = 0; i < maxRoundNo; i++) {
+    for (var i = 0; i < leagueRounds + 2; i++) {
+      _maybeSplit();
       _simulateRound();
       if (currentRound < maxRoundNo) currentRound++;
     }
@@ -1361,10 +1366,12 @@ class AppState extends ChangeNotifier {
     if (schedule.isEmpty) return 0;
     if (seasonStart == null) seasonStart = DateTime.now();
     _tickDays();
+    _maybeSplit();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
     if (!lineupComplete) return 0;
     _simulateRound();
+    _maybeSplit();
     matchWatched = false;
     if (currentRound < maxRoundNo) currentRound++;
     _syncCup();
@@ -1417,28 +1424,63 @@ class AppState extends ChangeNotifier {
 
   /// The Egyptian Premier League split: after the single round (21 rounds for
   /// 21 clubs, one bye each) the table breaks into a championship group (1-7)
-  /// and a relegation group (8-21). Both play a double round within the group.
+  /// and a relegation group (8-21). Each group then plays a single round inside
+  /// itself — seven rounds for the top seven, thirteen for the other fourteen —
+  /// and the points from the first phase carry into the group table.
   void _buildSplit() {
     if (splitDone) return;
-    final t = table;
-    if (t.length < 21) return;
-    final top = t.take(7).map((r) => r.clubId).toList();
-    final rest = t.skip(7).map((r) => r.clubId).toList();
-    final firstRound = maxRoundNo + 1;
-    for (final f in generateDoubleSchedule(top, seed: 707070)) {
-      schedule.add(Fixture(f.round + firstRound - 1, f.homeId, f.awayId));
+    final t = phaseOneTable;
+    if (t.length < phaseOneRounds) return;
+    champGroup = t.take(championshipSize).map((r) => r.clubId).toList();
+    relGroup = t.skip(championshipSize).map((r) => r.clubId).toList();
+    for (final f in generateSchedule(champGroup, seed: 707070)) {
+      schedule.add(Fixture(f.round + phaseOneRounds, f.homeId, f.awayId));
     }
-    for (final f in generateDoubleSchedule(rest, seed: 808080)) {
-      schedule.add(Fixture(f.round + firstRound - 1, f.homeId, f.awayId));
+    for (final f in generateSchedule(relGroup, seed: 808080)) {
+      schedule.add(Fixture(f.round + phaseOneRounds, f.homeId, f.awayId));
     }
     schedule.sort((a, b) => a.round.compareTo(b.round));
   }
 
-  bool get splitDone => schedule.any((f) => f.round > 21);
+  bool get splitDone => schedule.any((f) => f.round > phaseOneRounds);
+
+  List<int> champGroup = [];
+  List<int> relGroup = [];
+
+  /// Builds the group fixtures the moment the last round of the single round
+  /// is in the books. Safe to call at any time: it does nothing twice, and it
+  /// rebuilds the split after the app is reopened mid-season.
+  void _maybeSplit() {
+    if (splitDone) return;
+    if (schedule.isEmpty) return;
+    final last = schedule.where((f) => f.round == phaseOneRounds).toList();
+    if (last.isEmpty) return;
+    if (last.any((f) => !results.containsKey(f.id))) return;
+    _buildSplit();
+  }
+
+  /// The table as it stood when the league split, from the first phase only.
+  List<LeagueRow> get phaseOneTable {
+    final res = <MatchResult>[];
+    for (final f in schedule) {
+      if (f.round > phaseOneRounds) continue;
+      final m = results[f.id];
+      if (m != null) res.add(m);
+    }
+    return buildTable(clubs.map((c) => c.id).toList(), res);
+  }
+
+  /// One group's table: only matches played inside the group count, so the
+  /// points from the first phase against fellow group clubs carry over and the
+  /// head-to-head tiebreak stays inside the group.
+  List<LeagueRow> groupTable(List<int> ids) =>
+      buildTable(ids, results.values.toList(), carryOutside: true);
 
   void _buildSchedule() {
     if (clubs.isEmpty) return;
-    schedule = generateDoubleSchedule(clubs.map((c) => c.id).toList());
+    champGroup = [];
+    relGroup = [];
+    schedule = generateSchedule(clubs.map((c) => c.id).toList());
     _putMyClubInRoundOne();
   }
 
@@ -1460,8 +1502,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  List<Fixture> get roundFixtures =>
-      schedule.where((f) => f.round == currentRound).toList();
+  List<Fixture> get roundFixtures {
+    _maybeSplit();
+    return schedule.where((f) => f.round == currentRound).toList();
+  }
 
   Fixture? get myFixture {
     final c = club;
@@ -1666,7 +1710,12 @@ class AppState extends ChangeNotifier {
 
   List<LeagueRow> get table {
     if (schedule.isEmpty) return const [];
-    return buildTable(clubs.map((c) => c.id).toList(), results.values.toList());
+    _maybeSplit();
+    if (!splitDone) {
+      return buildTable(
+          clubs.map((c) => c.id).toList(), results.values.toList());
+    }
+    return [...groupTable(champGroup), ...groupTable(relGroup)];
   }
 
   int rankOf(int clubId) {
@@ -2044,6 +2093,7 @@ class AppState extends ChangeNotifier {
           lastTickDayNo = 0;
           seasonStart = DateTime.now().subtract(Duration(days: i + 1));
           _tickDays();
+          _maybeSplit();
           _simulateRound();
           currentRound++;
         }
