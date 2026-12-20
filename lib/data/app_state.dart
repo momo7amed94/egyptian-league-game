@@ -2263,12 +2263,84 @@ class AppState extends ChangeNotifier {
 
   MatchResult? resultFor(Fixture f) => results[f.id];
 
+  /// How many men each line holds in a shape (the keeper counts with the
+  /// back line), so the screen can preview a shape before it is chosen.
+  ({int def, int mid, int att}) shapeCounts(String code) {
+    final f = formations.where((x) => x.code == code).toList();
+    if (f.isEmpty) return (def: 4, mid: 4, att: 2);
+    var def = 0, mid = 0, att = 0;
+    for (final slot in f.first.slots) {
+      switch (slot.group) {
+        case 'GK':
+        case 'DEF':
+          def++;
+        case 'MID':
+          mid++;
+        default:
+          att++;
+      }
+    }
+    return (def: def, mid: mid, att: att);
+  }
+
+  /// The three lines on their own, from the eleven on the pitch: the keeper
+  /// counts with the back line. The formation moves them (more men in a line
+  /// makes that line stronger and leaves less elsewhere) and the line
+  /// instructions lean them forward or back.
+  ({double def, double mid, double att}) lineStrengthsFor(
+    Club c, {
+    required bool human,
+    String? shape,
+  }) {
+    final xi = human ? startingXI : c.byRating.take(11).toList();
+    if (xi.isEmpty) {
+      final r = c.rating ?? 50;
+      return (def: r, mid: r, att: r);
+    }
+    double avg(Iterable<Player> ps) => ps.isEmpty
+        ? (c.rating ?? 50)
+        : ps.map(effectiveRating).reduce((a, b) => a + b) / ps.length;
+    final def = xi.where((p) => p.grp == 'DEF' || p.grp == 'GK').toList();
+    final mid = xi.where((p) => p.grp == 'MID').toList();
+    final att = xi.where((p) => p.grp == 'FWD').toList();
+    // the formation: every man above the shape's base adds to his line
+    final shapeCount = shapeCounts(shape ?? formationCode);
+    final defBonus = (shapeCount.def - 4) * 0.8;
+    final midBonus = (shapeCount.mid - 4) * 0.8;
+    final attBonus = (shapeCount.att - 2) * 1.0;
+    // the line instructions
+    final attOrder = human ? lineAttack : 'attack_only';
+    final midOrder = human ? lineMid : 'stay';
+    final defOrder = human ? lineDef : 'defend_deep';
+    final attLean = switch (attOrder) {
+      'attack_only' => 2.0,
+      'support_mid' => 0.5,
+      _ => -1.5,
+    };
+    final midLean = switch (midOrder) {
+      'push' => 1.5,
+      'protect' => -1.0,
+      _ => 0.0,
+    };
+    final defLean = switch (defOrder) {
+      'defend_deep' => 1.5,
+      'attacking_fb' => -1.5,
+      _ => 0.5,
+    };
+    return (
+      def: avg(def) + defBonus + defLean,
+      mid: avg(mid) + midBonus + midLean,
+      att: avg(att) + attBonus + attLean,
+    );
+  }
+
   TeamSetup setupFor(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     var avg = 0.0;
     if (xi.isNotEmpty) {
       avg = xi.map(effectiveRating).reduce((a, b) => a + b) / xi.length;
     }
+    final lines = lineStrengthsFor(c, human: human);
     return TeamSetup(
       clubId: c.id,
       nameAr: c.ar,
@@ -2277,6 +2349,9 @@ class AppState extends ChangeNotifier {
       xiRating:
           (avg == 0 ? (c.rating ?? 50) : avg) *
           (human && campActive ? 1 + Scouting.campBonus : 1),
+      defRating: lines.def,
+      midRating: lines.mid,
+      attRating: lines.att,
       tactic: human ? tactic : _aiTactic(c),
       press: human ? press : _aiPress(c),
       styleBonus: human ? _humanBonus : _aiStyleBonus(c),

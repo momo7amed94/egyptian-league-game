@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/round.dart';
 import 'package:egypt_engine/round_json.dart';
 

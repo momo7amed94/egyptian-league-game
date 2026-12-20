@@ -33,6 +33,54 @@ class FormationScreen extends StatelessWidget {
     }
   }
 
+  /// One shape with the three lines it gives the current eleven, so the
+  /// manager sees the effect before he picks it.
+  Widget _shapeRow(BuildContext context, AppState s, Club club, Formation f) {
+    final on = f.code == s.formationCode;
+    final lines = s.lineStrengthsFor(club, human: true, shape: f.code);
+    Widget cell(String label, double v) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
+          Text(
+            v.toStringAsFixed(1),
+            style: numStyle(size: 17, color: on ? C.accentSoft : C.muted),
+          ),
+        ],
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => s.setFormation(f.code),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: on ? C.surface2 : C.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: on ? C.accent : C.rowDivider),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 70,
+              child: Text(
+                _iso(f.code),
+                style: ts(size: 16, weight: FontWeight.w700),
+              ),
+            ),
+            cell(S.t('دفاع', 'DEF'), lines.def),
+            cell(S.t('وسط', 'MID'), lines.mid),
+            cell(S.t('هجوم', 'ATT'), lines.att),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _build(BuildContext context, AppState s) {
     final club = s.club;
     if (club == null) return const SizedBox.shrink();
@@ -45,160 +93,236 @@ class FormationScreen extends StatelessWidget {
               ScreenHeader(
                 trailing: const LangToggle(),
                 title: S.t('التشكيل والتكتيك', 'Lineup & tactics'),
-                subtitle: S.t('${club.name(s.arabic)} · ${_iso(s.formationCode)}',
-                    '${club.name(s.arabic)} · ${s.formationCode}'),
+                subtitle: S.t(
+                  '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
+                  '${club.name(s.arabic)} · ${s.formationCode}',
+                ),
                 leading: GoldChip(label: _iso(s.formationCode)),
               ),
               Expanded(
                 child: IgnorePointer(
                   // The screenshot build stays clickable so the pick list can
                   // be checked; the shipped build keeps the lock.
-                  ignoring: s.lineupLocked &&
-                      !const bool.fromEnvironment('DEMO'),
+                  ignoring:
+                      s.lineupLocked && !const bool.fromEnvironment('DEMO'),
                   child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  children: [
-                    if (s.lineupLocked) ...[
-                      Row(
-                        children: [
-                          const Icon(Icons.lock_outline, color: C.accentSoft, size: 18),
-                          const SizedBox(width: 6),
-                          Text(S.t('التشكيلة مقفولة', 'Lineup locked'),
-                              style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    SizedBox(
-                      height: (MediaQuery.of(context).size.height * 0.58)
-                          .clamp(360.0, 640.0),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: FittedBox(
-                          fit: BoxFit.contain,
-                          child: SizedBox(
-                            width: 360,
-                            height: 600,
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                    child: CustomPaint(painter: _PitchPainter())),
-                                for (final slot in s.slots) _slotChip(context, slot),
-                              ],
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                    children: [
+                      if (s.lineupLocked) ...[
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.lock_outline,
+                              color: C.accentSoft,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              S.t('التشكيلة مقفولة', 'Lineup locked'),
+                              style: ts(
+                                size: 15,
+                                weight: FontWeight.w700,
+                                color: C.accentSoft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      SizedBox(
+                        height: (MediaQuery.of(context).size.height * 0.58)
+                            .clamp(360.0, 640.0),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: SizedBox(
+                              width: 360,
+                              height: 600,
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: _PitchPainter(),
+                                    ),
+                                  ),
+                                  for (final slot in s.slots)
+                                    _slotChip(context, slot),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    _sectionTitle(S.t('التشكيلة', 'Formation'),
-                        S.t('${formations.length} تشكيلة', '${formations.length} shapes')),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 46,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: formations.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (c, i) {
-                          final f = formations[i];
-                          final on = f.code == s.formationCode;
-                          return _chip(
-                            label: _iso(f.code),
-                            on: on,
-                            onTap: () => s.setFormation(f.code),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    GoldButton(
-                      label: S.t('التكتيك (خطة اللعب والسلايدرات)', 'Tactics (plan and sliders)'),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TacticsScreen()),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      height: 50,
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: s.fillLineupByPosition,
-                        icon: const Icon(Icons.auto_fix_high, size: 20),
-                        label: Text(
-                            S.t('ملء تلقائي', 'Fill automatically'),
-                            style: ts(size: 16, weight: FontWeight.w700)),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: C.accentSoft,
-                          side: const BorderSide(color: C.accent),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                      const SizedBox(height: 16),
+                      _sectionTitle(
+                        S.t('التشكيلة', 'Formation'),
+                        S.t(
+                          '${formations.length} تشكيلة',
+                          '${formations.length} shapes',
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      s.emptySlotsCount == 0
-                          ? S.t('التشكيلة كاملة — 11 لاعب.', 'The eleven is complete.')
-                          : S.t('فاضي ${s.emptySlotsCount} خانة من 11.',
-                              '${s.emptySlotsCount} of 11 slots are empty. The button puts every player in his own position, best rated first.'),
-                      textAlign: TextAlign.center,
-                      style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.4),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(S.t('البنش · 7 لاعيبة', 'Bench · 7 players'),
-                        style: ts(size: 17, weight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    for (final p in s.benchPlayersFor(club))
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => PlayerScreen(player: p))),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: C.rowDivider))),
-                          child: Row(
-                            children: [
-                              PlayerAvatar(player: p, size: 40),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(s.arabic ? p.ar : p.en,
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 46,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: formations.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (c, i) {
+                            final f = formations[i];
+                            final on = f.code == s.formationCode;
+                            return _chip(
+                              label: _iso(f.code),
+                              on: on,
+                              onTap: () => s.setFormation(f.code),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _sectionTitle(
+                        S.t('قوة الخطوط', 'Line strength'),
+                        S.t(
+                          'أرقام كل شكل قبل ما تختار — نفس اللاعيبة، تأثير مختلف',
+                          'Each shape\'s numbers before you pick: same players, a different effect',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final f in formations)
+                        _shapeRow(context, s, club, f),
+                      const SizedBox(height: 8),
+                      GoldButton(
+                        label: S.t(
+                          'التكتيك (خطة اللعب والسلايدرات)',
+                          'Tactics (plan and sliders)',
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TacticsScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        height: 50,
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: s.fillLineupByPosition,
+                          icon: const Icon(Icons.auto_fix_high, size: 20),
+                          label: Text(
+                            S.t('ملء تلقائي', 'Fill automatically'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: C.accentSoft,
+                            side: const BorderSide(color: C.accent),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        s.emptySlotsCount == 0
+                            ? S.t(
+                                'التشكيلة كاملة — 11 لاعب.',
+                                'The eleven is complete.',
+                              )
+                            : S.t(
+                                'فاضي ${s.emptySlotsCount} خانة من 11.',
+                                '${s.emptySlotsCount} of 11 slots are empty. The button puts every player in his own position, best rated first.',
+                              ),
+                        textAlign: TextAlign.center,
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w400,
+                          color: C.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        S.t('البنش · 7 لاعيبة', 'Bench · 7 players'),
+                        style: ts(size: 17, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final p in s.benchPlayersFor(club))
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PlayerScreen(player: p),
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(color: C.rowDivider),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                PlayerAvatar(player: p, size: 40),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        s.arabic ? p.ar : p.en,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: ts(size: 16, weight: FontWeight.w600)),
-                                    Text(_posOf(p),
-                                        style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-                                  ],
+                                        style: ts(
+                                          size: 16,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        _posOf(p),
+                                        style: ts(
+                                          size: 15,
+                                          weight: FontWeight.w400,
+                                          color: C.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              Container(
-                                width: 40,
-                                alignment: Alignment.center,
-                                child: Text('${p.rating}',
-                                    style: numStyle(size: 16, color: C.accentSoft)),
-                              ),
-                            ],
+                                Container(
+                                  width: 40,
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '${p.rating}',
+                                    style: numStyle(
+                                      size: 16,
+                                      color: C.accentSoft,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
+                      const SizedBox(height: 18),
+                      GoldButton(
+                        label: S.t('حفظ التشكيل', 'Save lineup'),
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                S.t('التشكيل اتحفظ', 'Lineup saved'),
+                              ),
+                              backgroundColor: C.surface2,
+                            ),
+                          );
+                          Navigator.of(context).maybePop();
+                        },
                       ),
-                    const SizedBox(height: 18),
-                    GoldButton(
-                      label: S.t('حفظ التشكيل', 'Save lineup'),
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(S.t('التشكيل اتحفظ', 'Lineup saved')),
-                            backgroundColor: C.surface2,
-                          ),
-                        );
-                        Navigator.of(context).maybePop();
-                      },
-                    ),
-                  ],
+                    ],
                   ),
                 ),
               ),
@@ -210,16 +334,25 @@ class FormationScreen extends StatelessWidget {
   }
 
   Widget _sectionTitle(String title, String trailing) => Row(
-        children: [
-          Text(title, style: ts(size: 18, weight: FontWeight.w700)),
-          const Spacer(),
-          Text(trailing, style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-        ],
-      );
+    children: [
+      Text(title, style: ts(size: 18, weight: FontWeight.w700)),
+      const Spacer(),
+      Text(
+        trailing,
+        style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+      ),
+    ],
+  );
 
-  Widget _chip({required String label, required bool on, required VoidCallback onTap}) {
+  Widget _chip({
+    required String label,
+    required bool on,
+    required VoidCallback onTap,
+  }) {
     return Material(
-      color: on ? C.accent.withValues(alpha: 0.18) : C.surface.withValues(alpha: 0.85),
+      color: on
+          ? C.accent.withValues(alpha: 0.18)
+          : C.surface.withValues(alpha: 0.85),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -231,11 +364,14 @@ class FormationScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: on ? C.accent : C.line),
           ),
-          child: Text(label,
-              style: ts(
-                  size: 16,
-                  weight: on ? FontWeight.w700 : FontWeight.w400,
-                  color: on ? C.accentSoft : C.muted)),
+          child: Text(
+            label,
+            style: ts(
+              size: 16,
+              weight: on ? FontWeight.w700 : FontWeight.w400,
+              color: on ? C.accentSoft : C.muted,
+            ),
+          ),
         ),
       ),
     );
@@ -247,20 +383,26 @@ class FormationScreen extends StatelessWidget {
     final fit = s.formationFit;
     final (String fitText, Color fitColor) = switch (fit) {
       1 => (
-          S.t('الأسلوب ده بيناسب التشكيلة دي، وبياخد زيادة بسيطة في الأداء.',
-              'This style fits this formation — small performance boost.'),
-          const Color(0xFF4FD08A)
+        S.t(
+          'الأسلوب ده بيناسب التشكيلة دي، وبياخد زيادة بسيطة في الأداء.',
+          'This style fits this formation — small performance boost.',
         ),
+        const Color(0xFF4FD08A),
+      ),
       -1 => (
-          S.t('الأسلوب ده مش بيناسب التشكيلة دي، وبيقلل الأداء شوية.',
-              'This style clashes with this formation — small performance hit.'),
-          const Color(0xFFE0685A)
+        S.t(
+          'الأسلوب ده مش بيناسب التشكيلة دي، وبيقلل الأداء شوية.',
+          'This style clashes with this formation — small performance hit.',
         ),
+        const Color(0xFFE0685A),
+      ),
       _ => (
-          S.t('الأسلوب ده مقبول مع التشكيلة دي، مفيش زيادة ولا نقص.',
-              'This style is neutral with this formation.'),
-          C.muted
+        S.t(
+          'الأسلوب ده مقبول مع التشكيلة دي، مفيش زيادة ولا نقص.',
+          'This style is neutral with this formation.',
         ),
+        C.muted,
+      ),
     };
     return CardBox(
       child: Column(
@@ -269,31 +411,42 @@ class FormationScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(s.arabic ? st.ar : st.en,
-                    style: ts(size: 17, weight: FontWeight.w700)),
+                child: Text(
+                  s.arabic ? st.ar : st.en,
+                  style: ts(size: 17, weight: FontWeight.w700),
+                ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: fitColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: fitColor.withValues(alpha: 0.5)),
                 ),
                 child: Text(
-                    switch (fit) {
-                      1 => S.t('مناسب', 'Fits'),
-                      -1 => S.t('مش مناسب', 'Clash'),
-                      _ => S.t('متوازن', 'Neutral'),
-                    },
-                    style: ts(size: 15, weight: FontWeight.w600, color: fitColor)),
+                  switch (fit) {
+                    1 => S.t('مناسب', 'Fits'),
+                    -1 => S.t('مش مناسب', 'Clash'),
+                    _ => S.t('متوازن', 'Neutral'),
+                  },
+                  style: ts(size: 15, weight: FontWeight.w600, color: fitColor),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(s.arabic ? st.descAr : st.descEn,
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          Text(
+            s.arabic ? st.descAr : st.descEn,
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
           const SizedBox(height: 10),
-          Text(fitText, style: ts(size: 15, weight: FontWeight.w600, color: fitColor)),
+          Text(
+            fitText,
+            style: ts(size: 15, weight: FontWeight.w600, color: fitColor),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
@@ -301,13 +454,22 @@ class FormationScreen extends StatelessWidget {
             children: [
               for (final code in st.good.take(6))
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: C.surface2,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(_iso(code),
-                      style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                  child: Text(
+                    _iso(code),
+                    style: ts(
+                      size: 15,
+                      weight: FontWeight.w400,
+                      color: C.muted,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -333,7 +495,8 @@ class FormationScreen extends StatelessWidget {
         child: DragTarget<String>(
           onAcceptWithDetails: (d) => s.swapSlots(d.data, slot.key),
           builder: (ctx, cand, rej) {
-            final chip = GestureDetector(behavior: HitTestBehavior.opaque, 
+            final chip = GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => _pick(context, slot),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -347,7 +510,9 @@ class FormationScreen extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: C.bg.withValues(alpha: 0.55),
                           border: Border.all(
-                              color: cand.isEmpty ? C.accentSoft : col, width: 2),
+                            color: cand.isEmpty ? C.accentSoft : col,
+                            width: 2,
+                          ),
                         ),
                         child: p == null
                             ? Container(
@@ -355,9 +520,14 @@ class FormationScreen extends StatelessWidget {
                                 height: 40,
                                 alignment: Alignment.center,
                                 decoration: const BoxDecoration(
-                                    shape: BoxShape.circle, color: C.surface2),
-                                child: const Icon(Icons.add,
-                                    size: 20, color: C.muted),
+                                  shape: BoxShape.circle,
+                                  color: C.surface2,
+                                ),
+                                child: const Icon(
+                                  Icons.add,
+                                  size: 20,
+                                  color: C.muted,
+                                ),
                               )
                             : PlayerAvatar(player: p, size: 40),
                       ),
@@ -367,25 +537,32 @@ class FormationScreen extends StatelessWidget {
                           right: -4,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 1),
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
                             decoration: BoxDecoration(
                               color: C.bg,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: col),
                             ),
-                            child: Text(p.shirt?.toString() ?? '—',
-                                style: numStyle(
-                                    size: 15,
-                                    weight: FontWeight.w700,
-                                    color: col)),
+                            child: Text(
+                              p.shirt?.toString() ?? '—',
+                              style: numStyle(
+                                size: 15,
+                                weight: FontWeight.w700,
+                                color: col,
+                              ),
+                            ),
                           ),
                         ),
                     ],
                   ),
                   const SizedBox(height: 2),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: C.bg.withValues(alpha: 0.88),
                       borderRadius: BorderRadius.circular(8),
@@ -396,13 +573,18 @@ class FormationScreen extends StatelessWidget {
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 86),
                           child: Text(
-                            p == null ? S.t('اختر', 'Pick') : _short(s.arabic ? p.ar : p.en),
+                            p == null
+                                ? S.t('اختر', 'Pick')
+                                : _short(s.arabic ? p.ar : p.en),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
                             textAlign: TextAlign.center,
                             style: ts(
-                                size: 15, weight: FontWeight.w700, height: 1.05),
+                              size: 15,
+                              weight: FontWeight.w700,
+                              height: 1.05,
+                            ),
                           ),
                         ),
                         ConstrainedBox(
@@ -414,10 +596,11 @@ class FormationScreen extends StatelessWidget {
                             softWrap: false,
                             textAlign: TextAlign.center,
                             style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                height: 1.05,
-                                color: p == null ? C.muted : C.accentSoft),
+                              size: 15,
+                              weight: FontWeight.w400,
+                              height: 1.05,
+                              color: p == null ? C.muted : C.accentSoft,
+                            ),
                           ),
                         ),
                       ],
@@ -440,8 +623,14 @@ class FormationScreen extends StatelessWidget {
                     color: C.accent,
                     border: Border.all(color: C.accentSoft, width: 2),
                   ),
-                  child: Text(p.shirt?.toString() ?? '',
-                      style: ts(size: 17, weight: FontWeight.w700, color: Colors.white)),
+                  child: Text(
+                    p.shirt?.toString() ?? '',
+                    style: ts(
+                      size: 17,
+                      weight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
               childWhenDragging: Opacity(opacity: 0.35, child: chip),
@@ -487,11 +676,19 @@ class FormationScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               child: Row(
                 children: [
-                  Text(S.t(slot.labelAr, slot.labelEn),
-                      style: ts(size: 20, weight: FontWeight.w700)),
+                  Text(
+                    S.t(slot.labelAr, slot.labelEn),
+                    style: ts(size: 20, weight: FontWeight.w700),
+                  ),
                   const Spacer(),
-                  Text(S.t('${pool.length} لاعب', '${pool.length} players'),
-                      style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                  Text(
+                    S.t('${pool.length} لاعب', '${pool.length} players'),
+                    style: ts(
+                      size: 15,
+                      weight: FontWeight.w400,
+                      color: C.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -517,8 +714,10 @@ class FormationScreen extends StatelessWidget {
                           Navigator.of(ctx).pop();
                         },
                         child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
                           child: Row(
                             children: [
                               Stack(
@@ -530,18 +729,24 @@ class FormationScreen extends StatelessWidget {
                                     right: -4,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 5, vertical: 1),
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: C.bg,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                            color: ratingColor(p.rating)),
+                                          color: ratingColor(p.rating),
+                                        ),
                                       ),
-                                      child: Text(p.shirt?.toString() ?? '—',
-                                          style: numStyle(
-                                              size: 15,
-                                              weight: FontWeight.w700,
-                                              color: ratingColor(p.rating))),
+                                      child: Text(
+                                        p.shirt?.toString() ?? '—',
+                                        style: numStyle(
+                                          size: 15,
+                                          weight: FontWeight.w700,
+                                          color: ratingColor(p.rating),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -551,30 +756,38 @@ class FormationScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(s.arabic ? p.ar : p.en,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: ts(size: 16, weight: FontWeight.w700)),
+                                    Text(
+                                      s.arabic ? p.ar : p.en,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ts(
+                                        size: 16,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${_posOf(p)} · ${p.age ?? '—'} ${S.t('سنة', 'yrs')} · ${egpShort(s.marketValue(p))}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: ts(
-                                          size: 15,
-                                          weight: FontWeight.w400,
-                                          color: C.muted),
+                                        size: 15,
+                                        weight: FontWeight.w400,
+                                        color: C.muted,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
                                         _ability(
-                                            S.t('لياقة', 'Fit'),
-                                            pct(s.fitnessPct(p.id))),
+                                          S.t('لياقة', 'Fit'),
+                                          pct(s.fitnessPct(p.id)),
+                                        ),
                                         const SizedBox(width: 10),
                                         _ability(
-                                            S.t('مزاج', 'Morale'),
-                                            pct(s.moralePct(p.id))),
+                                          S.t('مزاج', 'Morale'),
+                                          pct(s.moralePct(p.id)),
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -585,11 +798,14 @@ class FormationScreen extends StatelessWidget {
                                 children: [
                                   RatingPill(rating: p.rating, size: 42),
                                   const SizedBox(height: 2),
-                                  Text(S.t('القوة', 'Rating'),
-                                      style: ts(
-                                          size: 15,
-                                          weight: FontWeight.w400,
-                                          color: C.muted)),
+                                  Text(
+                                    S.t('القوة', 'Rating'),
+                                    style: ts(
+                                      size: 15,
+                                      weight: FontWeight.w400,
+                                      color: C.muted,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -608,20 +824,27 @@ class FormationScreen extends StatelessWidget {
   }
 
   Widget _ability(String k, String v) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('$k ',
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-          Text(v,
-              style: numStyle(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        '$k ',
+        style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+      ),
+      Text(
+        v,
+        style: numStyle(size: 15, weight: FontWeight.w700, color: C.accentSoft),
+      ),
+    ],
+  );
 }
 
 class _PitchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20));
+    final r = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(20),
+    );
     final bg = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
@@ -652,20 +875,39 @@ class _PitchPainter extends CustomPainter {
     );
 
     canvas.drawLine(
-        Offset(6, size.height / 2), Offset(size.width - 6, size.height / 2), line);
-    canvas.drawCircle(Offset(size.width / 2, size.height / 2), size.width * 0.14, line);
+      Offset(6, size.height / 2),
+      Offset(size.width - 6, size.height / 2),
+      line,
+    );
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height / 2),
+      size.width * 0.14,
+      line,
+    );
 
     final boxW = size.width * 0.58;
     final boxH = size.height * 0.14;
-    canvas.drawRect(Rect.fromLTWH((size.width - boxW) / 2, 6, boxW, boxH), line);
     canvas.drawRect(
-        Rect.fromLTWH((size.width - boxW) / 2, size.height - 6 - boxH, boxW, boxH), line);
+      Rect.fromLTWH((size.width - boxW) / 2, 6, boxW, boxH),
+      line,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        (size.width - boxW) / 2,
+        size.height - 6 - boxH,
+        boxW,
+        boxH,
+      ),
+      line,
+    );
 
     final gW = size.width * 0.3;
     final gH = size.height * 0.055;
     canvas.drawRect(Rect.fromLTWH((size.width - gW) / 2, 6, gW, gH), line);
     canvas.drawRect(
-        Rect.fromLTWH((size.width - gW) / 2, size.height - 6 - gH, gW, gH), line);
+      Rect.fromLTWH((size.width - gW) / 2, size.height - 6 - gH, gW, gH),
+      line,
+    );
   }
 
   @override

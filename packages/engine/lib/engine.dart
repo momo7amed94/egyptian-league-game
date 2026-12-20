@@ -12,6 +12,13 @@ class TeamSetup {
   final String nameEn;
   final double squadRating;
   final double xiRating;
+
+  /// Each line on its own: the back line, the middle and the front line.
+  /// They default to the whole eleven's rating so an older caller keeps the
+  /// single-number behaviour.
+  final double defRating;
+  final double midRating;
+  final double attRating;
   final String tactic; // defensive | balanced | attacking
   final String press; // low | mid | high
   final double styleBonus; // formation/style fit, roughly -2..+2
@@ -28,16 +35,23 @@ class TeamSetup {
     required this.nameEn,
     required this.squadRating,
     required this.xiRating,
+    double? defRating,
+    double? midRating,
+    double? attRating,
     this.tactic = 'balanced',
     this.press = 'mid',
     this.styleBonus = 0,
     this.tackling = 1,
     this.human = false,
     this.positionPenalty = 0,
-  });
+  }) : defRating = defRating ?? xiRating,
+       midRating = midRating ?? xiRating,
+       attRating = attRating ?? xiRating;
 
   double get attack {
-    var a = xiRating;
+    // The front line does the most, the middle feeds it, the back line still
+    // counts: a team is not one average any more.
+    var a = attRating * 0.50 + midRating * 0.35 + defRating * 0.15;
     if (tactic == 'attacking') a += 4.0;
     if (tactic == 'defensive') a -= 3.5;
     if (press == 'high') a += 1.4;
@@ -47,7 +61,7 @@ class TeamSetup {
   }
 
   double get defence {
-    var d = xiRating;
+    var d = defRating * 0.50 + midRating * 0.35 + attRating * 0.15;
     if (tactic == 'defensive') d += 4.0;
     if (tactic == 'attacking') d -= 3.5;
     if (press == 'high') d -= 1.2;
