@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/scouting_screen.dart';
+import 'package:egyptleague/features/market/scout_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -44,6 +45,27 @@ void main() {
     await expectLater(
       find.byType(ScoutingScreen),
       matchesGoldenFile('goldens/analyst_screen.png'),
+    );
+  });
+
+  testWidgets('shot: scout screen', (t) async {
+    final s = AppState.I;
+    s.budget = 90000000;
+    s.scoutEndsAt = null;
+    s.scoutIds.clear();
+    s.currentRound = 3;
+    s.scoutRound = 0;
+    s.sendScout(group: 'MID', minRating: 65);
+    s.scoutEndsAt = DateTime.now().subtract(const Duration(minutes: 1));
+    t.view.physicalSize = const Size(420, 1500);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const ScoutScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(ScoutScreen),
+      matchesGoldenFile('goldens/scout_screen.png'),
     );
   });
 }

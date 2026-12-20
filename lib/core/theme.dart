@@ -78,30 +78,51 @@ TextStyle ts({
   double height = 1.5,
   double? letterSpacing,
   String family = 'Almarai',
-}) =>
-    TextStyle(
-      fontFamily: family,
-      fontSize: size < 15 ? 15 : size,
-      fontWeight: weight,
-      color: color,
-      height: height,
-      letterSpacing: letterSpacing,
-    );
+}) => TextStyle(
+  fontFamily: family,
+  fontSize: size < 15 ? 15 : size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+  letterSpacing: letterSpacing,
+  decoration: TextDecoration.none,
+);
 
 /// Screen title: Amiri 700.
-TextStyle titleStyle({double size = 28, Color color = C.cream}) =>
-    TextStyle(fontFamily: 'Almarai', fontSize: size, fontWeight: FontWeight.w700, color: color, height: 1.3);
+TextStyle titleStyle({double size = 28, Color color = C.cream}) => TextStyle(
+  fontFamily: 'Almarai',
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  color: color,
+  height: 1.3,
+);
 
 /// Section heading: Amiri 700.
-TextStyle sectionStyle({double size = 18, Color color = C.cream}) =>
-    TextStyle(fontFamily: 'Almarai', fontSize: size, fontWeight: FontWeight.w700, color: color, height: 1.3);
+TextStyle sectionStyle({double size = 18, Color color = C.cream}) => TextStyle(
+  fontFamily: 'Almarai',
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  color: color,
+  height: 1.3,
+);
 
 /// Numbers and values: IBM Plex Sans Arabic 700.
-TextStyle numStyle({double size = 15, Color color = C.cream, FontWeight weight = FontWeight.w700}) =>
-    TextStyle(fontFamily: 'Almarai', fontSize: size < 15 ? 15 : size, fontWeight: weight, color: color, height: 1.3);
+TextStyle numStyle({
+  double size = 15,
+  Color color = C.cream,
+  FontWeight weight = FontWeight.w700,
+}) => TextStyle(
+  fontFamily: 'Almarai',
+  fontSize: size < 15 ? 15 : size,
+  fontWeight: weight,
+  color: color,
+  height: 1.3,
+  decoration: TextDecoration.none,
+);
 
 /// Kicker / small label: Almarai 700 with tracking.
-TextStyle kickerStyle({double size = 15, Color color = C.badgeText}) => TextStyle(
+TextStyle kickerStyle({double size = 15, Color color = C.badgeText}) =>
+    TextStyle(
       fontFamily: 'Almarai',
       fontSize: size < 15 ? 15 : size,
       fontWeight: FontWeight.w700,

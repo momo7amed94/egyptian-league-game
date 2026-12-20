@@ -104,7 +104,11 @@ class _ScoutScreenState extends State<ScoutScreen> {
                         children: [
                           Text(
                             S.t('المركز', 'Position'),
-                            style: ts(size: 16, weight: FontWeight.w700),
+                            style: ts(
+                              size: 16,
+                              weight: FontWeight.w700,
+                              height: 1.25,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Row(
