@@ -4,9 +4,11 @@ import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
+import '../../data/models.dart';
 import '../../data/scouting.dart';
 import '../../data/tactics.dart';
 import '../../widgets/common.dart';
+import '../../widgets/opponent_analysis.dart';
 
 /// Analyst, protection and the training camp for the round being played.
 class ScoutingScreen extends StatefulWidget {
@@ -31,7 +33,9 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
   Future<void> _load() async {
     if (_uid.isEmpty) return;
     final r = await Scouting.I.report(
-        scoutUid: _uid, round: AppState.I.currentRound);
+      scoutUid: _uid,
+      round: AppState.I.currentRound,
+    );
     if (!mounted) return;
     setState(() => _report = r);
   }
@@ -44,7 +48,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     final target = s.clubById(otherId);
     if (target == null) return;
     if (!s.spendGameMoney(Scouting.analystPrice)) {
-      setState(() => _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'));
+      setState(
+        () =>
+            _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'),
+      );
       return;
     }
     setState(() => _busy = true);
@@ -63,7 +70,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
       return;
     }
     await Scouting.I.startScout(
-        scoutUid: _uid, targetUid: other, round: s.currentRound);
+      scoutUid: _uid,
+      targetUid: other,
+      round: s.currentRound,
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     await _load();
@@ -73,7 +83,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     final s = AppState.I;
     if (_busy) return;
     if (!s.spendGameMoney(Scouting.protectionPrice)) {
-      setState(() => _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'));
+      setState(
+        () =>
+            _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'),
+      );
       return;
     }
     setState(() => _busy = true);
@@ -82,7 +95,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _note = S.t('الحماية اتفعّلت للجولة دي.', 'Protection is on for this round.');
+      _note = S.t(
+        'الحماية اتفعّلت للجولة دي.',
+        'Protection is on for this round.',
+      );
     });
   }
 
@@ -90,7 +106,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     final s = AppState.I;
     if (_busy) return;
     if (!s.spendGameMoney(Scouting.campPrice)) {
-      setState(() => _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'));
+      setState(
+        () =>
+            _note = S.t('الرصيد مش كفاية.', 'Not enough in the club account.'),
+      );
       return;
     }
     setState(() => _busy = true);
@@ -99,7 +118,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _note = S.t('الفريق في معسكر للجولة دي.', 'The squad is in camp for this round.');
+      _note = S.t(
+        'الفريق في معسكر للجولة دي.',
+        'The squad is in camp for this round.',
+      );
     });
   }
 
@@ -114,20 +136,28 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
             children: [
               ScreenHeader(
                 title: S.t('محلل الأداء', 'Performance analyst'),
-                subtitle: S.t('الجولة ${s.currentRound}', 'Round ${s.currentRound}'),
+                subtitle: S.t(
+                  'الجولة ${s.currentRound}',
+                  'Round ${s.currentRound}',
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: Row(
                   children: [
-                    Text(S.t('رصيد النادي', 'Club balance'),
-                        style: ts(size: 15, color: C.muted)),
+                    Text(
+                      S.t('رصيد النادي', 'Club balance'),
+                      style: ts(size: 15, color: C.muted),
+                    ),
                     const Spacer(),
-                    Text(money(s.budget),
-                        style: numStyle(
-                            size: 18,
-                            weight: FontWeight.w700,
-                            color: C.accentSoft)),
+                    Text(
+                      money(s.budget),
+                      style: numStyle(
+                        size: 18,
+                        weight: FontWeight.w700,
+                        color: C.accentSoft,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -148,7 +178,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                 ? null
                                 : _sendAnalyst,
                             note: s.budget < Scouting.analystPrice
-                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                ? S.t(
+                                    'الرصيد أقل من السعر',
+                                    'Balance below the price',
+                                  )
                                 : null,
                           ),
                           const SizedBox(height: 10),
@@ -159,11 +192,16 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                 ? null
                                 : _protect,
                             note: s.budget < Scouting.protectionPrice
-                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                ? S.t(
+                                    'الرصيد أقل من السعر',
+                                    'Balance below the price',
+                                  )
                                 : (s.protectionActive
-                                    ? S.t('مفعّلة للجولة ${s.currentRound}',
-                                        'On for round ${s.currentRound}')
-                                    : null),
+                                      ? S.t(
+                                          'مفعّلة للجولة ${s.currentRound}',
+                                          'On for round ${s.currentRound}',
+                                        )
+                                      : null),
                           ),
                           const SizedBox(height: 10),
                           _action(
@@ -173,11 +211,16 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                 ? null
                                 : _camp,
                             note: s.budget < Scouting.campPrice
-                                ? S.t('الرصيد أقل من السعر', 'Balance below the price')
+                                ? S.t(
+                                    'الرصيد أقل من السعر',
+                                    'Balance below the price',
+                                  )
                                 : (s.campActive
-                                    ? S.t('الفريق في معسكر الجولة ${s.currentRound}',
-                                        'In camp for round ${s.currentRound}')
-                                    : null),
+                                      ? S.t(
+                                          'الفريق في معسكر الجولة ${s.currentRound}',
+                                          'In camp for round ${s.currentRound}',
+                                        )
+                                      : null),
                           ),
                         ],
                       ),
@@ -188,8 +231,14 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                     ],
                     if (_note != null) ...[
                       const SizedBox(height: 12),
-                      Text(_note!,
-                          style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft)),
+                      Text(
+                        _note!,
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: C.accentSoft,
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     if (r != null)
@@ -197,26 +246,45 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                                switch (r.status) {
-                                  ScoutStatus.running =>
-                                    S.t('المحلل شغال — التقرير بعد ساعة',
-                                        'The analyst is working — report in an hour'),
-                                  ScoutStatus.blocked =>
-                                    S.t('فشل التجسس — الخصم استخدم تدريبات سرية',
-                                        'Scouting failed — the opponent used secret training'),
-                                  ScoutStatus.ready =>
-                                    S.t('تقرير الخصم', "The opponent's report"),
-                                },
-                                style: ts(size: 18, weight: FontWeight.w700)),
+                            Text(switch (r.status) {
+                              ScoutStatus.running => S.t(
+                                'المحلل شغال — التقرير بعد ساعة',
+                                'The analyst is working — report in an hour',
+                              ),
+                              ScoutStatus.blocked => S.t(
+                                'فشل التجسس — الخصم استخدم تدريبات سرية',
+                                'Scouting failed — the opponent used secret training',
+                              ),
+                              ScoutStatus.ready => S.t(
+                                'تقرير الخصم',
+                                "The opponent's report",
+                              ),
+                            }, style: ts(size: 18, weight: FontWeight.w700)),
                             if (r.status == ScoutStatus.ready) ...[
                               const SizedBox(height: 10),
-                              _line(S.t('التشكيلة', 'Formation'), r.formation ?? '—'),
+                              _line(
+                                S.t('التشكيلة', 'Formation'),
+                                r.formation ?? '—',
+                              ),
                               _line(S.t('التكتيك', 'Tactic'), r.tactic ?? '—'),
                               _line(S.t('الخطة', 'Plan'), r.plan ?? '—'),
                               _line(S.t('الضغط', 'Press'), r.press ?? '—'),
-                              _line(S.t('المعسكر', 'Camp'),
-                                  r.inCamp ? S.t('في معسكر', 'In camp') : S.t('مفيش', 'No')),
+                              _line(
+                                S.t('المعسكر', 'Camp'),
+                                r.inCamp
+                                    ? S.t('في معسكر', 'In camp')
+                                    : S.t('مفيش', 'No'),
+                              ),
+                              if (s.myFixture != null && s.club != null)
+                                _analysis(
+                                  s,
+                                  s.clubById(
+                                    s.myFixture!.homeId == s.club!.id
+                                        ? s.myFixture!.awayId
+                                        : s.myFixture!.homeId,
+                                  )!,
+                                  human: false,
+                                ),
                             ],
                           ],
                         ),
@@ -248,30 +316,66 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                    S.t('تقرير ${club?.name(true) ?? ''}',
-                        'Report on ${club?.name(false) ?? ''}'),
-                    style: ts(size: 18, weight: FontWeight.w700)),
+                  S.t(
+                    'تقرير ${club?.name(true) ?? ''}',
+                    'Report on ${club?.name(false) ?? ''}',
+                  ),
+                  style: ts(size: 18, weight: FontWeight.w700),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           if (!ready)
             Text(
-                S.t('المحلل شغال — فاضل ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')}',
-                    'The analyst is working — ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')} to go'),
-                style: numStyle(size: 16, color: C.accentSoft))
+              S.t(
+                'المحلل شغال — فاضل ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')}',
+                'The analyst is working — ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')} to go',
+              ),
+              style: numStyle(size: 16, color: C.accentSoft),
+            )
           else ...[
             _line(S.t('التشكيلة', 'Formation'), a?.formation ?? '—'),
             _line(S.t('الخطة', 'Plan'), _planName(a?.plan)),
-            _line(S.t('المعسكر', 'Camp'),
-                (a?.inCamp ?? false) ? S.t('في معسكر', 'In camp') : S.t('مفيش', 'No')),
-            _line(S.t('ملعب التدريب', 'Training ground'),
-                S.t('مستوى ${a?.trainingLevel ?? 0} من 3',
-                    'level ${a?.trainingLevel ?? 0} of 3')),
+            _line(
+              S.t('المعسكر', 'Camp'),
+              (a?.inCamp ?? false)
+                  ? S.t('في معسكر', 'In camp')
+                  : S.t('مفيش', 'No'),
+            ),
+            _line(
+              S.t('ملعب التدريب', 'Training ground'),
+              S.t(
+                'مستوى ${a?.trainingLevel ?? 0} من 3',
+                'level ${a?.trainingLevel ?? 0} of 3',
+              ),
+            ),
             _line(S.t('قوة الفريق', 'Squad rating'), rating1(club?.rating)),
+            if (club != null) _analysis(s, club, human: false),
           ],
         ],
       ),
+    );
+  }
+
+  /// The opponent's numbers the app already holds.
+  Widget _analysis(AppState s, Club club, {required bool human}) {
+    final weak = s.weakestLineOf(club, human: human);
+    final (ar, en) = switch (weak.name) {
+      'DEF' => ('الدفاع', 'the back line'),
+      'MID' => ('الوسط', 'the middle'),
+      _ => ('الهجوم', 'the front line'),
+    };
+    return OpponentAnalysis(
+      strongest: [
+        for (final p in s.strongestOf(club))
+          (name: s.arabic ? p.ar : p.en, rating: p.rating ?? 0),
+      ],
+      weakestLineAr: ar,
+      weakestLineEn: en,
+      weakestValue: weak.value,
+      depthGap: s.depthGapOf(club),
+      squadSize: club.players.length,
     );
   }
 
@@ -289,8 +393,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     final me = s.club;
     if (f == null || me == null) {
       return CardBox(
-        child: Text(S.t('مفيش ماتش جاي.', 'No match coming up.'),
-            style: ts(size: 16, weight: FontWeight.w400, color: C.muted)),
+        child: Text(
+          S.t('مفيش ماتش جاي.', 'No match coming up.'),
+          style: ts(size: 16, weight: FontWeight.w400, color: C.muted),
+        ),
       );
     }
     final otherId = f.homeId == me.id ? f.awayId : f.homeId;
@@ -302,8 +408,11 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
       final r = s.results[fx.id];
       if (r == null) continue;
       final home = fx.homeId == opp.id;
-      form.add((fx.round, home ? r.homeGoals : r.awayGoals,
-          home ? r.awayGoals : r.homeGoals));
+      form.add((
+        fx.round,
+        home ? r.homeGoals : r.awayGoals,
+        home ? r.awayGoals : r.homeGoals,
+      ));
     }
     form.sort((a, b) => a.$1.compareTo(b.$1));
     final last = form.length <= 5 ? form : form.sublist(form.length - 5);
@@ -312,8 +421,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(S.t('الخصم الجاي', 'Next opponent'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          Text(
+            S.t('الخصم الجاي', 'Next opponent'),
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -323,27 +434,40 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(opp.name(s.arabic),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(size: 19, weight: FontWeight.w700)),
+                    Text(
+                      opp.name(s.arabic),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(size: 19, weight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 3),
                     Text(
-                        S.t('الترتيب ${rank == 0 ? '—' : rank} · تقييم الفريق ${rating1(opp.rating)}',
-                            'Rank ${rank == 0 ? '—' : rank} · squad rating ${rating1(opp.rating)}'),
-                        style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                      S.t(
+                        'الترتيب ${rank == 0 ? '—' : rank} · تقييم الفريق ${rating1(opp.rating)}',
+                        'Rank ${rank == 0 ? '—' : rank} · squad rating ${rating1(opp.rating)}',
+                      ),
+                      style: ts(
+                        size: 15,
+                        weight: FontWeight.w400,
+                        color: C.muted,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Text(S.t('آخر ٥ ماتشات', 'Last five'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          Text(
+            S.t('آخر ٥ ماتشات', 'Last five'),
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
           const SizedBox(height: 6),
           if (last.isEmpty)
-            Text(S.t('لسه مفيش ماتشات.', 'No matches yet.'),
-                style: ts(size: 15, weight: FontWeight.w400, color: C.muted))
+            Text(
+              S.t('لسه مفيش ماتشات.', 'No matches yet.'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+            )
           else
             Row(
               children: [
@@ -352,26 +476,34 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                     padding: const EdgeInsetsDirectional.only(end: 6),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: (m.$2 > m.$3
-                                ? C.green
-                                : (m.$2 == m.$3 ? C.muted : C.red))
-                            .withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: (m.$2 > m.$3
+                        color:
+                            (m.$2 > m.$3
                                     ? C.green
                                     : (m.$2 == m.$3 ? C.muted : C.red))
-                                .withValues(alpha: 0.6)),
+                                .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color:
+                              (m.$2 > m.$3
+                                      ? C.green
+                                      : (m.$2 == m.$3 ? C.muted : C.red))
+                                  .withValues(alpha: 0.6),
+                        ),
                       ),
-                      child: Text('${m.$2}-${m.$3}',
-                          style: numStyle(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: m.$2 > m.$3
-                                  ? C.green
-                                  : (m.$2 == m.$3 ? C.muted : C.red))),
+                      child: Text(
+                        '${m.$2}-${m.$3}',
+                        style: numStyle(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: m.$2 > m.$3
+                              ? C.green
+                              : (m.$2 == m.$3 ? C.muted : C.red),
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -381,57 +513,63 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     );
   }
 
-  Widget _action(String label, String price, VoidCallback? tap,
-          {String? note}) =>
-      Material(
-        color: C.surface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+  Widget _action(
+    String label,
+    String price,
+    VoidCallback? tap, {
+    String? note,
+  }) => Material(
+    color: C.surface.withValues(alpha: 0.9),
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: tap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          onTap: tap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: C.line),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label,
-                          style: ts(size: 16, weight: FontWeight.w600)),
-                      if (note != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(note,
-                              style: ts(size: 15, color: C.muted)),
-                        ),
-                    ],
-                  ),
-                ),
-                Text(price,
-                    style: numStyle(
-                        size: 15,
-                        color: tap == null ? C.muted : C.accentSoft)),
-              ],
-            ),
-          ),
+          border: Border.all(color: C.line),
         ),
-      );
-
-  Widget _line(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
         child: Row(
           children: [
-            SizedBox(
-                width: 90,
-                child: Text(k, style: ts(size: 15, color: C.muted))),
             Expanded(
-                child: Text(v, style: ts(size: 15, weight: FontWeight.w600))),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: ts(size: 16, weight: FontWeight.w600)),
+                  if (note != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(note, style: ts(size: 15, color: C.muted)),
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              price,
+              style: numStyle(
+                size: 15,
+                color: tap == null ? C.muted : C.accentSoft,
+              ),
+            ),
           ],
         ),
-      );
+      ),
+    ),
+  );
+
+  Widget _line(String k, String v) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 90,
+          child: Text(k, style: ts(size: 15, color: C.muted)),
+        ),
+        Expanded(
+          child: Text(v, style: ts(size: 15, weight: FontWeight.w600)),
+        ),
+      ],
+    ),
+  );
 }

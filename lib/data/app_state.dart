@@ -2334,6 +2334,33 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// The three lines of any club, for the analyst screen: the club the game
+  /// runs is read from its best eleven, mine from the eleven I picked.
+  ({String name, double value}) weakestLineOf(Club c, {required bool human}) {
+    final l = lineStrengthsFor(c, human: human);
+    final lines = [
+      (name: 'DEF', value: l.def),
+      (name: 'MID', value: l.mid),
+      (name: 'ATT', value: l.att),
+    ]..sort((a, b) => a.value.compareTo(b.value));
+    return lines.first;
+  }
+
+  List<Player> strongestOf(Club c, {int n = 3}) {
+    final ps = [...c.players]
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    return ps.take(n).toList();
+  }
+
+  /// How many in the squad sit far below the first eleven: the bench is the
+  /// weakness a manager can see without guessing.
+  int depthGapOf(Club c) {
+    final xi = c.byRating.take(11).toList();
+    if (xi.isEmpty) return 0;
+    final bar = xi.map(effectiveRating).reduce((a, b) => a + b) / xi.length - 5;
+    return c.players.where((p) => effectiveRating(p) < bar).length;
+  }
+
   TeamSetup setupFor(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     var avg = 0.0;
