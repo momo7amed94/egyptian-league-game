@@ -69,21 +69,28 @@ class _ScoutScreenState extends State<ScoutScreen> {
             children: [
               ScreenHeader(
                 title: S.t('السكاوت', 'Scout'),
-                subtitle: S.t('ابعت سكاوت بمواصفات وارجع بعد ساعة',
-                    'Two criteria, one hour, three names'),
+                subtitle: S.t(
+                  'ابعت سكاوت بمواصفات وارجع بعد ساعة',
+                  'Two criteria, one hour, three names',
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: Row(
                   children: [
-                    Text(S.t('رصيد النادي', 'Club balance'),
-                        style: ts(size: 15, color: C.muted)),
+                    Text(
+                      S.t('رصيد النادي', 'Club balance'),
+                      style: ts(size: 15, color: C.muted),
+                    ),
                     const Spacer(),
-                    Text(money(s.budget),
-                        style: numStyle(
-                            size: 18,
-                            weight: FontWeight.w700,
-                            color: C.accentSoft)),
+                    Text(
+                      money(s.budget),
+                      style: numStyle(
+                        size: 18,
+                        weight: FontWeight.w700,
+                        color: C.accentSoft,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -95,16 +102,25 @@ class _ScoutScreenState extends State<ScoutScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('المركز', 'Position'),
-                              style: ts(size: 16, weight: FontWeight.w700)),
+                          Text(
+                            S.t('المركز', 'Position'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              for (final g in ['ALL', 'GK', 'DEF', 'MID', 'FWD'])
+                              for (final g in [
+                                'ALL',
+                                'GK',
+                                'DEF',
+                                'MID',
+                                'FWD',
+                              ])
                                 Expanded(
                                   child: Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.only(end: 6),
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
                                     child: _chip(
                                       _groupLabel(g),
                                       _group == g,
@@ -117,89 +133,128 @@ class _ScoutScreenState extends State<ScoutScreen> {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          Text(S.t('أقل تقييم', 'Minimum rating'),
-                              style: ts(size: 16, weight: FontWeight.w700)),
+                          Text(
+                            S.t('أقل تقييم', 'Minimum rating'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               for (final r in [60, 70, 75, 80])
                                 Expanded(
                                   child: Padding(
-                                    padding:
-                                        const EdgeInsetsDirectional.only(end: 6),
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
                                     child: _chip(
                                       '\u2066$r\u2069',
                                       _minRating == r,
                                       running
                                           ? null
-                                          : () => setState(() => _minRating = r),
+                                          : () =>
+                                                setState(() => _minRating = r),
                                     ),
                                   ),
                                 ),
                             ],
                           ),
                           const SizedBox(height: 14),
-                          Text(S.t('أقصى سن', 'Maximum age'),
-                              style: ts(size: 16, weight: FontWeight.w700)),
+                          Text(
+                            S.t('أقصى سن', 'Maximum age'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
                           _chipRow([
-                            (S.t('أي سن', 'Any'), _maxAge == null,
-                                () => setState(() => _maxAge = null)),
+                            (
+                              S.t('أي سن', 'Any'),
+                              _maxAge == null,
+                              () => setState(() => _maxAge = null),
+                            ),
                             for (final a in [23, 26, 29, 32])
-                              ('\u2066$a\u2069', _maxAge == a,
-                                  () => setState(() => _maxAge = a)),
+                              (
+                                '\u2066$a\u2069',
+                                _maxAge == a,
+                                () => setState(() => _maxAge = a),
+                              ),
                           ], running),
                           const SizedBox(height: 14),
-                          Text(S.t('أقصى سعر', 'Maximum price'),
-                              style: ts(size: 16, weight: FontWeight.w700)),
+                          Text(
+                            S.t('أقصى سعر', 'Maximum price'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
                           _chipRow([
-                            (S.t('أي سعر', 'Any'), _maxValue == null,
-                                () => setState(() => _maxValue = null)),
+                            (
+                              S.t('أي سعر', 'Any'),
+                              _maxValue == null,
+                              () => setState(() => _maxValue = null),
+                            ),
                             for (final v in [1000000, 3000000, 6000000])
-                              (money(v), _maxValue == v,
-                                  () => setState(() => _maxValue = v)),
+                              (
+                                money(v),
+                                _maxValue == v,
+                                () => setState(() => _maxValue = v),
+                              ),
                           ], running),
                           const SizedBox(height: 14),
-                          Text(S.t('الجنسية', 'Nationality'),
-                              style: ts(size: 16, weight: FontWeight.w700)),
+                          Text(
+                            S.t('الجنسية', 'Nationality'),
+                            style: ts(size: 16, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 8),
                           _chipRow([
-                            (S.t('الكل', 'Any'), _nat == 'ALL',
-                                () => setState(() => _nat = 'ALL')),
-                            (S.t('مصري', 'Egyptian'), _nat == 'EG',
-                                () => setState(() => _nat = 'EG')),
-                            (S.t('أجنبي', 'Foreign'), _nat == 'FOREIGN',
-                                () => setState(() => _nat = 'FOREIGN')),
+                            (
+                              S.t('الكل', 'Any'),
+                              _nat == 'ALL',
+                              () => setState(() => _nat = 'ALL'),
+                            ),
+                            (
+                              S.t('مصري', 'Egyptian'),
+                              _nat == 'EG',
+                              () => setState(() => _nat = 'EG'),
+                            ),
+                            (
+                              S.t('أجنبي', 'Foreign'),
+                              _nat == 'FOREIGN',
+                              () => setState(() => _nat = 'FOREIGN'),
+                            ),
                           ], running),
                           const SizedBox(height: 16),
                           GoldButton(
                             label: running
                                 ? S.t('السكاوت شغال', 'The scout is out')
-                                : S.t('ابعت السكاوت — ${money(AppState.scoutPrice)}',
-                                    'Send the scout — ${money(AppState.scoutPrice)}'),
+                                : S.t(
+                                    'ابعت السكاوت — ${money(AppState.scoutPrice)}',
+                                    'Send the scout — ${money(AppState.scoutPrice)}',
+                                  ),
                             onTap: running
                                 ? null
                                 : () {
                                     final err = s.sendScout(
-                                        group: _group,
-                                        minRating: _minRating,
-                                        maxAge: _maxAge,
-                                        maxValue: _maxValue,
-                                        nat: _nat,
-                                        clubId: _clubId);
+                                      group: _group,
+                                      minRating: _minRating,
+                                      maxAge: _maxAge,
+                                      maxValue: _maxValue,
+                                      nat: _nat,
+                                      clubId: _clubId,
+                                    );
                                     setState(() {
                                       _note = err == 'MONEY'
-                                          ? S.t('الرصيد مش كفاية.',
-                                              'Not enough in the club account.')
+                                          ? S.t(
+                                              'الرصيد مش كفاية.',
+                                              'Not enough in the club account.',
+                                            )
                                           : (err == 'BUSY'
-                                              ? S.t('السكاوت لسه بره.',
-                                                  'The scout is still out.')
-                                              : (err == 'EMPTY'
-                                                  ? S.t(
-                                                      'مفيش لاعبين خالص — رجّعنا الفلوس.',
-                                                      'No players at all — your money is back.')
-                                                  : null));
+                                                ? S.t(
+                                                    'السكاوت لسه بره.',
+                                                    'The scout is still out.',
+                                                  )
+                                                : (err == 'EMPTY'
+                                                      ? S.t(
+                                                          'مفيش لاعبين خالص — رجّعنا الفلوس.',
+                                                          'No players at all — your money is back.',
+                                                        )
+                                                      : null));
                                     });
                                   },
                           ),
@@ -211,25 +266,36 @@ class _ScoutScreenState extends State<ScoutScreen> {
                       CardBox(
                         child: Row(
                           children: [
-                            const Icon(Icons.schedule,
-                                size: 20, color: C.accentSoft),
+                            const Icon(
+                              Icons.schedule,
+                              size: 20,
+                              color: C.accentSoft,
+                            ),
                             const SizedBox(width: 10),
                             Text(
-                                S.t('بيرجع بعد ${_clock(left)}',
-                                    'Back in ${_clock(left)}'),
-                                style: numStyle(
-                                    size: 17, weight: FontWeight.w700)),
+                              S.t(
+                                'بيرجع بعد ${_clock(left)}',
+                                'Back in ${_clock(left)}',
+                              ),
+                              style: numStyle(
+                                size: 17,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ],
                     if (_note != null) ...[
                       const SizedBox(height: 12),
-                      Text(_note!,
-                          style: ts(
-                              size: 15,
-                              weight: FontWeight.w600,
-                              color: C.accentSoft)),
+                      Text(
+                        _note!,
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: C.accentSoft,
+                        ),
+                      ),
                     ],
                     if (ready) ...[
                       const SizedBox(height: 16),
@@ -238,12 +304,16 @@ class _ScoutScreenState extends State<ScoutScreen> {
                       if (s.scoutIds.isEmpty)
                         CardBox(
                           child: Text(
-                              S.t('مفيش لاعب بالمواصفات دي.',
-                                  'No player fits those criteria.'),
-                              style: ts(
-                                  size: 15,
-                                  weight: FontWeight.w400,
-                                  color: C.muted)),
+                            S.t(
+                              'مفيش لاعب بالمواصفات دي.',
+                              'No player fits those criteria.',
+                            ),
+                            style: ts(
+                              size: 15,
+                              weight: FontWeight.w400,
+                              color: C.muted,
+                            ),
+                          ),
                         )
                       else
                         for (final id in [...s.scoutIds])
@@ -295,13 +365,16 @@ class _ScoutScreenState extends State<ScoutScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: on ? C.accent : C.line),
           ),
-          child: Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ts(
-                  size: 15,
-                  weight: on ? FontWeight.w700 : FontWeight.w400,
-                  color: on ? C.accentSoft : C.muted)),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ts(
+              size: 15,
+              weight: on ? FontWeight.w700 : FontWeight.w400,
+              color: on ? C.accentSoft : C.muted,
+            ),
+          ),
         ),
       ),
     );
@@ -324,17 +397,23 @@ class _ScoutScreenState extends State<ScoutScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(ar ? p.ar : p.en,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ts(size: 16, weight: FontWeight.w700)),
+                  Text(
+                    ar ? p.ar : p.en,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(size: 16, weight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 2),
                   Text(
-                      '${ar ? p.posAr : p.pos} · ${from?.name(ar) ?? ''} · ${s.ratingOf(p)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ts(
-                          size: 15, weight: FontWeight.w400, color: C.muted)),
+                    '${ar ? p.posAr : p.pos} · ${from?.name(ar) ?? ''} · ${s.ratingOf(p)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(
+                      size: 15,
+                      weight: FontWeight.w400,
+                      color: C.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -342,39 +421,61 @@ class _ScoutScreenState extends State<ScoutScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(money(fee),
-                    style: numStyle(
-                        size: 15,
-                        color: enough ? C.accentSoft : C.muted)),
+                Text(
+                  money(fee),
+                  style: numStyle(
+                    size: 15,
+                    color: enough ? C.accentSoft : C.muted,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: enough
-                      ? () {
-                          final err = s.signScouted(id);
+                      ? () async {
+                          final err = await s.signScoutedSafely(id);
+                          if (!mounted) return;
                           setState(() {
-                            _note = err == 'MONEY'
-                                ? S.t('الرصيد مش كفاية.',
-                                    'Not enough in the club account.')
-                                : (err == 'FULL'
-                                    ? S.t('الفريق كامل.', 'The squad is full.')
-                                    : S.t('اتعاقد.', 'Signed.'));
+                            _note = switch (err) {
+                              'MONEY' => S.t(
+                                'الرصيد مش كفاية.',
+                                'Not enough in the club account.',
+                              ),
+                              'FULL' => S.t(
+                                'الفريق كامل.',
+                                'The squad is full.',
+                              ),
+                              'ASKED' => S.t(
+                                'طلبك راح لنادي اللاعب — بيتم لما يقبله',
+                                'The request went to his club and waits for them',
+                              ),
+                              'FAILED' => S.t(
+                                'الطلب مابعتش، جرّب تاني',
+                                'The request did not go through',
+                              ),
+                              _ => S.t('اتعاقد.', 'Signed.'),
+                            };
                           });
                         }
                       : null,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 7),
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: C.selected,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: enough ? C.accent : C.line),
                     ),
-                    child: Text(S.t('تعاقد', 'Sign'),
-                        style: ts(
-                            size: 15,
-                            weight: FontWeight.w700,
-                            color: enough ? C.accentSoft : C.muted)),
+                    child: Text(
+                      S.t('تعاقد', 'Sign'),
+                      style: ts(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: enough ? C.accentSoft : C.muted,
+                      ),
+                    ),
                   ),
                 ),
               ],

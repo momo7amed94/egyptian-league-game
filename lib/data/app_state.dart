@@ -2572,6 +2572,9 @@ class AppState extends ChangeNotifier {
   DateTime? scoutEndsAt;
   final List<String> scoutIds = [];
 
+  /// The round the scout went out in. One run a round, like OSM.
+  int scoutRound = 0;
+
   /// Legends already dropped into this season's market, so nobody appears twice.
   final List<String> legendSeen = [];
 
@@ -2609,6 +2612,7 @@ class AppState extends ChangeNotifier {
     int? clubId,
   }) {
     if (scoutRunning) return 'BUSY';
+    if (scoutRound == currentRound) return 'ROUND';
     if (budget < scoutPrice) return 'MONEY';
     budget -= scoutPrice;
     final r = Random(DateTime.now().millisecondsSinceEpoch);
@@ -2667,6 +2671,7 @@ class AppState extends ChangeNotifier {
       market.add(Listing(id, _ownerClubOf(id) ?? 0, scoutFeeFor(p), 3));
     }
     scoutEndsAt = DateTime.now().add(scoutTime);
+    scoutRound = currentRound;
     notifyListeners();
     _persist();
     return null;
@@ -2703,6 +2708,33 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _persist();
     return null;
+  }
+
+  /// Signs a player the scout found. A club the game runs can be paid and the
+  /// player moves; a club a real manager holds has to agree, so the phone only
+  /// asks the server and the manager's own listing settles it.
+  Future<String> signScoutedSafely(String playerId) async {
+    final from = clubOfPlayer(playerId);
+    if (!firebaseReady || from == null) return signScouted(playerId) ?? 'DONE';
+    final me = club;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (me == null || uid == null) return 'UNKNOWN';
+    final p = playerById(playerId);
+    if (p == null) return 'UNKNOWN';
+    if (me.players.length >= maxSquad) return 'FULL';
+    final sent = await gameRepo.requestPurchase(
+      seasonId: seasonId,
+      uid: uid,
+      clubId: me.id,
+      playerId: playerId,
+      price: scoutFeeFor(p),
+    );
+    return sent ? 'ASKED' : 'FAILED';
   }
 
   /// Legends standing in the market right now: the ones with a live listing.
@@ -3108,6 +3140,7 @@ class AppState extends ChangeNotifier {
     scoutIds
       ..clear()
       ..addAll(g.scoutIds);
+    scoutRound = g.scoutRound ?? 0;
     ratingSum
       ..clear()
       ..addAll(g.ratingSum);
@@ -3317,6 +3350,9 @@ class AppState extends ChangeNotifier {
         _initAiClubs();
         currentRound = 1;
         lastOfficialRound = 0;
+        scoutEndsAt = null;
+        scoutIds.clear();
+        scoutRound = 0;
         results.clear();
         // The game always opens on round one, day one. A screenshot that needs
         // a season in progress asks for it with ?played=<rounds>.
@@ -3531,6 +3567,9 @@ class AppState extends ChangeNotifier {
     }
     trainPoints.clear();
     _sessionsToday.clear();
+    scoutEndsAt = null;
+    scoutIds.clear();
+    scoutRound = 0;
     budget = Economy.startingBudget;
     capacityLevel = 0;
     pitchLevel = 0;

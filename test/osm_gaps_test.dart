@@ -126,6 +126,7 @@ void main() {
     // a blank criterion does not narrow anything
     s.scoutEndsAt = null;
     s.scoutIds.clear();
+    s.currentRound++; // one run a round
     expect(s.sendScout(group: 'ALL', minRating: 60, nat: 'ALL'), isNull);
     expect(s.scoutIds.length, 3);
   });
@@ -137,6 +138,7 @@ void main() {
     s.scoutEndsAt = null;
     s.scoutIds.clear();
     s.market.clear();
+    s.currentRound++; // one run a round
     expect(s.sendScout(group: 'MID', minRating: 65), isNull);
     expect(s.scoutIds, isNotEmpty);
     for (final id in s.scoutIds) {

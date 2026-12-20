@@ -68,6 +68,9 @@ class GameState {
   final int lastOfficialRound;
   final bool matchWatched;
   final int? scoutEnds;
+
+  /// The round the scout went out in: one run per round.
+  final int? scoutRound;
   final List<String> scoutIds;
 
   /// Per player: the sum of his match ratings this season and how many
@@ -136,6 +139,7 @@ class GameState {
     this.lastOfficialRound = 0,
     this.matchWatched = false,
     this.scoutEnds,
+    this.scoutRound,
     this.scoutIds = const [],
     this.claimedMissions = const [],
     this.seasonClubIds = const [],
@@ -191,6 +195,7 @@ class GameState {
     int? lastOfficialRound,
     bool? matchWatched,
     int? scoutEnds,
+    int? scoutRound,
     List<String>? scoutIds,
     List<String>? claimedMissions,
     List<int>? seasonClubIds,
@@ -523,6 +528,7 @@ class GameRepository {
         lastOfficialRound: (d['last_official_round'] as num?)?.toInt() ?? 0,
         matchWatched: (d['match_watched'] as bool?) ?? false,
         scoutEnds: (d['scout_ends'] as num?)?.toInt(),
+        scoutRound: (d['scout_round'] as num?)?.toInt(),
         ratingSum: ((d['rating_sum'] as Map?) ?? const {}).map(
           (k, v) => MapEntry('$k', (v as num).toDouble()),
         ),
@@ -630,6 +636,7 @@ class GameRepository {
         'last_official_round': s.lastOfficialRound,
         'match_watched': s.matchWatched,
         'scout_ends': s.scoutEnds,
+        'scout_round': s.scoutRound,
         'scout_ids': s.scoutIds,
         'rating_sum': s.ratingSum,
         'rating_games': s.ratingGames,
