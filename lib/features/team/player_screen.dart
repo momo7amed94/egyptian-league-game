@@ -55,26 +55,37 @@ class PlayerScreen extends StatelessWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(ar ? player.ar : player.en,
-                                            style: ts(
-                                                size: 20,
-                                                weight: FontWeight.w700)),
+                                        Text(
+                                          ar ? player.ar : player.en,
+                                          style: ts(
+                                            size: 20,
+                                            weight: FontWeight.w700,
+                                          ),
+                                        ),
                                         const SizedBox(height: 4),
-                                        Text(player.posAr,
-                                            style: ts(
-                                                size: 15,
-                                                weight: FontWeight.w400,
-                                                color: C.muted)),
+                                        Text(
+                                          player.posAr,
+                                          style: ts(
+                                            size: 15,
+                                            weight: FontWeight.w400,
+                                            color: C.muted,
+                                          ),
+                                        ),
                                         const SizedBox(height: 8),
                                         Row(
                                           children: [
                                             if (listed)
-                                              _pill(S.t('على القايمة', 'Listed')),
+                                              _pill(
+                                                S.t('على القايمة', 'Listed'),
+                                              ),
                                             if (s.injured(player.id)) ...[
                                               const SizedBox(width: 6),
-                                              _pill(S.t(
+                                              _pill(
+                                                S.t(
                                                   'مصاب ${s.injuryDays[player.id]} ماتش',
-                                                  'Injured')),
+                                                  'Injured',
+                                                ),
+                                              ),
                                             ],
                                             if (s.suspended(player.id)) ...[
                                               const SizedBox(width: 6),
@@ -90,17 +101,22 @@ class PlayerScreen extends StatelessWidget {
                                     height: 52,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: ratingColor(rating)
-                                          .withValues(alpha: 0.18),
+                                      color: ratingColor(
+                                        rating,
+                                      ).withValues(alpha: 0.18),
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                          color: ratingColor(rating)),
+                                        color: ratingColor(rating),
+                                      ),
                                     ),
-                                    child: Text('$rating',
-                                        style: numStyle(
-                                            size: 20,
-                                            weight: FontWeight.w700,
-                                            color: ratingColor(rating))),
+                                    child: Text(
+                                      '$rating',
+                                      style: numStyle(
+                                        size: 20,
+                                        weight: FontWeight.w700,
+                                        color: ratingColor(rating),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -111,28 +127,51 @@ class PlayerScreen extends StatelessWidget {
                         CardBox(
                           child: Column(
                             children: [
-                              _row(S.t('السن', 'Age'),
-                                  '${player.age ?? '—'}'),
+                              _row(S.t('السن', 'Age'), '${player.age ?? '—'}'),
                               const Divider(height: 18, color: C.line),
                               _row(S.t('المركز', 'Position'), player.posAr),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('القيمة السوقية', 'Market value'),
-                                  egp(value)),
+                              _row(
+                                S.t('القيمة السوقية', 'Market value'),
+                                egp(value),
+                              ),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('الجنسية', 'Nationality'),
-                                  _nat(player.nat, ar)),
+                              _row(
+                                S.t('الجنسية', 'Nationality'),
+                                _nat(player.nat, ar),
+                              ),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('اللياقة', 'Fitness'),
-                                  pct(s.fitnessPct(player.id))),
+                              _row(
+                                S.t('اللياقة', 'Fitness'),
+                                pct(s.fitnessPct(player.id)),
+                              ),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('المزاج', 'Morale'),
-                                  pct(s.moralePct(player.id))),
+                              _row(
+                                S.t('المزاج', 'Morale'),
+                                pct(s.moralePct(player.id)),
+                              ),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('رقم القميص', 'Shirt'),
-                                  '${player.shirt ?? '—'}'),
+                              _row(
+                                S.t('الفورم', 'Form'),
+                                pct(s.formPct(player.id)),
+                              ),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('النادي', 'Club'),
-                                  club == null ? '—' : club.name(ar)),
+                              _row(
+                                S.t('أثر السن', 'Age effect'),
+                                s.agePenalty(player) == 0
+                                    ? S.t('مفيش', 'None')
+                                    : '-${s.agePenalty(player).toStringAsFixed(1)}',
+                              ),
+                              const Divider(height: 18, color: C.line),
+                              _row(
+                                S.t('رقم القميص', 'Shirt'),
+                                '${player.shirt ?? '—'}',
+                              ),
+                              const Divider(height: 18, color: C.line),
+                              _row(
+                                S.t('النادي', 'Club'),
+                                club == null ? '—' : club.name(ar),
+                              ),
                             ],
                           ),
                         ),
@@ -141,9 +180,10 @@ class PlayerScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(S.t('إحصائيات الموسم', 'This season'),
-                                  style:
-                                      ts(size: 17, weight: FontWeight.w700)),
+                              Text(
+                                S.t('إحصائيات الموسم', 'This season'),
+                                style: ts(size: 17, weight: FontWeight.w700),
+                              ),
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -156,10 +196,13 @@ class PlayerScreen extends StatelessWidget {
                               Row(
                                 children: [
                                   _stat(S.t('طرد', 'Reds'), '$reds'),
-                                  _stat(S.t('التقييم', 'Rating'),
-                                      s.averageRating(player.id)
-                                              ?.toStringAsFixed(1) ??
-                                          '—'),
+                                  _stat(
+                                    S.t('التقييم', 'Rating'),
+                                    s
+                                            .averageRating(player.id)
+                                            ?.toStringAsFixed(1) ??
+                                        '—',
+                                  ),
                                   const Spacer(),
                                 ],
                               ),
@@ -181,36 +224,46 @@ class PlayerScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(S.t('التاريخ في الموسم', 'Season log'),
-                                  style:
-                                      ts(size: 17, weight: FontWeight.w700)),
+                              Text(
+                                S.t('التاريخ في الموسم', 'Season log'),
+                                style: ts(size: 17, weight: FontWeight.w700),
+                              ),
                               const SizedBox(height: 10),
                               if (_log(s, player.id).isEmpty)
                                 Text(
-                                    S.t('لسه مفيش أحداث مسجلة.',
-                                        'Nothing recorded yet.'),
-                                    style: ts(
-                                        size: 15,
-                                        weight: FontWeight.w400,
-                                        color: C.muted))
+                                  S.t(
+                                    'لسه مفيش أحداث مسجلة.',
+                                    'Nothing recorded yet.',
+                                  ),
+                                  style: ts(
+                                    size: 15,
+                                    weight: FontWeight.w400,
+                                    color: C.muted,
+                                  ),
+                                )
                               else
                                 for (final e in _log(s, player.id))
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 6),
                                     child: Row(
                                       children: [
-                                        Text(S.t('جولة ${e.$1}', 'R${e.$1}'),
-                                            style: numStyle(
-                                                size: 15,
-                                                weight: FontWeight.w700,
-                                                color: C.accentSoft)),
+                                        Text(
+                                          S.t('جولة ${e.$1}', 'R${e.$1}'),
+                                          style: numStyle(
+                                            size: 15,
+                                            weight: FontWeight.w700,
+                                            color: C.accentSoft,
+                                          ),
+                                        ),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                              ar ? e.$2 : e.$3,
-                                              style: ts(
-                                                  size: 15,
-                                                  weight: FontWeight.w400)),
+                                            ar ? e.$2 : e.$3,
+                                            style: ts(
+                                              size: 15,
+                                              weight: FontWeight.w400,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -244,28 +297,36 @@ class PlayerScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(hurt ? Icons.healing : Icons.gavel,
-                  size: 20, color: C.accentSoft),
+              Icon(
+                hurt ? Icons.healing : Icons.gavel,
+                size: 20,
+                color: C.accentSoft,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                    hurt
-                        ? S.t('عيادة النادي', 'Club doctor')
-                        : S.t('محامي النادي', 'Club lawyer'),
-                    style: ts(size: 17, weight: FontWeight.w700)),
+                  hurt
+                      ? S.t('عيادة النادي', 'Club doctor')
+                      : S.t('محامي النادي', 'Club lawyer'),
+                  style: ts(size: 17, weight: FontWeight.w700),
+                ),
               ),
-              Text(egp(price),
-                  style: numStyle(size: 15, color: C.accentSoft)),
+              Text(egp(price), style: numStyle(size: 15, color: C.accentSoft)),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-              hurt
-                  ? S.t('مصاب ${s.injuryDays[p.id] ?? 0} ماتش',
-                      'Out for ${s.injuryDays[p.id] ?? 0} matches')
-                  : S.t('موقوف ${s.banDays[p.id] ?? 0} ماتش',
-                      'Banned for ${s.banDays[p.id] ?? 0} matches'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            hurt
+                ? S.t(
+                    'مصاب ${s.injuryDays[p.id] ?? 0} ماتش',
+                    'Out for ${s.injuryDays[p.id] ?? 0} matches',
+                  )
+                : S.t(
+                    'موقوف ${s.banDays[p.id] ?? 0} ماتش',
+                    'Banned for ${s.banDays[p.id] ?? 0} matches',
+                  ),
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             height: 46,
@@ -274,34 +335,43 @@ class PlayerScreen extends StatelessWidget {
               onPressed: (!ready || !enough)
                   ? null
                   : () {
-                      final err = hurt
-                          ? s.treatInjury(p)
-                          : s.appealBan(p);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        backgroundColor: C.surface2,
-                        content: Text(
+                      final err = hurt ? s.treatInjury(p) : s.appealBan(p);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: C.surface2,
+                          content: Text(
                             err == 'MONEY'
-                                ? S.t('الرصيد مش كفاية.', 'Not enough in the club account.')
+                                ? S.t(
+                                    'الرصيد مش كفاية.',
+                                    'Not enough in the club account.',
+                                  )
                                 : (err == 'WAIT'
-                                    ? S.t('استنى ٨ ساعات.', 'Wait eight hours.')
-                                    : S.t('تم.', 'Done.')),
-                            style: ts(size: 15, weight: FontWeight.w600)),
-                      ));
+                                      ? S.t(
+                                          'استنى ٨ ساعات.',
+                                          'Wait eight hours.',
+                                        )
+                                      : S.t('تم.', 'Done.')),
+                            style: ts(size: 15, weight: FontWeight.w600),
+                          ),
+                        ),
+                      );
                     },
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: (ready && enough) ? C.accent : C.line),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
               child: Text(
-                  !ready
-                      ? S.t('بعد ٨ ساعات', 'In eight hours')
-                      : (enough
+                !ready
+                    ? S.t('بعد ٨ ساعات', 'In eight hours')
+                    : (enough
                           ? (hurt
-                              ? S.t('عالج', 'Treat')
-                              : S.t('استأنف', 'Appeal'))
+                                ? S.t('عالج', 'Treat')
+                                : S.t('استأنف', 'Appeal'))
                           : S.t('الرصيد مش كفاية', 'Not enough money')),
-                  style: ts(size: 16, weight: FontWeight.w700)),
+                style: ts(size: 16, weight: FontWeight.w700),
+              ),
             ),
           ),
         ],
@@ -318,11 +388,15 @@ class PlayerScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(S.t('تقدّم التدريب', 'Training progress'),
-                  style: ts(size: 17, weight: FontWeight.w700)),
+              Text(
+                S.t('تقدّم التدريب', 'Training progress'),
+                style: ts(size: 17, weight: FontWeight.w700),
+              ),
               const Spacer(),
-              Text('\u2066$pts/100\u2069',
-                  style: numStyle(size: 16, color: C.accentSoft)),
+              Text(
+                '\u2066$pts/100\u2069',
+                style: numStyle(size: 16, color: C.accentSoft),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -357,11 +431,14 @@ class PlayerScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(S.t('إنجازات اللاعب', "The player's achievements"),
-              style: ts(size: 17, weight: FontWeight.w700)),
+          Text(
+            S.t('إنجازات اللاعب', "The player's achievements"),
+            style: ts(size: 17, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           _badgeRow(S.t('لاعب أساسي', 'In the eleven'), starter, 1),
-          for (final r in rows) _badgeRow(r.$1, r.$2 >= r.$3, r.$2, target: r.$3),
+          for (final r in rows)
+            _badgeRow(r.$1, r.$2 >= r.$3, r.$2, target: r.$3),
         ],
       ),
     );
@@ -372,21 +449,30 @@ class PlayerScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 18, color: done ? C.green : C.muted),
+          Icon(
+            done ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 18,
+            color: done ? C.green : C.muted,
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(label,
-                style: ts(
-                    size: 15,
-                    weight: FontWeight.w600,
-                    color: done ? C.cream : C.muted)),
+            child: Text(
+              label,
+              style: ts(
+                size: 15,
+                weight: FontWeight.w600,
+                color: done ? C.cream : C.muted,
+              ),
+            ),
           ),
-          Text('\u2066${value > target ? target : value}/$target\u2069',
-              style: numStyle(
-                  size: 15,
-                  weight: FontWeight.w700,
-                  color: done ? C.green : C.muted)),
+          Text(
+            '\u2066${value > target ? target : value}/$target\u2069',
+            style: numStyle(
+              size: 15,
+              weight: FontWeight.w700,
+              color: done ? C.green : C.muted,
+            ),
+          ),
         ],
       ),
     );
@@ -408,8 +494,10 @@ class PlayerScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(S.t('مهام اللاعب', "The player's missions"),
-              style: ts(size: 17, weight: FontWeight.w700)),
+          Text(
+            S.t('مهام اللاعب', "The player's missions"),
+            style: ts(size: 17, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           for (final r in rows)
             Padding(
@@ -420,18 +508,25 @@ class PlayerScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(r.$1,
-                            style: ts(size: 15, weight: FontWeight.w600)),
+                        child: Text(
+                          r.$1,
+                          style: ts(size: 15, weight: FontWeight.w600),
+                        ),
                       ),
                       if (r.$2 >= r.$3)
-                        Text(S.t('خلص', 'Done'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w700,
-                                color: C.green))
+                        Text(
+                          S.t('خلص', 'Done'),
+                          style: ts(
+                            size: 15,
+                            weight: FontWeight.w700,
+                            color: C.green,
+                          ),
+                        )
                       else
-                        Text('\u2066${r.$2}/${r.$3}\u2069',
-                            style: numStyle(size: 15, color: C.muted)),
+                        Text(
+                          '\u2066${r.$2}/${r.$3}\u2069',
+                          style: numStyle(size: 15, color: C.muted),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 5),
@@ -442,7 +537,8 @@ class PlayerScreen extends StatelessWidget {
                       minHeight: 6,
                       backgroundColor: C.surface2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                          r.$2 >= r.$3 ? C.green : C.accent),
+                        r.$2 >= r.$3 ? C.green : C.accent,
+                      ),
                     ),
                   ),
                 ],
@@ -495,36 +591,47 @@ class PlayerScreen extends StatelessWidget {
   }
 
   Widget _pill(String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: C.selected,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: C.accent),
-        ),
-        child: Text(label,
-            style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: C.selected,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: C.accent),
+    ),
+    child: Text(
+      label,
+      style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft),
+    ),
+  );
 
   Widget _row(String k, String v) => Row(
-        children: [
-          Expanded(
-              child: Text(k,
-                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted))),
-          Text(v, style: ts(size: 16, weight: FontWeight.w600)),
-        ],
-      );
+    children: [
+      Expanded(
+        child: Text(
+          k,
+          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+        ),
+      ),
+      Text(v, style: ts(size: 16, weight: FontWeight.w600)),
+    ],
+  );
 
   Widget _stat(String k, String v) => Expanded(
-        child: Column(
-          children: [
-            Text(v,
-                style: numStyle(
-                    size: 22, weight: FontWeight.w700, color: C.accentSoft)),
-            const SizedBox(height: 4),
-            Text(k,
-                style:
-                    ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-          ],
+    child: Column(
+      children: [
+        Text(
+          v,
+          style: numStyle(
+            size: 22,
+            weight: FontWeight.w700,
+            color: C.accentSoft,
+          ),
         ),
-      );
+        const SizedBox(height: 4),
+        Text(
+          k,
+          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+        ),
+      ],
+    ),
+  );
 }

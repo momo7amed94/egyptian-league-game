@@ -653,20 +653,52 @@ class AppState extends ChangeNotifier {
   final Map<String, int> yellows = {}; // counts toward a one-match ban
   final Map<String, int> banDays = {}; // >0 = suspended
 
+  /// Form is the short run of a player's own performances, separate from
+  /// fitness (his legs) and morale (his mood). It starts neutral.
+  final Map<String, int> form = {};
+  int formPct(String id) => form[id] ?? 50;
   int fitnessPct(String id) => fitness[id] ?? 100;
   int moralePct(String id) => morale[id] ?? 100;
   bool injured(String id) => (injuryDays[id] ?? 0) > 0;
   bool suspended(String id) => (banDays[id] ?? 0) > 0;
   bool available(String id) => !injured(id) && !suspended(id);
 
-  /// Rating actually used by the engine: fitness and morale move it.
+  /// The rating an older player has actually lost: nothing before thirty,
+  /// then 0.4 of a rating point a year, so a 34-year-old plays two points below
+  /// the number on his card.
+  double agePenalty(Player p) {
+    final age = p.age ?? 26;
+    if (age <= 30) return 0;
+    return (age - 30) * 0.4;
+  }
+
+  /// Rating actually used by the engine: age, fitness, morale and form.
   double effectiveRating(Player p) {
-    final base = ratingOf(p).toDouble();
+    final base = (ratingOf(p) - agePenalty(p)).clamp(30.0, 99.0);
     final fit = fitnessPct(p.id) / 100.0;
     final fitFactor = 0.85 + 0.15 * fit; // 60% fitness = 0.94
     final mor = moralePct(p.id) / 100.0;
     final morFactor = 0.95 + 0.10 * mor; // mood swings it +-5%
-    return base * fitFactor * morFactor;
+    final formFactor = 0.94 + 0.12 * (formPct(p.id) / 100.0); // 0.94 .. 1.06
+    return base * fitFactor * morFactor * formFactor;
+  }
+
+  /// Form follows the ratings he actually earned: a good match lifts it, a poor
+  /// one drops it, and a man who does not play drifts back to neutral.
+  void _tickForm(MatchResult res) {
+    final c = club;
+    if (c == null) return;
+    final xi = lineup.values.toSet();
+    for (final p in c.players) {
+      final rating = res.ratings[p.id];
+      var f = formPct(p.id);
+      if (rating != null && xi.contains(p.id)) {
+        f += ((rating - 6.5) * 12).round();
+      } else {
+        f += f < 50 ? 1 : (f > 50 ? -1 : 0);
+      }
+      form[p.id] = f.clamp(0, 100);
+    }
   }
 
   /// One day of recovery / wear after a round.
@@ -797,6 +829,7 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null) return;
     recordRatings(res);
+    _tickForm(res);
     final r = Random(res.homeGoals * 131 + res.awayGoals * 17 + currentRound);
     // fatigue-driven injuries: the lower the fitness, the higher the risk
     final hurt = <String>[];

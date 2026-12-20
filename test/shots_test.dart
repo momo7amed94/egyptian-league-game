@@ -10,6 +10,7 @@ import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/scouting_screen.dart';
 import 'package:egyptleague/features/market/scout_screen.dart';
 import 'package:egyptleague/features/extra/coach_tools_screen.dart';
+import 'package:egyptleague/features/team/player_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -85,6 +86,25 @@ void main() {
     await expectLater(
       find.byType(CoachToolsScreen),
       matchesGoldenFile('goldens/coach_tools.png'),
+    );
+  });
+
+  testWidgets('shot: player screen', (t) async {
+    final s = AppState.I;
+    final p = s.club!.players.firstWhere(
+      (x) => (x.age ?? 0) >= 33,
+      orElse: () => s.club!.players.first,
+    );
+    s.form[p.id] = 72;
+    t.view.physicalSize = const Size(420, 1000);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(PlayerScreen(player: p)));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(PlayerScreen),
+      matchesGoldenFile('goldens/player_screen.png'),
     );
   });
 }
