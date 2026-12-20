@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../data/scouting.dart';
 import '../../data/tactics.dart';
 import '../../widgets/common.dart';
+import 'coach_tools_screen.dart';
 import '../../widgets/opponent_analysis.dart';
 
 /// Analyst, protection and the training camp for the round being played.
@@ -240,6 +241,18 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    GoldButton(
+                      label: S.t(
+                        'أدوات المدرب: المعسكر والطبيب والمحامي',
+                        "The coach's tools: camp, doctor, lawyer",
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CoachToolsScreen(),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     if (r != null)
                       CardBox(

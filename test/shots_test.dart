@@ -9,6 +9,7 @@ import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/scouting_screen.dart';
 import 'package:egyptleague/features/market/scout_screen.dart';
+import 'package:egyptleague/features/extra/coach_tools_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -66,6 +67,24 @@ void main() {
     await expectLater(
       find.byType(ScoutScreen),
       matchesGoldenFile('goldens/scout_screen.png'),
+    );
+  });
+
+  testWidgets('shot: coach tools screen', (t) async {
+    final s = AppState.I;
+    final club = s.club!;
+    s.injuryDays[club.players[2].id] = 2;
+    s.injuryDays[club.players[5].id] = 1;
+    s.banDays[club.players[7].id] = 2;
+    t.view.physicalSize = const Size(420, 1200);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const CoachToolsScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(CoachToolsScreen),
+      matchesGoldenFile('goldens/coach_tools.png'),
     );
   });
 }

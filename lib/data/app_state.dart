@@ -2575,6 +2575,45 @@ class AppState extends ChangeNotifier {
   /// The round the scout went out in. One run a round, like OSM.
   int scoutRound = 0;
 
+  /// The doctor and the lawyer are limited per season, so they are a decision
+  /// and not a button pressed after every knock.
+  static const int doctorLimit = 2;
+  static const int lawyerLimit = 2;
+  int doctorUsed = 0;
+  int lawyerUsed = 0;
+
+  int get doctorLeft => doctorLimit - doctorUsed;
+  int get lawyerLeft => lawyerLimit - lawyerUsed;
+
+  /// The doctor cuts one day off a knock. He cannot make a man fit for a match
+  /// he is already out of, and he never works on a healthy player.
+  String? useDoctor(String playerId) {
+    final days = injuryDays[playerId] ?? 0;
+    if (days <= 0) return 'FIT';
+    if (doctorLeft <= 0) return 'LIMIT';
+    if (budget < Economy.doctorPrice) return 'MONEY';
+    budget -= Economy.doctorPrice;
+    doctorUsed++;
+    injuryDays[playerId] = days > 1 ? days - 1 : 1;
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// The lawyer cuts one match off a ban, the same way.
+  String? useLawyer(String playerId) {
+    final days = banDays[playerId] ?? 0;
+    if (days <= 0) return 'CLEAN';
+    if (lawyerLeft <= 0) return 'LIMIT';
+    if (budget < Economy.lawyerPrice) return 'MONEY';
+    budget -= Economy.lawyerPrice;
+    lawyerUsed++;
+    banDays[playerId] = days > 1 ? days - 1 : 1;
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
   /// Legends already dropped into this season's market, so nobody appears twice.
   final List<String> legendSeen = [];
 
@@ -3570,6 +3609,8 @@ class AppState extends ChangeNotifier {
     scoutEndsAt = null;
     scoutIds.clear();
     scoutRound = 0;
+    doctorUsed = 0;
+    lawyerUsed = 0;
     budget = Economy.startingBudget;
     capacityLevel = 0;
     pitchLevel = 0;
@@ -3707,6 +3748,15 @@ class AppState extends ChangeNotifier {
 
   /// The camp the manager paid for this round.
   int? campRound;
+
+  /// Sends the squad to camp for this round, paid from the club account.
+  String? startCamp() {
+    if (campActive) return 'ON';
+    if (budget < Economy.campPrice) return 'MONEY';
+    budget -= Economy.campPrice;
+    applyCamp(currentRound);
+    return null;
+  }
 
   void applyCamp(int round) {
     campRound = round;

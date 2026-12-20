@@ -65,6 +65,8 @@ class Economy {
   static const int analystPrice = 125000; // 10%
   static const int protectionPrice = 190000; // 15%
   static const int campPrice = 250000; // 20%
+  static const int doctorPrice = 125000; // 10%
+  static const int lawyerPrice = 190000; // 15%
 
   // ---- Starting money ----
   static const int startingBudget = 45000000;
