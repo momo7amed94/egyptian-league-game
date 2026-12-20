@@ -5,22 +5,22 @@
     {
       "home_id": 1,
       "away_id": 2,
-      "home_goals": 4,
+      "home_goals": 3,
       "away_goals": 1,
       "possession": 55,
       "shots": [
-        22,
+        21,
         17
       ],
       "on_target": [
-        5,
+        4,
         4
       ],
       "corners": [
         9,
-        8
+        7
       ],
-      "fingerprint": "1:2:4-1:55:22:17:39"
+      "fingerprint": "1:2:3-1:55:21:17:35"
     }
   ]
 }

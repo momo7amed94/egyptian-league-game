@@ -17,6 +17,7 @@ class TeamSetup {
   final double styleBonus; // formation/style fit, roughly -2..+2
   final int tackling; // 0 careful .. 3 reckless
   final bool human;
+
   /// Points taken off both the attack and the defence because players are
   /// standing outside their own position. Summed over the eleven.
   final double positionPenalty;
@@ -64,8 +65,14 @@ class MatchEvent {
   final String textAr;
   final String textEn;
   final String? playerId; // who it happened to, when the engine knows
-  const MatchEvent(this.minute, this.type, this.clubId, this.textAr, this.textEn,
-      {this.playerId});
+  const MatchEvent(
+    this.minute,
+    this.type,
+    this.clubId,
+    this.textAr,
+    this.textEn, {
+    this.playerId,
+  });
 }
 
 class MatchResult {
@@ -83,9 +90,11 @@ class MatchResult {
   final String motmEn;
   final int homeCorners;
   final int awayCorners;
+
   /// Play in each third of the pitch, defensive first, summing to 100.
   final List<int> homeZones;
   final List<int> awayZones;
+
   /// A rating out of ten for every player who started, by player id.
   final Map<String, double> ratings;
 
@@ -153,7 +162,9 @@ List<Fixture> generateSchedule(List<int> clubIds, {int seed = 20262027}) {
 /// Double round robin inside a group: every pair meets home and away.
 List<Fixture> generateDoubleSchedule(List<int> clubIds, {int seed = 20262027}) {
   final first = generateSchedule(clubIds, seed: seed);
-  final rounds = first.isEmpty ? 0 : first.map((f) => f.round).reduce((a, b) => a > b ? a : b);
+  final rounds = first.isEmpty
+      ? 0
+      : first.map((f) => f.round).reduce((a, b) => a > b ? a : b);
   final out = <Fixture>[...first];
   for (final f in first) {
     out.add(Fixture(f.round + rounds, f.awayId, f.homeId));
@@ -192,7 +203,6 @@ class PlayerPick {
   final int rating;
   const PlayerPick(this.id, this.nameAr, this.nameEn, this.group, this.rating);
 }
-
 
 /// The man the coach sends on from the bench. Not a like-for-like swap by
 /// position: the best body for the state of the match. [goalDiff] is from the
@@ -250,7 +260,8 @@ MatchResult simulateMatch({
   // "off day": one side in ten turns up 1.5 points worse than its rating
   final hOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
   final aOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
-  final hAtt = (home.attack - hOff) * (1 + (neutral ? 0 : homePitchBoost)) + homeEdge;
+  final hAtt =
+      (home.attack - hOff) * (1 + (neutral ? 0 : homePitchBoost)) + homeEdge;
   final aAtt = away.attack - aOff;
 
   // Strength is the boss. Expected goals grow exponentially with the rating
@@ -266,21 +277,33 @@ MatchResult simulateMatch({
   aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 
   // Cards are decided first: a sending off changes the rest of the match.
-  final tackleCards = (home.tackling + away.tackling) ~/ 2; // 0..3
+  // A strict referee does not add a card to the match; he books the same
+  // challenges the lenient one lets go, so strictness multiplies the
+  // flashpoints instead of sitting beside them. Otherwise the strict referee
+  // caps tackling at a gentler level and ends up with the fewest cards, which
+  // is backwards.
   final strictness = refereeStrictness.clamp(0, 4);
-  var cards = 1 +
+  final tackleCards = (home.tackling + away.tackling) ~/ 2; // 0..3
+  final flashpoints =
+      1 +
       r.nextInt(2) +
       (home.press == 'high' ? 1 : 0) +
       (away.press == 'high' ? 1 : 0) +
-      tackleCards +
-      strictness;
-  cards = cards.clamp(0, 7);
-  final redRisk = (home.tackling == 3 ? 1 : 0) + (away.tackling == 3 ? 1 : 0);
-  final sendOff = strictness >= 3 ? redRisk : 0;
+      tackleCards;
+  var cards = (flashpoints * (1.0 + 0.18 * strictness)).round();
+  cards = cards.clamp(0, 9);
+  // A sending off is possible at every referee, and likelier the stricter he
+  // is and the harder the two sides go into the tackle.
+  final reckless = (home.tackling == 3 ? 1 : 0) + (away.tackling == 3 ? 1 : 0);
+  final redChance = (0.015 + 0.02 * strictness + 0.03 * reckless).clamp(
+    0.0,
+    0.6,
+  );
+  final sendOff = r.nextDouble() < redChance ? 1 : 0;
   var homeReds = 0;
   var awayReds = 0;
   for (var i = 0; i < sendOff; i++) {
-    final homeRed = i.isEven ? home.tackling == 3 : away.tackling == 3;
+    final homeRed = r.nextBool();
     if (homeRed) {
       homeReds++;
     } else {
@@ -309,7 +332,8 @@ MatchResult simulateMatch({
   // With an empty bench the side is left a man short, and that shortfall
   // really does cost it on both ends.
   final subs = <MatchEvent>[];
-  final pendingInjuries = <({bool home, PlayerPick hurt, int minute, List<PlayerPick> bench})>[];
+  final pendingInjuries =
+      <({bool home, PlayerPick hurt, int minute, List<PlayerPick> bench})>[];
 
   for (var side = 0; side < 2; side++) {
     final homeSide = side == 0;
@@ -320,17 +344,24 @@ MatchResult simulateMatch({
     final hurt = squad[r.nextInt(squad.length)];
     final minute = 15 + r.nextInt(70);
     if (bench.isNotEmpty) {
-      pendingInjuries.add((home: homeSide, hurt: hurt, minute: minute, bench: bench));
+      pendingInjuries.add((
+        home: homeSide,
+        hurt: hurt,
+        minute: minute,
+        bench: bench,
+      ));
       continue;
     }
-    subs.add(MatchEvent(
-      minute,
-      'injury',
-      homeSide ? home.clubId : away.clubId,
-      'إصابة لـ${hurt.nameAr}',
-      'Injury to ${hurt.nameEn}',
-      playerId: hurt.id,
-    ));
+    subs.add(
+      MatchEvent(
+        minute,
+        'injury',
+        homeSide ? home.clubId : away.clubId,
+        'إصابة لـ${hurt.nameAr}',
+        'Injury to ${hurt.nameEn}',
+        playerId: hurt.id,
+      ),
+    );
     // no cover on the bench: a man short
     if (homeSide) {
       hLambda *= 0.90;
@@ -349,9 +380,13 @@ MatchResult simulateMatch({
 
   // possession follows the strength gap, then shots follow possession
   final gap = (home.xiRating - away.xiRating);
-  var hPoss = (50 + gap * 0.9 + (home.tactic == 'attacking' ? 3 : 0) - (away.tactic == 'defensive' ? 2 : 0))
-      .round()
-      .clamp(28, 72);
+  var hPoss =
+      (50 +
+              gap * 0.9 +
+              (home.tactic == 'attacking' ? 3 : 0) -
+              (away.tactic == 'defensive' ? 2 : 0))
+          .round()
+          .clamp(28, 72);
   final hShots = (6 + hPoss / 6.2 + hg * 1.4 + r.nextInt(4)).round();
   final aShots = (6 + (100 - hPoss) / 6.2 + ag * 1.4 + r.nextInt(4)).round();
   final hOnTarget = (hg + 1 + r.nextInt(4)).clamp(hg, hShots);
@@ -450,14 +485,16 @@ MatchResult simulateMatch({
       usedAway++;
     }
     goalLog.add((minute: m, home: homeGoal));
-    events.add(MatchEvent(
-      m,
-      'goal',
-      homeGoal ? home.clubId : away.clubId,
-      'هدف! $ar',
-      'Goal! $en',
-      playerId: scorer?.id,
-    ));
+    events.add(
+      MatchEvent(
+        m,
+        'goal',
+        homeGoal ? home.clubId : away.clubId,
+        'هدف! $ar',
+        'Goal! $en',
+        playerId: scorer?.id,
+      ),
+    );
   }
 
   // Now that the score is known, the bench cover is picked for the state of
@@ -470,22 +507,26 @@ MatchResult simulateMatch({
     }
     if (!p.home) diff = -diff;
     final replacement = pickBenchReplacement(p.bench, diff);
-    subs.add(MatchEvent(
-      p.minute,
-      'injury',
-      p.home ? home.clubId : away.clubId,
-      'إصابة لـ${p.hurt.nameAr}',
-      'Injury to ${p.hurt.nameEn}',
-      playerId: p.hurt.id,
-    ));
-    if (replacement != null) {
-      subs.add(MatchEvent(
+    subs.add(
+      MatchEvent(
         p.minute,
-        'sub',
+        'injury',
         p.home ? home.clubId : away.clubId,
-        'تبديل تلقائي: ${replacement.nameAr} نزل مكان ${p.hurt.nameAr}',
-        'Automatic substitution: ${replacement.nameEn} on for ${p.hurt.nameEn}',
-      ));
+        'إصابة لـ${p.hurt.nameAr}',
+        'Injury to ${p.hurt.nameEn}',
+        playerId: p.hurt.id,
+      ),
+    );
+    if (replacement != null) {
+      subs.add(
+        MatchEvent(
+          p.minute,
+          'sub',
+          p.home ? home.clubId : away.clubId,
+          'تبديل تلقائي: ${replacement.nameAr} نزل مكان ${p.hurt.nameAr}',
+          'Automatic substitution: ${replacement.nameEn} on for ${p.hurt.nameEn}',
+        ),
+      );
     }
   }
 
@@ -494,14 +535,16 @@ MatchResult simulateMatch({
     final squad = homeCard ? homeSquad : awaySquad;
     final booked = pickScorerPick(squad, r);
     final ar = booked?.nameAr ?? pickScorer(squad);
-    events.add(MatchEvent(
-      1 + r.nextInt(90),
-      'card',
-      homeCard ? home.clubId : away.clubId,
-      'كارت أصفر لـ$ar',
-      'Yellow card for ${booked?.nameEn ?? pickScorerEn(squad, ar)}',
-      playerId: booked?.id,
-    ));
+    events.add(
+      MatchEvent(
+        1 + r.nextInt(90),
+        'card',
+        homeCard ? home.clubId : away.clubId,
+        'كارت أصفر لـ$ar',
+        'Yellow card for ${booked?.nameEn ?? pickScorerEn(squad, ar)}',
+        playerId: booked?.id,
+      ),
+    );
   }
 
   for (var i = 0; i < sendOff; i++) {
@@ -510,24 +553,28 @@ MatchResult simulateMatch({
     final sent = pickScorerPick(squad, r);
     final ar = sent?.nameAr ?? pickScorer(squad);
     final minute = 20 + r.nextInt(70);
-    events.add(MatchEvent(
-      minute,
-      'red',
-      homeRed ? home.clubId : away.clubId,
-      'كارت أحمر لـ$ar',
-      'Red card for ${sent?.nameEn ?? pickScorerEn(squad, ar)}',
-      playerId: sent?.id,
-    ));
+    events.add(
+      MatchEvent(
+        minute,
+        'red',
+        homeRed ? home.clubId : away.clubId,
+        'كارت أحمر لـ$ar',
+        'Red card for ${sent?.nameEn ?? pickScorerEn(squad, ar)}',
+        playerId: sent?.id,
+      ),
+    );
     {
       // the coach reacts to the sending off with a tactical change that covers
       // the hole: a defensive plan and a low press for the rest of the match
-      events.add(MatchEvent(
-        minute,
-        'tactic',
-        homeRed ? home.clubId : away.clubId,
-        'تغيير تكتيكي بعد الطرد: ${homeRed ? home.nameAr : away.nameAr} رجع لخطة دفاعية بضغط منخفض لسد الفراغ',
-        'Tactical change after the red: ${homeRed ? home.nameEn : away.nameEn} drops into a defensive plan to cover the hole',
-      ));
+      events.add(
+        MatchEvent(
+          minute,
+          'tactic',
+          homeRed ? home.clubId : away.clubId,
+          'تغيير تكتيكي بعد الطرد: ${homeRed ? home.nameAr : away.nameAr} رجع لخطة دفاعية بضغط منخفض لسد الفراغ',
+          'Tactical change after the red: ${homeRed ? home.nameEn : away.nameEn} drops into a defensive plan to cover the hole',
+        ),
+      );
     }
   }
 
@@ -539,16 +586,20 @@ MatchResult simulateMatch({
     final side = homeAttack ? home : away;
     final squad = homeAttack ? homeSquad : awaySquad;
     final man = pickScorerPick(squad, r);
-    events.add(MatchEvent(
-      1 + r.nextInt(89),
-      'attack',
-      side.clubId,
-      man == null ? 'هجمة لـ${side.nameAr}' : 'هجمة لـ${side.nameAr} بقيادة ${man.nameAr}',
-      man == null
-          ? 'Attack for ${side.nameEn}'
-          : 'Attack for ${side.nameEn} through ${man.nameEn}',
-      playerId: man?.id,
-    ));
+    events.add(
+      MatchEvent(
+        1 + r.nextInt(89),
+        'attack',
+        side.clubId,
+        man == null
+            ? 'هجمة لـ${side.nameAr}'
+            : 'هجمة لـ${side.nameAr} بقيادة ${man.nameAr}',
+        man == null
+            ? 'Attack for ${side.nameEn}'
+            : 'Attack for ${side.nameEn} through ${man.nameEn}',
+        playerId: man?.id,
+      ),
+    );
   }
   final tackleCount = (cards + 3).clamp(3, 9);
   for (var i = 0; i < tackleCount; i++) {
@@ -556,24 +607,30 @@ MatchResult simulateMatch({
     final side = homeTackle ? home : away;
     final squad = homeTackle ? homeSquad : awaySquad;
     final man = pickScorerPick(squad, r);
-    events.add(MatchEvent(
-      1 + r.nextInt(89),
-      'tackle',
-      side.clubId,
-      man == null ? 'تدخل من ${side.nameAr}' : 'تدخل من ${man.nameAr}',
-      man == null ? 'Tackle by ${side.nameEn}' : 'Tackle by ${man.nameEn}',
-      playerId: man?.id,
-    ));
+    events.add(
+      MatchEvent(
+        1 + r.nextInt(89),
+        'tackle',
+        side.clubId,
+        man == null ? 'تدخل من ${side.nameAr}' : 'تدخل من ${man.nameAr}',
+        man == null ? 'Tackle by ${side.nameEn}' : 'Tackle by ${man.nameEn}',
+        playerId: man?.id,
+      ),
+    );
   }
 
   events.addAll(subs);
-  events.add(const MatchEvent(45, 'halftime', null, 'نهاية الشوط الأول', 'Half time'));
-  events.add(const MatchEvent(90, 'fulltime', null, 'نهاية المباراة', 'Full time'));
+  events.add(
+    const MatchEvent(45, 'halftime', null, 'نهاية الشوط الأول', 'Half time'),
+  );
+  events.add(
+    const MatchEvent(90, 'fulltime', null, 'نهاية المباراة', 'Full time'),
+  );
   int order(String type) => switch (type) {
-        'kickoff' => 0,
-        'fulltime' => 3,
-        _ => 1,
-      };
+    'kickoff' => 0,
+    'fulltime' => 3,
+    _ => 1,
+  };
   events.sort((a, b) {
     final byMinute = a.minute.compareTo(b.minute);
     if (byMinute != 0) return byMinute;
@@ -587,8 +644,12 @@ MatchResult simulateMatch({
   // Where the play happened. The side with the ball and an attacking plan
   // spends more of the match in the other side's third.
   List<int> zonesOf(int poss, String tactic) {
-    var att = 16 + (poss * 0.20).round() + (tactic == 'attacking' ? 7 : (tactic == 'defensive' ? -4 : 0));
-    var def = 16 + ((100 - poss) * 0.20).round() + (tactic == 'defensive' ? 6 : 0);
+    var att =
+        16 +
+        (poss * 0.20).round() +
+        (tactic == 'attacking' ? 7 : (tactic == 'defensive' ? -4 : 0));
+    var def =
+        16 + ((100 - poss) * 0.20).round() + (tactic == 'defensive' ? 6 : 0);
     att = att.clamp(10, 45);
     def = def.clamp(10, 45);
     return [def, 100 - att - def, att];
@@ -621,6 +682,7 @@ MatchResult simulateMatch({
       ratings[p.id] = double.parse(v.clamp(4.0, 10.0).toStringAsFixed(1));
     }
   }
+
   rate(homeSquad, hg, ag);
   rate(awaySquad, ag, hg);
 
@@ -668,20 +730,20 @@ String punditLine({
     }
     return clinical
         ? (arabic
-            ? 'كسبت لأنك دقيق: نص تسديداتك على المرمى.'
-            : 'You won on accuracy: half your shots found the target.')
+              ? 'كسبت لأنك دقيق: نص تسديداتك على المرمى.'
+              : 'You won on accuracy: half your shots found the target.')
         : (arabic
-            ? 'كسبت بالكرة والأرضية — استحواذ أكتر وفرص أكتر.'
-            : 'You won with the ball and the pitch: more possession, more chances.');
+              ? 'كسبت بالكرة والأرضية — استحواذ أكتر وفرص أكتر.'
+              : 'You won with the ball and the pitch: more possession, more chances.');
   }
   if (goalsFor == goalsAgainst) {
     return possession >= 55
         ? (arabic
-            ? 'سيطرت وماسجلتش — الاستحواذ من غير هدف مالوش قيمة.'
-            : 'You dominated and did not score: possession without a goal buys nothing.')
+              ? 'سيطرت وماسجلتش — الاستحواذ من غير هدف مالوش قيمة.'
+              : 'You dominated and did not score: possession without a goal buys nothing.')
         : (arabic
-            ? 'تعادل في ماتش متكافئ — نقطة من غير خسارة.'
-            : 'A draw in an even match: a point without a defeat.');
+              ? 'تعادل في ماتش متكافئ — نقطة من غير خسارة.'
+              : 'A draw in an even match: a point without a defeat.');
   }
   if (possession >= 55) {
     return arabic
@@ -713,8 +775,11 @@ class LeagueRow {
 /// League group tables work, where the points from the single round carry into
 /// the championship or relegation group including the results against clubs
 /// that stayed in the other group.
-List<LeagueRow> buildTable(List<int> clubIds, List<MatchResult> results,
-    {bool carryOutside = false}) {
+List<LeagueRow> buildTable(
+  List<int> clubIds,
+  List<MatchResult> results, {
+  bool carryOutside = false,
+}) {
   final rows = {for (final id in clubIds) id: LeagueRow(id)};
   final h2h = <String, int>{};
 
@@ -810,7 +875,8 @@ ExtraTimeResult playExtraTime({
   final aDef = away.defence - 7.0 * aFat;
 
   // 30 minutes out of 90
-  var hLambda = ((neutral ? 1.22 : 1.45) * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
+  var hLambda =
+      ((neutral ? 1.22 : 1.45) * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
   var aLambda = (1.22 * 30.0 / 90.0) * exp((aAtt - hDef) / 32.0);
   hLambda = hLambda.clamp(0.02, neutral ? 2.0 : 2.2).toDouble();
   aLambda = aLambda.clamp(0.02, 2.0).toDouble();
@@ -819,16 +885,39 @@ ExtraTimeResult playExtraTime({
   final ag = _poisson(r, aLambda);
 
   final events = <MatchEvent>[];
-  void addGoals(int count, int clubId, String nameAr, String nameEn, int from, int to) {
+  void addGoals(
+    int count,
+    int clubId,
+    String nameAr,
+    String nameEn,
+    int from,
+    int to,
+  ) {
     for (var i = 0; i < count; i++) {
       final minute = from + r.nextInt(to - from + 1);
-      events.add(MatchEvent(minute, 'goal', clubId, 'هدف لـ $nameAr', 'Goal for $nameEn'));
+      events.add(
+        MatchEvent(
+          minute,
+          'goal',
+          clubId,
+          'هدف لـ $nameAr',
+          'Goal for $nameEn',
+        ),
+      );
     }
   }
 
   addGoals(hg, home.clubId, home.nameAr, home.nameEn, 91, 120);
   addGoals(ag, away.clubId, away.nameAr, away.nameEn, 91, 120);
-  events.add(const MatchEvent(120, 'fulltime', null, 'نهاية الوقت الإضافي', 'End of extra time'));
+  events.add(
+    const MatchEvent(
+      120,
+      'fulltime',
+      null,
+      'نهاية الوقت الإضافي',
+      'End of extra time',
+    ),
+  );
   events.sort((a, b) => a.minute.compareTo(b.minute));
   return ExtraTimeResult(hg, ag, events);
 }
@@ -851,8 +940,18 @@ ShootoutResult penaltyShootout({
 }) {
   final r = Random(seed);
   final takers = <List<PlayerPick>>[];
-  takers.add(homeSquad.isEmpty ? const [] : (List<PlayerPick>.from(homeSquad)..sort((a, b) => b.rating.compareTo(a.rating))));
-  takers.add(awaySquad.isEmpty ? const [] : (List<PlayerPick>.from(awaySquad)..sort((a, b) => b.rating.compareTo(a.rating))));
+  takers.add(
+    homeSquad.isEmpty
+        ? const []
+        : (List<PlayerPick>.from(homeSquad)
+            ..sort((a, b) => b.rating.compareTo(a.rating))),
+  );
+  takers.add(
+    awaySquad.isEmpty
+        ? const []
+        : (List<PlayerPick>.from(awaySquad)
+            ..sort((a, b) => b.rating.compareTo(a.rating))),
+  );
 
   int keeperRating(List<PlayerPick> squad) {
     var best = 0;

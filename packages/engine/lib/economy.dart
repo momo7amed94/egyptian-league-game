@@ -9,13 +9,13 @@ class Economy {
   Economy._();
 
   // ---- Sponsorship: paid every round, scaled by the league position ----
-  static const int sponsorBasePerRound = 2500000;
+  static const int sponsorBasePerRound = 400000;
   static const double sponsorPositionStep = 0.03; // less for every place down
   static const double sponsorFactorMin = 0.9;
   static const double sponsorFactorMax = 1.7;
 
   // ---- Gate money: seats sold x ticket price ----
-  static const int ticketPrice = 60; // Egyptian pounds per seat
+  static const int ticketPrice = 25; // Egyptian pounds per seat
   static const double attendanceBase = 0.72;
   static const double attendanceFloor = 0.1;
   static const double attendancePositionStep = 0.02;
@@ -23,7 +23,7 @@ class Economy {
   static const double attendanceNoRank = 0.7;
 
   // ---- Wages: a share of the squad's market value, paid every round ----
-  static const double wagesShareOfValue = 0.004;
+  static const double wagesShareOfValue = 0.02;
 
   // ---- Cup: the trophy, and the money for every round a club goes through ----
   static const int cupChampionPrize = 5000000;

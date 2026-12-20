@@ -27,6 +27,7 @@ def put(path, fields):
 
 def val(x): return {'integerValue':str(x)} if type(x) is int else {'stringValue':x}
 
+expected=json.loads(Path('engine/test_vectors/round_6.expected.json').read_text())['results'][0]
 vector=json.loads(Path('engine/test_vectors/round_6.json').read_text())
 for h in range(3,21,2):
     vector['fixtures'].append({'round':6,'home_id':h,'away_id':h+1})
@@ -54,7 +55,7 @@ home_id,home=account('home@example.test')
 away_id,away=account('away@example.test')
 put('resolver_config/access', {'bot_uid':val(bot_id)})
 manifest(12)
-score={'round':6,'home_id':1,'away_id':2,'home_goals':4,'away_goals':1,'report_json':'{}'}
+score={'round':6,'home_id':1,'away_id':2,'home_goals':expected['home_goals'],'away_goals':expected['away_goals'],'report_json':'{}'}
 commit={'writes':[write(match,score),write(marker,{'round':6,'fixture_count':1})]}
 assert http(base+':commit','POST',commit,bot)[0]==403
 print('Before kickoff: resolver write denied')
@@ -97,14 +98,14 @@ first=http(base+'/'+match,token=home)
 second=http(base+'/'+match,token=away)
 assert first[0]==second[0]==200
 assert first[1]['fields']==second[1]['fields']
-assert first[1]['fields']['home_goals']==val(4)
-assert first[1]['fields']['away_goals']==val(1)
+assert first[1]['fields']['home_goals']==val(expected['home_goals'])
+assert first[1]['fields']['away_goals']==val(expected['away_goals'])
 assert http(base+'/'+marker,token=home)[1]['fields']['fixture_count']==val(10)
 assert all(http(base+'/'+root+'/matches/'+f,token=away)[0]==200 for f in fixture_ids)
 print('All 10 fixtures in a 21-club round (one bye) are readable; completion count is 10')
 ratings=json.loads(first[1]['fields']['report_json']['stringValue'])['ratings']
 assert len(ratings)==22 and all(p.startswith('saved-') for p in ratings)
-print('Repeat and delete refused; two Firebase identities read identical 4-1 from their saved elevens')
+print('Repeat and delete refused; two Firebase identities read the same score from their saved elevens')
 
 
 

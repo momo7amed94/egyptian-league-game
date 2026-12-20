@@ -684,8 +684,8 @@ class AppState extends ChangeNotifier {
       // the days he sits out
       // one round is one day: the starters spend and recover a little, the
       // rest refill properly
-      var f = fitnessPct(p.id) + 4 + (played ? -8 : 12);
-      f = f.clamp(40, 100);
+      var f = fitnessPct(p.id) + 4 + (played ? -8 : 16);
+      f = f.clamp(55, 100);
       fitness[p.id] = f;
 
       var m = moralePct(p.id);
