@@ -58,6 +58,14 @@ class Economy {
   static const int playerUpkeepMin = 30000;
   static const int playerUpkeepMax = 250000;
 
+  // ---- The coach's daily tools ----
+  // Priced as a share of one round's income (about 1,250,000 a round for a
+  // mid-table club): a tool has to be a real cost, not pocket change.
+  static const int scoutPrice = 60000; // 5% of a round
+  static const int analystPrice = 125000; // 10%
+  static const int protectionPrice = 190000; // 15%
+  static const int campPrice = 250000; // 20%
+
   // ---- Starting money ----
   static const int startingBudget = 45000000;
 

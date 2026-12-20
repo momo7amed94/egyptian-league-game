@@ -1,3 +1,4 @@
+import 'package:egypt_engine/economy.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Scouting, protection and the training camp, kept on the server.
@@ -14,9 +15,9 @@ class Scouting {
   static const Duration analystTime = Duration(hours: 1);
 
   /// Cost in game money, never real money.
-  static const int analystPrice = 250000;
-  static const int protectionPrice = 400000;
-  static const int campPrice = 750000;
+  static const int analystPrice = Economy.analystPrice;
+  static const int protectionPrice = Economy.protectionPrice;
+  static const int campPrice = Economy.campPrice;
 
   /// The camp adds this much to the squad strength.
   static const double campBonus = 0.27;
@@ -115,8 +116,10 @@ class Scouting {
       final t = target.data() ?? const <String, dynamic>{};
       final protectedNow = t['protection_round'] == round;
       if (protectedNow) {
-        await _scout(scoutUid, round)
-            .set({'status': 'blocked'}, SetOptions(merge: true));
+        await _scout(
+          scoutUid,
+          round,
+        ).set({'status': 'blocked'}, SetOptions(merge: true));
         return ScoutReport(status: ScoutStatus.blocked);
       }
       return ScoutReport(
@@ -125,7 +128,8 @@ class Scouting {
         tactic: t['tactic'] as String?,
         plan: t['plan'] as String?,
         press: t['press'] as String?,
-        lineup: (t['lineup'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ??
+        lineup:
+            (t['lineup'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ??
             const {},
         inCamp: t['camp_round'] == round,
       );
@@ -143,9 +147,9 @@ class Scouting {
           .where('target', isEqualTo: targetUid)
           .where('round', isEqualTo: round)
           .get();
-      return [for (final d in snap.docs) (d.data()['scout'] as String?) ?? '']
-          .where((s) => s.isNotEmpty)
-          .toList();
+      return [
+        for (final d in snap.docs) (d.data()['scout'] as String?) ?? '',
+      ].where((s) => s.isNotEmpty).toList();
     } catch (_) {
       return const [];
     }

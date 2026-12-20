@@ -2567,7 +2567,7 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- the scout: the third way to buy a player ----------
-  static const int scoutPrice = 120000;
+  static const int scoutPrice = Economy.scoutPrice;
   static const Duration scoutTime = Duration(hours: 1);
   DateTime? scoutEndsAt;
   final List<String> scoutIds = [];
