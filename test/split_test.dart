@@ -62,22 +62,22 @@ void main() {
     expect(s.table.skip(7).every((r) => s.relGroup.contains(r.clubId)), isTrue);
   });
 
-  test('the season is 47 days: league, then the cup, then the super cup',
+  test('the season is 44 days: league, then the cup, then the super cup',
       () async {
     final s = AppState.I;
     await s.loadDemo();
-    expect(AppState.seasonDays, 47);
-    expect(s.dayOfRound(1), 4);
-    expect(s.dayOfRound(21), 24);
-    expect(s.dayOfRound(34), 37);
-    expect(AppState.cupDays.first, 38);
-    expect(AppState.cupFinalDay, 46);
-    expect(AppState.superCupDay, 47);
+    expect(AppState.seasonDays, 44);
+    expect(s.dayOfRound(1), 1);
+    expect(s.dayOfRound(21), 21);
+    expect(s.dayOfRound(34), 34);
+    expect(AppState.cupDays.first, 35);
+    expect(AppState.cupFinalDay, 43);
+    expect(AppState.superCupDay, 44);
     final days = s.calendarDays;
-    expect(days.length, 47);
-    expect(days.last.$1, 47);
-    expect(days[37].$2, contains('كأس'));
-    expect(days[46].$2, contains('السوبر'));
+    expect(days.length, 44);
+    expect(days.last.$1, 44);
+    expect(days[34].$2, contains('كأس'));
+    expect(days[43].$2, contains('السوبر'));
     // no league round shares a day with a cup day
     for (final d in AppState.cupDays) {
       final label = days[d - 1].$2;

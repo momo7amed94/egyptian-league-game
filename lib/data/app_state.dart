@@ -4,14 +4,22 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'notifications.dart';
 import 'managers.dart';
 import 'season_cloud.dart';
 import 'scouting.dart';
 import 'dart:math';
-import '../engine/engine.dart';
-import '../engine/missions.dart';
-import '../engine/promotion.dart';
+import 'package:egypt_engine/engine.dart';
+import 'package:egypt_engine/cup_draw.dart';
+import 'package:egypt_engine/cup_day.dart';
+import 'package:egypt_engine/economy.dart';
+import 'package:egypt_engine/round_json.dart';
+import 'package:egypt_engine/missions.dart';
+import 'package:egypt_engine/promotion.dart';
+import 'package:egypt_engine/round.dart';
+import 'match_ledger.dart';
+import 'legends.dart';
 import 'formations.dart';
 import 'tactics.dart';
 
@@ -59,17 +67,17 @@ class CupTie {
   }
 
   String encode() => [
-        homeGoals ?? '',
-        awayGoals ?? '',
-        penHome ?? '',
-        penAway ?? '',
-        etHome ?? '',
-        etAway ?? '',
-        leg1For ?? '',
-        leg1Against ?? '',
-        leg2For ?? '',
-        leg2Against ?? '',
-      ].join('-');
+    homeGoals ?? '',
+    awayGoals ?? '',
+    penHome ?? '',
+    penAway ?? '',
+    etHome ?? '',
+    etAway ?? '',
+    leg1For ?? '',
+    leg1Against ?? '',
+    leg2For ?? '',
+    leg2Against ?? '',
+  ].join('-');
 }
 
 class AppState extends ChangeNotifier {
@@ -107,7 +115,8 @@ class AppState extends ChangeNotifier {
   String tackling = 'normal';
 
   // Specialists and nationality bonus
-  final Map<String, String> specialists = {}; // captain|pens|fk|corners -> playerId
+  final Map<String, String> specialists =
+      {}; // captain|pens|fk|corners -> playerId
 
   static const List<List<String>> specialistRoles = [
     ['captain', 'الكابتن'],
@@ -156,9 +165,51 @@ class AppState extends ChangeNotifier {
   }
 
   // Cup and super cup
-  static const int cupPrize = 5000000;
+  static const int cupPrize = cupChampionPrize;
+
+  /// Cup money for each round a club goes through, on top of the trophy.
+  static const List<int> cupRoundRewards = cupAdvanceAwards;
+  int lastCupRoundReward = 0;
+
+  /// Cup money paid to this club over the season, so the finance screen can
+  /// show where the money came from.
+  int cupMoneyThisSeason = 0;
+
+  /// The bonus paid at the end of a season for the title and for the board's
+  /// target, so a season ends with something in the account.
+  static const int leagueTitleBonus = Economy.leagueTitleBonus;
+  static const int boardTargetBonus = Economy.boardTargetBonus;
+  int lastSeasonBonus = 0;
+
+  /// What a season pays at the end: the title bonus, and the board's target.
+  static int seasonBonus({
+    required int myId,
+    required int championId,
+    required int myPosition,
+    required int target,
+  }) {
+    var b = 0;
+    if (championId == myId) b += leagueTitleBonus;
+    if (myPosition > 0 && myPosition <= target) b += boardTargetBonus;
+    return b;
+  }
+
+  /// What one cup round pays a club that goes through. The final is at a
+  /// neutral ground, so it also carries half the sponsor money for that match.
+  static int cupReward(int round, {int sponsorHalf = 0}) {
+    final base = round < cupRoundRewards.length ? cupRoundRewards[round] : 0;
+    return base + (round == 4 ? sponsorHalf : 0);
+  }
+
   bool cupPrizePaid = false;
   int lastCupPrize = 0;
+
+  /// Deciding cup days whose server award receipt this club has banked.
+  final Set<int> cupSettled = {};
+
+  /// The days a cup tie is decided: the second leg of each round, then the
+  /// final. Each carries the server's receipt for the winners and the money.
+  static const List<int> cupSettlementRounds = [36, 38, 40, 42, 43];
 
   final List<CupTie> cupTies = [];
   int cupRound = 0;
@@ -174,27 +225,36 @@ class AppState extends ChangeNotifier {
   int? superWinnerId;
 
   static const _cupRoundNames = [
-    'دور الـ32',
+    'الدور التمهيدي',
     'دور الـ16',
     'ربع النهائي',
     'نصف النهائي',
-    'النهائي'
+    'النهائي',
   ];
 
   String get cupRoundNameEn {
-    const en = ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final'];
+    const en = [
+      'Preliminary round',
+      'Round of 16',
+      'Quarter-final',
+      'Semi-final',
+      'Final',
+    ];
     return cupRound >= 0 && cupRound < en.length ? en[cupRound] : '';
   }
 
   String get currentCupRoundName =>
-      cupRound >= 0 && cupRound < _cupRoundNames.length ? _cupRoundNames[cupRound] : '';
+      cupRound >= 0 && cupRound < _cupRoundNames.length
+      ? _cupRoundNames[cupRound]
+      : '';
 
   String cupRoundName(int r) =>
       r >= 0 && r < _cupRoundNames.length ? _cupRoundNames[r] : '';
 
   bool get cupDone => cupChampionId != null;
 
-  List<CupTie> tiesForRound(int r) => cupTies.where((t) => t.round == r).toList();
+  List<CupTie> tiesForRound(int r) =>
+      cupTies.where((t) => t.round == r).toList();
 
   /// Twelve second-division clubs that only exist in the cup.
   static const List<String> _lowerNames = [
@@ -218,40 +278,57 @@ class AppState extends ChangeNotifier {
     if (cupExtras.isNotEmpty) return;
     for (var i = 0; i < _lowerNames.length; i++) {
       final name = _lowerNames[i];
-      cupExtras.add(Club(
-        id: 9001 + i,
-        ar: name,
-        en: name,
-        players: const [],
-        rating: 46 + (i % 6),
-      ));
+      cupExtras.add(
+        Club(
+          id: 9001 + i,
+          ar: name,
+          en: name,
+          players: const [],
+          rating: 46 + (i % 6),
+        ),
+      );
     }
   }
 
+  /// Test hook: draws the cup again with the current season start.
+  void rebuildCupForTest() => _buildCup();
+
   void _buildCup() {
-    _buildCupExtras();
     cupTies.clear();
     cupRound = 0;
     cupChampionId = null;
     cupPrizePaid = false;
     lastCupPrize = 0;
+    lastCupRoundReward = 0;
+    cupMoneyThisSeason = 0;
     superHomeId = null;
     superAwayId = null;
     superHomeGoals = null;
     superAwayGoals = null;
     superWinnerId = null;
     if (clubs.isEmpty) return;
-    // 32 clubs: the twenty in the league plus twelve from the second division
-    final seeded = [...clubs, ...cupExtras]
-      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
-    var field = seeded.map((c) => c.id).toList();
-    final me = club?.id;
-    if (me != null && !field.contains(me)) {
-      field = field.sublist(0, 31)..add(me);
+    final opening = drawCupRound(
+      clubs.map((c) => c.id),
+      seasonSeed: _cupSeasonSeed,
+      round: 0,
+    );
+    for (final (home, away) in opening.ties) {
+      cupTies.add(CupTie(0, home, away));
     }
-    for (var i = 0; i < 16; i++) {
-      cupTies.add(CupTie(0, field[i], field[31 - i]));
-    }
+  }
+
+  int get _cupSeasonSeed => seasonStart?.millisecondsSinceEpoch ?? seasonNumber;
+
+  List<int> get openingCupByes {
+    final opening = tiesForRound(0);
+    if (opening.isEmpty || opening.length * 2 >= clubs.length) return const [];
+    final played = {
+      for (final t in opening) ...[t.homeId, t.awayId],
+    };
+    return [
+      for (final c in clubs)
+        if (!played.contains(c.id)) c.id,
+    ];
   }
 
   /// Cup rounds land every four league rounds.
@@ -259,14 +336,15 @@ class AppState extends ChangeNotifier {
     while (cupRound < 5) {
       final due = cupRound < 4 ? cupLegDays[cupRound * 2 + 1] : cupFinalDay;
       if (seasonDay < due) break;
-      _simulateCupRound(cupRound);
+      if (!_simulateCupRound(cupRound)) break;
       cupRound++;
     }
     _syncSuperCup();
   }
 
-  void _simulateCupRound(int round) {
+  bool _simulateCupRound(int round) {
     final ties = tiesForRound(round);
+    if (ties.isEmpty) return false;
     for (final t in ties) {
       if (t.played) continue;
       final hc = clubById(t.homeId);
@@ -340,10 +418,37 @@ class AppState extends ChangeNotifier {
         }
       }
     }
+    if (ties.any((t) => t.winnerId == null)) return false;
     if (round < 4) {
-      final winners = ties.map((t) => t.winnerId).whereType<int>().toList();
-      for (var i = 0; i + 1 < winners.length; i += 2) {
-        cupTies.add(CupTie(round + 1, winners[i], winners[i + 1]));
+      // Money on every round a club goes through, and a final at a neutral
+      // ground where only half the sponsor money for that match arrives.
+      final meId2 = club?.id;
+      if (meId2 != null) {
+        final myTie = ties
+            .where((t) => t.homeId == meId2 || t.awayId == meId2)
+            .toList();
+        if (myTie.isNotEmpty && myTie.first.winnerId == meId2) {
+          lastCupRoundReward = cupReward(
+            round,
+            sponsorHalf: (sponsorIncome / 2).round(),
+          );
+          budget += lastCupRoundReward;
+          cupMoneyThisSeason += lastCupRoundReward;
+        }
+      }
+      final winners = [
+        ...ties.map((t) => t.winnerId!),
+        if (round == 0) ...openingCupByes,
+      ];
+      if (tiesForRound(round + 1).isEmpty) {
+        final next = drawCupRound(
+          winners,
+          seasonSeed: _cupSeasonSeed,
+          round: round + 1,
+        );
+        for (final (home, away) in next.ties) {
+          cupTies.add(CupTie(round + 1, home, away));
+        }
       }
     } else {
       cupChampionId = ties.isNotEmpty ? ties.first.winnerId : null;
@@ -354,6 +459,96 @@ class AppState extends ChangeNotifier {
           lastCupPrize = cupPrize;
         }
       }
+    }
+    return true;
+  }
+
+  /// The transfer list and this club's balance are the server's. Read them
+  /// there; a listing is never invented on the phone.
+  Future<void> syncServerMarket() async {
+    if (!firebaseReady) return;
+    final me = club;
+    if (me == null) return;
+    final remote = await ledger.readListings(seasonId);
+    if (remote != null) {
+      final live = {for (final r in remote) r.playerId};
+      // A listing the server no longer has (sold, or three rounds gone) is
+      // off my list too.
+      myAsks.removeWhere((id, _) => !live.contains(id));
+      final foreign = market.where((l) => l.clubId == -2).toList();
+      market
+        ..clear()
+        ..addAll([
+          for (final r in remote) Listing(r.playerId, r.clubId, r.price, 3),
+          ...foreign,
+        ]);
+    }
+    final mine = await ledger.readClub(seasonId, me.id);
+    if (mine != null) {
+      final balance = (mine['budget'] as num?)?.toInt();
+      if (balance != null && balance >= 0) budget = balance;
+      final ids = (mine['player_ids'] as List?)?.map((e) => '$e').toSet();
+      if (ids != null && ids.isNotEmpty) {
+        for (final id in ids) {
+          if (me.players.any((p) => p.id == id)) continue;
+          final owner = clubOfPlayer(id);
+          final bought = owner?.players.where((p) => p.id == id).toList();
+          if (owner == null || bought == null || bought.isEmpty) continue;
+          owner.players.removeWhere((p) => p.id == id);
+          me.players.add(bought.first);
+        }
+        final lost = me.players.where((p) => !ids.contains(p.id)).toList();
+        for (final p in lost) {
+          me.players.removeWhere((x) => x.id == p.id);
+          lineup.removeWhere((k, v) => v == p.id);
+        }
+      }
+    }
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Cup money and the draw come from the server's receipt for a deciding
+  /// day. Each receipt is banked once for this club; nothing is recomputed on
+  /// the phone. Days settle in order, so an unsettled day stops the walk.
+  Future<void> applyServerCupSettlements() async {
+    if (!firebaseReady) return; // the demo and the tests simulate locally
+    final me = club?.id;
+    if (me == null) return;
+    var changed = false;
+    for (final round in cupSettlementRounds) {
+      if (cupSettled.contains(round)) continue;
+      final receipt = await ledger.readCupSettlement(seasonId, round);
+      if (receipt == null) break;
+      cupSettled.add(round);
+      final stage = round == 43 ? 4 : (round - 36) ~/ 2;
+      final awards = receipt['award_by_club'];
+      final mine = awards is Map ? (awards['$me'] as num?)?.toInt() ?? 0 : 0;
+      if (mine > 0) {
+        budget += mine;
+        cupMoneyThisSeason += mine;
+        lastCupRoundReward = mine;
+      }
+      final champion = receipt['champion_id'];
+      if (champion is int) {
+        cupChampionId = champion;
+        cupPrizePaid = true;
+        lastCupPrize = champion == me ? mine : 0;
+      }
+      final pairs = receipt['next_pairs'];
+      if (pairs is List && tiesForRound(stage + 1).isEmpty) {
+        for (final pair in pairs) {
+          if (pair is List && pair.length == 2) {
+            cupTies.add(CupTie(stage + 1, pair[0] as int, pair[1] as int));
+          }
+        }
+      }
+      cupRound = stage + 1;
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      await _persist();
     }
   }
 
@@ -412,7 +607,7 @@ class AppState extends ChangeNotifier {
   }
 
   // Money and transfers
-  int budget = 45000000;
+  int budget = Economy.startingBudget;
 
   /// The twenty-one clubs playing this season. Starts as the official list and
   /// changes with every season: three go down, three come up.
@@ -437,11 +632,12 @@ class AppState extends ChangeNotifier {
   final Set<String> claimedMissions = {};
 
   // ---- Stadium and facilities (OSM: capacity, pitch, training ground) ----
-  static const List<int> capacityCost = [1500000, 3000000, 5000000];
-  static const List<int> pitchCost = [800000, 1600000, 2400000];
-  static const List<int> trainingCost = [1200000, 2400000, 3600000];
+  static const List<int> capacityCost = Economy.capacityCost;
+  static const List<int> pitchCost = Economy.pitchCost;
+  static const List<int> trainingCost = Economy.trainingCost;
   static const int seatsPerLevel = 8000;
-  static const int ticketPrice = 60; // Egyptian pounds per seat
+  static const int ticketPrice =
+      Economy.ticketPrice; // Egyptian pounds per seat
 
   int capacityLevel = 0; // 0..3
   int pitchLevel = 0;
@@ -458,7 +654,7 @@ class AppState extends ChangeNotifier {
   final Map<String, int> banDays = {}; // >0 = suspended
 
   int fitnessPct(String id) => fitness[id] ?? 100;
-  int moralePct(String id) => morale[id] ?? 70;
+  int moralePct(String id) => morale[id] ?? 100;
   bool injured(String id) => (injuryDays[id] ?? 0) > 0;
   bool suspended(String id) => (banDays[id] ?? 0) > 0;
   bool available(String id) => !injured(id) && !suspended(id);
@@ -474,7 +670,11 @@ class AppState extends ChangeNotifier {
   }
 
   /// One day of recovery / wear after a round.
-  void _tickPlayers({required bool won, required bool drew, required bool lost}) {
+  void _tickPlayers({
+    required bool won,
+    required bool drew,
+    required bool lost,
+  }) {
     final c = club;
     if (c == null) return;
     final xi = lineup.values.toSet();
@@ -506,9 +706,97 @@ class AppState extends ChangeNotifier {
   }
 
   /// Injuries and suspensions coming out of my own match.
+  /// Folds the ratings the engine gave this match into the season average.
+  void recordRatings(MatchResult res) {
+    for (final e in res.ratings.entries) {
+      ratingSum[e.key] = (ratingSum[e.key] ?? 0) + e.value;
+      ratingGames[e.key] = (ratingGames[e.key] ?? 0) + 1;
+    }
+  }
+
+  /// A player's average rating this season, or null before he has played.
+  double? averageRating(String playerId) {
+    final g = ratingGames[playerId] ?? 0;
+    if (g == 0) return null;
+    return (ratingSum[playerId] ?? 0) / g;
+  }
+
+  /// Every few rounds a random group of legends appears in the buying list,
+  /// like OSM's Golden Legends. The draw is seeded by the season start and the
+  /// round, so every device in the league sees the same group.
+  void dropLegendsIfDue() {
+    final r = currentRound - 1;
+    if (r <= 0) return;
+    if (r % legendDropEvery != 0) return;
+    final seenRound = legendDropRound;
+    if (seenRound == r) return;
+    final pool = LegendPool.all
+        .where((p) => !legendSeen.contains(p.id))
+        .toList();
+    if (pool.isEmpty) return;
+    final seed = (seasonStart?.millisecondsSinceEpoch ?? 0) ~/ 86400000 + r;
+    final rand = Random(seed);
+    pool.shuffle(rand);
+    final size =
+        LegendPool.minGroup +
+        rand.nextInt(LegendPool.maxGroup - LegendPool.minGroup + 1);
+    for (final p in pool.take(size)) {
+      legendSeen.add(p.id);
+      if (market.any((l) => l.playerId == p.id)) continue;
+      market.add(
+        Listing(p.id, 0, marketValue(p) + LegendPool.priceSurcharge, 3),
+      );
+    }
+    legendDropRound = r;
+    notifyListeners();
+    _persist();
+  }
+
+  int legendDropRound = 0;
+
+  /// Reads this round's result from the league and adopts it.
+  ///
+  /// The app never computes an official result: the server simulates the
+  /// round and writes it. This only reads what the server stored, and shows
+  /// "waiting" while nothing has been written yet.
+  Future<void> refreshRoundResult() async {
+    final mine = myFixture;
+    if (mine == null) return;
+    final stored = await ledger.read(seasonId, mine.id);
+    if (stored == null) {
+      roundAwaitingFirstOpen = true;
+      notifyListeners();
+      return;
+    }
+    roundAwaitingFirstOpen = false;
+    final local = results[mine.id];
+    if (local != null &&
+        local.homeGoals == stored.homeGoals &&
+        local.awayGoals == stored.awayGoals) {
+      return;
+    }
+    results[mine.id] = MatchResult(
+      homeId: mine.homeId,
+      awayId: mine.awayId,
+      homeGoals: stored.homeGoals,
+      awayGoals: stored.awayGoals,
+      homePossession: local?.homePossession ?? 50,
+      homeShots: local?.homeShots ?? 0,
+      awayShots: local?.awayShots ?? 0,
+      homeOnTarget: local?.homeOnTarget ?? 0,
+      awayOnTarget: local?.awayOnTarget ?? 0,
+      events: local?.events ?? const [],
+      motmAr: local?.motmAr ?? '',
+      motmEn: local?.motmEn ?? '',
+    );
+    notifyListeners();
+    _persist();
+  }
+
   void _applyDiscipline(MatchResult res) {
     final c = club;
     if (c == null) return;
+    recordRatings(res);
     final r = Random(res.homeGoals * 131 + res.awayGoals * 17 + currentRound);
     // fatigue-driven injuries: the lower the fitness, the higher the risk
     final hurt = <String>[];
@@ -540,6 +828,7 @@ class AppState extends ChangeNotifier {
       }
     }
   }
+
   final Map<String, int> playerGoals = {};
   final Map<String, int> playerApps = {};
   final Map<String, int> playerYellows = {};
@@ -552,17 +841,22 @@ class AppState extends ChangeNotifier {
   int get sponsorIncome {
     final pos = club == null ? 20 : rankOf(club!.id);
     final p = pos <= 0 ? 20 : pos;
-    final factor = (1.7 - (p - 1) * 0.03).clamp(0.9, 1.7);
-    return (2500000 * factor).round();
+    final factor =
+        (Economy.sponsorFactorMax - (p - 1) * Economy.sponsorPositionStep)
+            .clamp(Economy.sponsorFactorMin, Economy.sponsorFactorMax);
+    return (Economy.sponsorBasePerRound * factor).round();
   }
 
   int seasonSponsor = 0;
 
   int get roundWages {
     final v = (club?.players ?? const []).fold<int>(
-        0, (a, p) => a + marketValue(p));
-    return (v * 0.004).round();
+      0,
+      (a, p) => a + marketValue(p),
+    );
+    return (v * Economy.wagesShareOfValue).round();
   }
+
   final Set<String> bought = {};
   final Set<String> sold = {};
 
@@ -585,7 +879,11 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  Player? legendById(String id) => LegendPool.byId(id);
+
   Player? playerById(String id) {
+    final leg = LegendPool.byId(id);
+    if (leg != null) return leg;
     final foreign = foreignPlayers[id];
     if (foreign != null) return foreign;
     for (final c in clubs) {
@@ -597,7 +895,9 @@ class AppState extends ChangeNotifier {
   }
 
   bool canBuy(Player p) =>
-      marketValue(p) > 0 && marketValue(p) <= budget && (club?.players.length ?? 0) < 30;
+      marketValue(p) > 0 &&
+      marketValue(p) <= budget &&
+      (club?.players.length ?? 0) < maxSquad;
 
   bool buy(Player p) {
     final c = club;
@@ -624,7 +924,8 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  int sellPrice(Player p) => (marketValue(p) * 0.9).round();
+  int sellPrice(Player p) =>
+      (marketValue(p) * Economy.saleProceedsShare).round();
 
   bool sell(Player p) {
     final c = club;
@@ -642,9 +943,13 @@ class AppState extends ChangeNotifier {
   // ---- Transfer market (OSM: list, wait, buyers, offers) ----
   static const int maxAsks = 4; // players you can list at once
   static const int marketSize = 12;
-  static const double minAsk = 0.75; // of the player value
-  static const double maxAsk = 2.5;
-  static const double agentFee = 0.10;
+
+  /// Real Egyptian squads run 30 to 40 players, so a cap of 30 made buying
+  /// impossible for every club in the league. OSM documents no maximum.
+  static const int maxSquad = 50;
+  static const double minAsk = Economy.minAskOfValue; // of the player value
+  static const double maxAsk = Economy.maxAskOfValue;
+  static const double agentFee = Economy.agentFee;
 
   final List<Listing> market = [];
   final Map<String, int> myAsks = {}; // playerId -> asking price
@@ -665,6 +970,27 @@ class AppState extends ChangeNotifier {
     if (myAsks.length >= maxAsks) return 'LIMIT';
     if (!askValid(p, price)) return 'PRICE';
     myAsks[p.id] = price;
+    final me = club;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (firebaseReady && me != null && uid != null) {
+      // The market is the server's list, so the player waits there for a real
+      // manager instead of being sold by this phone.
+      unawaited(
+        gameRepo.listPlayer(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: me.id,
+          playerId: p.id,
+          askPrice: price,
+          round: currentRound,
+        ),
+      );
+    }
     notifyListeners();
     _persist();
     return null;
@@ -768,9 +1094,7 @@ class AppState extends ChangeNotifier {
           'DEF' => 0.95,
           _ => 0.88,
         };
-        final raw = 0.0094 *
-            pow(rating.toDouble(), 4.4) *
-            posFactor;
+        final raw = 0.0094 * pow(rating.toDouble(), 4.4) * posFactor;
         if (raw > 0) {
           age = (24 + ((1 - ref / raw) / 0.022)).round().clamp(18, 34);
         }
@@ -790,7 +1114,8 @@ class AppState extends ChangeNotifier {
       if (base <= 0) continue;
       foreignPlayers[id] = p;
       market.add(
-          Listing(id, -2, (base * (0.95 + r.nextDouble() * 0.20)).round(), 3));
+        Listing(id, -2, (base * (0.95 + r.nextDouble() * 0.20)).round(), 3),
+      );
       if (rating >= 88) {
         Notifications.I.push(GameNotices.legend(p.ar, p.en, rating));
       }
@@ -800,37 +1125,19 @@ class AppState extends ChangeNotifier {
   /// One day passes: listings age, some get bought by other clubs, and the
   /// players on my list may find a buyer. Price drives the odds.
   void _tickMarket() {
-    final r = Random(DateTime.now().millisecondsSinceEpoch ~/ 1000 + currentRound);
-    // a listed player stays on the market until somebody buys him
-    market.removeWhere((l) => r.nextDouble() < 0.18);
+    final r = Random(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000 + currentRound,
+    );
+    // A listed player has three rounds on the market. When they run out he
+    // goes back to his club, exactly as the decision says: bought, or three
+    // rounds, whichever comes first.
+    for (final l in market) {
+      l.daysLeft--;
+    }
+    market.removeWhere((l) => l.daysLeft <= 0);
 
-    final gone = <String>[];
-    for (final e in myAsks.entries) {
-      final p = playerById(e.key);
-      if (p == null) {
-        gone.add(e.key);
-        continue;
-      }
-      final value = marketValue(p).toDouble();
-      final ratio = e.value / value;
-      var chance = 0.55 - (ratio - 1.0) * 0.55;
-      chance += ((p.rating ?? 50) - 70) / 300;
-      chance = chance.clamp(0.04, 0.80);
-      if (r.nextDouble() < chance) {
-        final fee = (e.value * (1 - agentFee)).round();
-        budget += fee;
-        club?.players.removeWhere((x) => x.id == p.id);
-        sold.add(p.id);
-        bought.remove(p.id);
-        lineup.removeWhere((k, v) => v == p.id);
-        lastSaleNote = '${p.ar}|${p.en}|${e.value}';
-        Notifications.I.push(GameNotices.sold(p.ar, p.en));
-        gone.add(e.key);
-      }
-    }
-    for (final id in gone) {
-      myAsks.remove(id);
-    }
+    // Nothing sells itself. A listed player waits for a real manager to buy
+    // him through the server; the game never invents a buyer or money.
     _refillMarket();
     _addForeignPlayers(r);
   }
@@ -838,7 +1145,7 @@ class AppState extends ChangeNotifier {
   /// Sends an offer for a listed player. The selling club may accept or say no.
   String makeOffer(Listing l) {
     if (budget < l.price) return 'MONEY';
-    if ((club?.players.length ?? 0) >= 30) return 'FULL';
+    if ((club?.players.length ?? 0) >= maxSquad) return 'FULL';
     final p = playerById(l.playerId);
     if (p == null) {
       market.remove(l);
@@ -867,59 +1174,209 @@ class AppState extends ChangeNotifier {
     return 'DONE';
   }
 
+  /// Asks the server to buy a listed player for this club. The demo keeps the
+  /// local offer; with Firebase the phone only asks and the server settles.
+  Future<String> requestBuy(Listing l) async {
+    if (!firebaseReady) return makeOffer(l);
+    final me = club;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (me == null || uid == null) return 'GONE';
+    if (budget < l.price) return 'MONEY';
+    if (me.players.length >= maxSquad) return 'FULL';
+    final sent = await gameRepo.requestPurchase(
+      seasonId: seasonId,
+      uid: uid,
+      clubId: me.id,
+      playerId: l.playerId,
+      price: l.price,
+    );
+    return sent ? 'ASKED' : 'FAILED';
+  }
+
   String? lastSaleNote;
 
   // Training and development
   String trainingFocus = 'MID'; // the line the coaches work with this week
 
-  /// Six training slots. The manager puts players in each one; a session runs
-  /// every two hours (twelve a day). An empty set of slots raises a notice.
-  final List<List<String>> trainingSlots = List.generate(6, (_) => <String>[]);
+  /// Six training slots, four open from the start. The fifth opens with the
+  /// training ground at level 1, the sixth at level 2. Each slot is one coach
+  /// working with one player at a time.
+  final List<TrainingSession?> sessions = List.generate(6, (_) => null);
 
-  bool get trainingSlotsEmpty =>
-      trainingSlots.every((slot) => slot.isEmpty);
+  /// Points each player has banked toward his next +1, 0..99.
+  final Map<String, int> trainPoints = {};
 
-  int get trainingSlotCount =>
-      trainingSlots.fold(0, (n, slot) => n + slot.length);
+  /// Sessions a player has already done today: the repeat factor falls off.
+  final Map<String, int> _sessionsToday = {};
+  String _sessionsDay = '';
 
-  void addToTrainingSlot(int slot, String playerId) {
-    if (slot < 0 || slot >= trainingSlots.length) return;
-    if (trainingSlots.any((s) => s.contains(playerId))) return;
-    trainingSlots[slot].add(playerId);
-    notifyListeners();
-    _persist();
+  static const List<String> coachGroups = [
+    'GK',
+    'DEF',
+    'MID',
+    'FWD',
+    'ANY',
+    'ANY',
+  ];
+
+  int get trainingSlotsAvailable =>
+      4 + (trainingLevel >= 1 ? 1 : 0) + (trainingLevel >= 2 ? 1 : 0);
+
+  /// The session length falls with every level of the training ground.
+  Duration get sessionLength =>
+      Duration(minutes: const [120, 105, 90, 75][trainingLevel.clamp(0, 3)]);
+
+  /// 1% of what the player is worth, never below 30,000 and never above
+  /// 250,000 Egyptian pounds.
+  int sessionCostFor(Player p) => (marketValue(p) * Economy.playerUpkeepShare)
+      .round()
+      .clamp(Economy.playerUpkeepMin, Economy.playerUpkeepMax);
+
+  /// Age is the biggest factor: the young improve fast, the old barely.
+  double ageFactor(Player p) {
+    final age = p.age ?? 26;
+    if (age <= 21) return 1.4;
+    if (age <= 25) return 1.0;
+    if (age <= 28) return 0.7;
+    return 0.4;
   }
 
-  void removeFromTrainingSlot(int slot, String playerId) {
-    if (slot < 0 || slot >= trainingSlots.length) return;
-    trainingSlots[slot].remove(playerId);
-    notifyListeners();
-    _persist();
+  /// The repeat factor for the next session the player does today.
+  double repeatFactor(String playerId) {
+    final n = _sessionsToday[playerId] ?? 0;
+    const table = [1.0, 0.7, 0.5, 0.35];
+    return n < table.length ? table[n] : 0.2;
   }
 
-  void clearTrainingSlots() {
-    for (final s in trainingSlots) {
-      s.clear();
+  /// What one session is worth for this player right now.
+  int sessionPointsFor(Player p) =>
+      (20 * ageFactor(p) * trainingQuality * repeatFactor(p.id)).round();
+
+  bool get trainingBusy => sessions.any((s) => s != null && !s.claimed);
+
+  int get readyTrainingCount =>
+      sessions.where((s) => s != null && s.settled && !s.claimed).length;
+
+  /// Puts a player with a coach. Returns an error code, or null when the
+  /// session started.
+  String? startTraining(int slot, Player p) {
+    if (slot < 0 || slot >= 6) return 'SLOT';
+    if (slot >= trainingSlotsAvailable) return 'LOCKED';
+    if (sessions[slot] != null) return 'SLOT';
+    if (injured(p.id)) return 'INJURED';
+    if (sessions.any((x) => x != null && !x.claimed && x.playerId == p.id)) {
+      return 'BUSY';
     }
+    final coach = coachGroups[slot];
+    if (coach != 'ANY' && p.grp != coach) return 'POS';
+    final cost = sessionCostFor(p);
+    if (budget < cost) return 'MONEY';
+    budget -= cost;
+    final now = DateTime.now();
+    sessions[slot] = TrainingSession(
+      slot: slot,
+      coach: coach,
+      playerId: p.id,
+      startedAt: now,
+      endsAt: now.add(sessionLength),
+      cost: cost,
+      points: sessionPointsFor(p),
+    );
+    _sessionsDay = todayKey;
+    _sessionsToday[p.id] = (_sessionsToday[p.id] ?? 0) + 1;
     notifyListeners();
     _persist();
+    return null;
+  }
+
+  /// Cancelling is free for the first five minutes, then impossible.
+  bool cancelTraining(int slot) {
+    final x = sessions[slot];
+    if (x == null || x.settled) return false;
+    if (DateTime.now().difference(x.startedAt) > const Duration(minutes: 5)) {
+      return false;
+    }
+    budget += x.cost;
+    sessions[slot] = null;
+    final n = (_sessionsToday[x.playerId] ?? 1) - 1;
+    _sessionsToday[x.playerId] = n < 0 ? 0 : n;
+    notifyListeners();
+    _persist();
+    return true;
+  }
+
+  /// A session pays out the moment its time is up, whether the app was open
+  /// or not. "استلم" only reveals it.
+  void settleTraining() {
+    final now = DateTime.now();
+    if (_sessionsDay != todayKey) {
+      _sessionsToday.clear();
+      _sessionsDay = todayKey;
+    }
+    var changed = false;
+    for (var i = 0; i < sessions.length; i++) {
+      final x = sessions[i];
+      if (x == null || x.settled) continue;
+      if (now.isBefore(x.endsAt)) continue;
+      final p = playerById(x.playerId);
+      if (p != null) {
+        final cur = (trainPoints[p.id] ?? 0) + x.points;
+        if (cur >= 100) {
+          if ((boosts[p.id] ?? 0) < 8) boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+          trainPoints[p.id] = cur - 100;
+          x.gainedRating = true;
+        } else {
+          trainPoints[p.id] = cur;
+        }
+      }
+      x.settled = true;
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
+  /// Takes the finished session off the slot.
+  void claimTraining(int slot) {
+    final x = sessions[slot];
+    if (x == null || !x.settled) return;
+    sessions[slot] = null;
+    notifyListeners();
+    _persist();
+  }
+
+  Timer? _marketClock;
+
+  /// The transfer list restocks through the day, not only at the day tick.
+  void startMarketClock() {
+    if (_marketClock != null) return;
+    _marketClock = Timer.periodic(const Duration(hours: 3), (_) {
+      if (schedule.isEmpty || club == null) return;
+      _refillMarket();
+      _addForeignPlayers(Random(DateTime.now().millisecondsSinceEpoch ~/ 1000));
+      notifyListeners();
+    });
   }
 
   Timer? _sessions;
 
-  /// A training session every two hours. The empty-slot notice is raised once
-  /// a day, not every two hours.
+  /// The clock that pays sessions out and raises the empty-slot notice once a
+  /// day.
   void startSessions() {
     if (_sessions != null) return;
-    _sessions = Timer.periodic(const Duration(hours: 2), (_) => runSession());
-    runSession();
+    _sessions = Timer.periodic(const Duration(seconds: 20), (_) {
+      settleTraining();
+    });
+    settleTraining();
   }
 
-  void runSession() {
-    if (schedule.isEmpty || club == null) return;
-    if (!trainingSlotsEmpty) return;
-    Notifications.I.push(GameNotices.emptyTraining(todayKey));
-  }
   int devPoints = 3;
   final Map<String, int> boosts = {}; // playerId -> rating boost
   final Map<String, int> progress = {}; // playerId -> 0..9 toward next +1
@@ -1030,29 +1487,108 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Training for every club in the league, the same function and the same
+  /// numbers. My club trains through the sessions its manager starts; every
+  /// other club runs one session a day for each of its players.
   void _applyTraining() {
-    final c = club;
-    if (c == null) return;
-    // Three sessions of eight hours every day. The line the coach is working
-    // with gets the full sessions, the rest keep ticking over. Better training
-    // grounds multiply both.
-    for (final p in c.players) {
-      if (injured(p.id)) continue;
-      // A player the manager put in a training slot gets the full sessions;
-      // with no slots used the coach's line still drives it.
-      final focused = trainingSlotsEmpty
-          ? p.grp == trainingFocus
-          : trainingSlots.any((s) => s.contains(p.id));
-      final gain = ((focused ? 3 : 1) * trainingQuality).round();
-      final cur = (progress[p.id] ?? 0) + gain;
-      if (cur >= 10) {
-        if ((boosts[p.id] ?? 0) < 6) boosts[p.id] = (boosts[p.id] ?? 0) + 1;
-        progress[p.id] = cur - 10;
-      } else {
-        progress[p.id] = cur;
+    final league = this.league;
+    if (league == null) return;
+    final mine = club;
+    for (final c in league.clubs) {
+      if (mine != null && c.id == mine.id) continue;
+      final quality = 1 + 0.10 * _aiTrainingLevel(c);
+      for (final p in c.players) {
+        if (injured(p.id)) continue;
+        final age = p.age ?? 26;
+        final ageF = age <= 21
+            ? 1.4
+            : (age <= 25 ? 1.0 : (age <= 28 ? 0.7 : 0.4));
+        final pts = (20 * ageF * quality).round();
+        final cur = (progress[p.id] ?? 0) + pts;
+        if (cur >= 100) {
+          if ((boosts[p.id] ?? 0) < 8) boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+          progress[p.id] = cur - 100;
+        } else {
+          progress[p.id] = cur;
+        }
       }
     }
     devPoints++;
+  }
+
+  /// Every club outside mine keeps its own money, its own ground and its own
+  /// plan, so the same mechanics run for it. Built from the league's own
+  /// strength order; nothing here is invented per screen.
+  final Map<int, AiClub> aiClubs = {};
+
+  AiClub? aiClubOf(int clubId) => aiClubs[clubId];
+
+  void _initAiClubs() {
+    final league = this.league;
+    if (league == null) return;
+    if (aiClubs.isNotEmpty) return;
+    final order = [...league.clubs]
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    for (var i = 0; i < order.length; i++) {
+      final c = order[i];
+      final level = i < 3 ? 3 : (i < 7 ? 2 : (i < 14 ? 1 : 0));
+      final r = Random(c.id * 7919);
+      final f = formations[r.nextInt(formations.length)];
+      final plan = gamePlans[r.nextInt(gamePlans.length)];
+      aiClubs[c.id] = AiClub(
+        budget:
+            Economy.aiStartingBudget +
+            ((c.rating ?? 50) * Economy.aiStartingBudgetPerRating).round(),
+        capacityLevel: level,
+        pitchLevel: level,
+        trainingLevel: level,
+        formation: f.code,
+        plan: plan.id,
+        inCamp: r.nextDouble() < 0.25,
+      );
+    }
+  }
+
+  /// One day for the clubs outside mine: gate money in, wages out, and every
+  /// so often a facility goes up a level.
+  void _tickAiClubs() {
+    final league = this.league;
+    if (league == null) return;
+    _initAiClubs();
+    final mine = club?.id;
+    for (final c in league.clubs) {
+      if (c.id == mine) continue;
+      final a = aiClubs[c.id];
+      if (a == null) continue;
+      final income =
+          Economy.aiIncomeBase +
+          ((c.rating ?? 50) * Economy.aiIncomePerRating).round() +
+          a.pitchLevel * Economy.aiIncomePerPitchLevel;
+      final wages =
+          Economy.aiWagesBase +
+          ((c.rating ?? 50) * Economy.aiWagesPerRating).round();
+      a.budget += income - wages;
+      final r = Random(c.id * 31 + currentRound);
+      if (a.budget > 12000000 && r.nextDouble() < 0.25) {
+        if (a.trainingLevel < 3) {
+          a.trainingLevel++;
+          a.budget -= 4000000;
+        } else if (a.capacityLevel < 3) {
+          a.capacityLevel++;
+          a.budget -= 5000000;
+        } else if (a.pitchLevel < 3) {
+          a.pitchLevel++;
+          a.budget -= 5000000;
+        }
+      }
+    }
+  }
+
+  /// The training ground a club other than mine works with, from where the
+  /// club sits in the league's own strength order.
+  int _aiTrainingLevel(Club c) {
+    _initAiClubs();
+    return aiClubs[c.id]?.trainingLevel ?? 0;
   }
 
   // ---------- stadium ----------
@@ -1070,23 +1606,21 @@ class AppState extends ChangeNotifier {
   double get trainingQuality => 1 + trainingLevel * 0.10;
 
   int levelOf(String kind) => switch (kind) {
-        'capacity' => capacityLevel,
-        'pitch' => pitchLevel,
-        _ => trainingLevel,
-      };
+    'capacity' => capacityLevel,
+    'pitch' => pitchLevel,
+    _ => trainingLevel,
+  };
 
   int costOf(String kind) => switch (kind) {
-        'capacity' => capacityCost[capacityLevel.clamp(0, 2)],
-        'pitch' => pitchCost[pitchLevel.clamp(0, 2)],
-        _ => trainingCost[trainingLevel.clamp(0, 2)],
-      };
+    'capacity' => capacityCost[capacityLevel.clamp(0, 2)],
+    'pitch' => pitchCost[pitchLevel.clamp(0, 2)],
+    _ => trainingCost[trainingLevel.clamp(0, 2)],
+  };
 
   int buildDaysOf(String kind) => kind == 'capacity' ? 2 : 1;
 
   bool canUpgrade(String kind) =>
-      levelOf(kind) < 3 &&
-      !stadiumUnderConstruction &&
-      budget >= costOf(kind);
+      levelOf(kind) < 3 && !stadiumUnderConstruction && budget >= costOf(kind);
 
   String? startUpgrade(String kind) {
     if (levelOf(kind) >= 3) return 'MAX';
@@ -1138,8 +1672,16 @@ class AppState extends ChangeNotifier {
   int homeMatchIncome() {
     if (capacityBuildDays > 0) return 0;
     final pos = club == null ? 10 : rankOf(club!.id);
-    final posFactor = pos <= 0 ? 0.7 : (1.0 - (pos - 1) * 0.02).clamp(0.6, 1.0);
-    final seats = (stadiumCapacity * (0.72 * posFactor + 0.1)).round();
+    final posFactor = pos <= 0
+        ? Economy.attendanceNoRank
+        : (1.0 - (pos - 1) * Economy.attendancePositionStep).clamp(
+            Economy.attendanceFactorMin,
+            1.0,
+          );
+    final seats =
+        (stadiumCapacity *
+                (Economy.attendanceBase * posFactor + Economy.attendanceFloor))
+            .round();
     return seats * ticketPrice;
   }
 
@@ -1157,7 +1699,8 @@ class AppState extends ChangeNotifier {
   }
 
   bool get tackleSafe =>
-      tacklingIndex <= refereeColours[refereeColours.indexOf(referee)].maxTackle;
+      tacklingIndex <=
+      refereeColours[refereeColours.indexOf(referee)].maxTackle;
 
   void setPlan(String v) => _tactics(() => plan = v);
   void setPressSlider(int v) => _tactics(() => pressSlider = v);
@@ -1205,13 +1748,15 @@ class AppState extends ChangeNotifier {
   int currentRound = 1;
   String? lastPlayedDay;
   int lastTickDayNo = 0;
+  int lastOfficialRound = 0;
   DateTime? seasonStart; // day 1 of the season (first preparation day)
 
   static const int kickoffHour = 21;
 
-  /// OSM starts every season with three preparation days without league
-  /// matches. Round 1 kicks off on the fourth day.
-  static const int prepDays = 3;
+  /// No preparation days. The season starts the moment the first manager
+  /// signs and picks his club; anyone who joins later joins the season that is
+  /// already running, in the round it has reached.
+  static const int prepDays = 0;
 
   /// The real Egyptian Premier League shape: one single round of 21 rounds
   /// for 21 clubs (one club rests each round), then the table splits into a
@@ -1228,14 +1773,14 @@ class AppState extends ChangeNotifier {
   /// The nine days the Egypt Cup owns: two legs for each of the four rounds
   /// before the final, then the final itself. They come after the league and
   /// carry no league round.
-  static const List<int> cupLegDays = [38, 39, 40, 41, 42, 43, 44, 45];
-  static const int cupFinalDay = 46;
-  static const List<int> cupDays = [38, 39, 40, 41, 42, 43, 44, 45, 46];
-  static const int superCupDay = 47;
-  static const int seasonDays = 47;
+  static const List<int> cupLegDays = [35, 36, 37, 38, 39, 40, 41, 42];
+  static const int cupFinalDay = 43;
+  static const List<int> cupDays = [35, 36, 37, 38, 39, 40, 41, 42, 43];
+  static const int superCupDay = 44;
+  static const int seasonDays = 44;
 
-  /// League rounds run on consecutive days after the preparation days, with no
-  /// cup day in between: round 1 is day 4 and round 34 is day 37.
+  /// League rounds run on consecutive days from day 1, with no cup day in
+  /// between: round 1 is day 1 and round 34 is day 34.
   int dayOfRound(int round) => prepDays + round;
 
   /// 1 on the first day of the season, counting real calendar days.
@@ -1252,8 +1797,12 @@ class AppState extends ChangeNotifier {
 
   DateTime dayStart(int day) {
     final s = seasonStart ?? DateTime.now();
-    return DateTime(s.year, s.month, s.day, kickoffHour)
-        .add(Duration(days: day - 1));
+    return DateTime(
+      s.year,
+      s.month,
+      s.day,
+      kickoffHour,
+    ).add(Duration(days: day - 1));
   }
 
   DateTime kickoffFor(int round) => dayStart(dayOfRound(round));
@@ -1261,7 +1810,12 @@ class AppState extends ChangeNotifier {
   /// The whole season as days: what happens on each one.
   List<(int day, String ar, String en)> get calendarDays {
     final out = <(int, String, String)>[];
-    const en = ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final'];
+    const en = [
+      'Preliminary round',
+      'Round of 16',
+      'Quarter-final',
+      'Semi-final',
+    ];
     for (var d = 1; d <= seasonDays; d++) {
       if (d <= prepDays) {
         out.add((d, 'إعداد', 'Pre-season'));
@@ -1282,7 +1836,7 @@ class AppState extends ChangeNotifier {
         out.add((
           d,
           'كأس مصر · ${_cupRoundNames[round]}${second ? ' (الإياب)' : ' (الذهاب)'}',
-          'Egypt Cup · ${en[round]} (${second ? '2nd leg' : '1st leg'})'
+          'Egypt Cup · ${en[round]} (${second ? '2nd leg' : '1st leg'})',
         ));
         continue;
       }
@@ -1291,11 +1845,17 @@ class AppState extends ChangeNotifier {
         if (r <= phaseOneRounds) {
           out.add((d, 'الجولة $r', 'Round $r'));
         } else if (r <= phaseOneRounds + championshipSize) {
-          out.add((d, 'الجولة $r · المرحلة التانية',
-              'Round $r · Second phase'));
+          out.add((
+            d,
+            'الجولة $r · المرحلة التانية',
+            'Round $r · Second phase',
+          ));
         } else {
-          out.add((d, 'الجولة $r · مجموعة الهبوط',
-              'Round $r · Relegation group'));
+          out.add((
+            d,
+            'الجولة $r · مجموعة الهبوط',
+            'Round $r · Relegation group',
+          ));
         }
       } else {
         out.add((d, 'راحة', 'Rest day'));
@@ -1311,9 +1871,11 @@ class AppState extends ChangeNotifier {
   int get prepDaysLeft {
     final now = DateTime.now();
     final k = nextKickoff;
-    final days = DateTime(k.year, k.month, k.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
+    final days = DateTime(
+      k.year,
+      k.month,
+      k.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
     return days < 0 ? 0 : days;
   }
 
@@ -1338,41 +1900,34 @@ class AppState extends ChangeNotifier {
   }
 
   /// Starts the next season with the same club, squad and money.
-  /// Applies relegation and promotion to the club list for the new season.
+  ///
+  /// No promotion and no relegation: that is the owner's decision (18 Dec,
+  /// 8:14 PM, "it was never ours"). The same twenty-one clubs start the new
+  /// season; what changes is the calendar, the results and the money.
   void _rollSeasonOver() {
     final base = league?.clubs;
     if (base == null || base.isEmpty || schedule.isEmpty) return;
-    final order = table.map((r) => r.clubId).toList();
-    if (order.length < 4) return;
-    final pool = divisionBelow.map((c) => c.id).toList();
-    if (pool.length < 3) return;
+    // The season that just ended pays out: the title, and the board's target.
+    var bonus = 0;
+    final mine = club?.id;
+    if (mine != null) {
+      bonus = seasonBonus(
+        myId: mine,
+        championId: table.isNotEmpty ? table.first.clubId : -1,
+        myPosition: table.indexWhere((r) => r.clubId == mine) + 1,
+        target: seasonGoalFor(mine).target,
+      );
+    }
+    lastSeasonBonus = bonus;
+    if (bonus > 0) budget += bonus;
     seasonNumber += 1;
-    final roll = rolloverSeason(
-      tableOrder: order,
-      poolIds: pool,
-      userClubId: club?.id ?? -1,
-      seed: seasonNumber * 7919 + 13,
-      downCount: 4,
-      upCount: 4,
-    );
-    final byId = <int, Club>{
-      for (final c in base) c.id: c,
-      for (final c in divisionBelow) c.id: c,
-    };
-    final next = <Club>[];
-    for (final id in roll.clubs) {
-      final c = byId[id];
-      if (c != null) next.add(c);
-    }
-    if (next.length == base.length) {
-      _seasonClubs = next;
-      lastRollover = roll;
-    }
+    _seasonClubs = List<Club>.from(base);
   }
 
   /// Screenshot helper: play the whole season out and roll it over, so the
   /// new club list can be seen without waiting fifty-six days.
   void demoRollSeason() {
+    if (firebaseReady) return;
     if (schedule.isEmpty) return;
     for (var i = 0; i < leagueRounds + 2; i++) {
       _maybeSplit();
@@ -1385,6 +1940,7 @@ class AppState extends ChangeNotifier {
   }
 
   void startNewSeason() {
+    lastOfficialRound = 0;
     // The season that just ended decides who goes down and who comes up.
     _rollSeasonOver();
     results.clear();
@@ -1423,6 +1979,10 @@ class AppState extends ChangeNotifier {
   void _tickDays() {
     final d = seasonDay;
     if (d == lastTickDayNo) return;
+    // One tick per calendar day that really passed. lastTickDayNo is saved
+    // with the game, so a relaunch on the same day never ticks again — before
+    // this, every launch replayed the whole season's days and gave the market
+    // a sale roll for each one.
     final from = d > lastTickDayNo ? lastTickDayNo + 1 : d;
     final n = (d - from + 1).clamp(1, 14);
     lastTickDayNo = d;
@@ -1430,6 +1990,7 @@ class AppState extends ChangeNotifier {
       _tickStadium();
       _tickMarket();
       _applyTraining();
+      _tickAiClubs();
     }
   }
 
@@ -1447,10 +2008,58 @@ class AppState extends ChangeNotifier {
   Future<void> _tickClock() async {
     if (schedule.isEmpty || club == null) return;
     await checkScouted();
-    await syncSharedRound();
-    if (syncToNow() > 0) {
-      await publishRoundResults();
+    if (firebaseReady) {
+      await syncServerRound();
+    } else {
+      syncToNow();
+    }
+  }
+
+  bool _readingServerRound = false;
+
+  /// Only complete server rounds can move the shared league forward.
+  Future<void> syncServerRound() async {
+    if (_readingServerRound ||
+        !matchDue ||
+        currentRound <= lastOfficialRound ||
+        lastPlayedDay == todayKey)
+      return;
+    final round = currentRound;
+    final start = seasonStart;
+    final clubId = club?.id;
+    final fixtures = roundFixtures.toList();
+    if (fixtures.isEmpty || clubId == null) return;
+    _readingServerRound = true;
+    try {
+      final official = await ledger.readRound(seasonId, round, fixtures);
+      if (round != currentRound || start != seasonStart || clubId != club?.id)
+        return;
+      if (official == null ||
+          official.length != fixtures.length ||
+          fixtures.any((f) => !official.containsKey(f.id))) {
+        roundAwaitingFirstOpen = true;
+        notifyListeners();
+        return;
+      }
+      results.addAll(official);
+      lastOfficialRound = round;
+      roundAwaitingFirstOpen = false;
+      final mine = myFixture;
+      matchWatched = mine == null;
+      lastPlayedDay = todayKey;
+      _maybeSplit();
+      if (currentRound < maxRoundNo) currentRound++;
       notifyListeners();
+      await _persist();
+      await applyServerCupSettlements();
+      await syncServerMarket();
+    } catch (_) {
+      if (round == currentRound && start == seasonStart && clubId == club?.id) {
+        roundAwaitingFirstOpen = true;
+        notifyListeners();
+      }
+    } finally {
+      _readingServerRound = false;
     }
   }
 
@@ -1465,56 +2074,14 @@ class AppState extends ChangeNotifier {
     Notifications.I.push(GameNotices.scoutedBy('$currentRound'));
   }
 
-  /// Adopts the results other managers' devices already wrote for the round
-  /// that is being played. The season is one, so a fixture has one result.
-  Future<void> syncSharedRound() async {
-    if (!firebaseReady || schedule.isEmpty) return;
-    final shared = await SeasonCloud.I.roundResults(currentRound);
-    if (shared.isEmpty) return;
-    var changed = false;
-    for (final e in shared.entries) {
-      if (results.containsKey(e.key)) continue;
-      final parts = e.value.split('-');
-      if (parts.length != 2) continue;
-      final f = schedule.where((x) => x.id == e.key).toList();
-      if (f.isEmpty) continue;
-      results[e.key] = MatchResult(
-        homeId: f.first.homeId,
-        awayId: f.first.awayId,
-        homeGoals: int.tryParse(parts[0]) ?? 0,
-        awayGoals: int.tryParse(parts[1]) ?? 0,
-        homePossession: 50,
-        homeShots: 0,
-        awayShots: 0,
-        homeOnTarget: 0,
-        awayOnTarget: 0,
-        events: const [],
-        motmAr: '',
-        motmEn: '',
-      );
-      changed = true;
-    }
-    if (changed) notifyListeners();
-  }
-
-  /// Writes the fixture this device played, so the other managers see the same
-  /// score. A fixture another device already wrote stays as it is.
-  Future<void> publishRoundResults() async {
-    if (!firebaseReady) return;
-    final mine = myFixture;
-    if (mine == null) return;
-    final r = results[mine.id];
-    if (r == null) return;
-    await SeasonCloud.I.writeRoundResults(
-        mine.round, {mine.id: '${r.homeGoals}-${r.awayGoals}'});
-  }
-
   void stopClock() {
     _clock?.cancel();
     _clock = null;
   }
 
   int syncToNow() {
+    if (firebaseReady)
+      return 0; // Local simulation is for the demo and tests only.
     if (schedule.isEmpty) return 0;
     if (seasonStart == null) seasonStart = DateTime.now();
     _tickDays();
@@ -1522,8 +2089,7 @@ class AppState extends ChangeNotifier {
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
     if (!lineupComplete) {
-      Notifications.I.push(
-          GameNotices.missingPlayers(11 - startingXI.length));
+      Notifications.I.push(GameNotices.missingPlayers(11 - startingXI.length));
       return 0;
     }
     final due = myFixture;
@@ -1542,6 +2108,7 @@ class AppState extends ChangeNotifier {
     _persist();
     return 1;
   }
+
   bool saving = false;
   String? saveError;
 
@@ -1553,9 +2120,10 @@ class AppState extends ChangeNotifier {
   Future<void> loadDivisionBelow() async {
     if (divisionBelow.isNotEmpty) return;
     try {
-      final raw = await rootBundle.loadString('assets/data/second_division.json');
-      final d = LeagueData.fromJson(
-          jsonDecode(raw) as Map<String, dynamic>);
+      final raw = await rootBundle.loadString(
+        'assets/data/second_division.json',
+      );
+      final d = LeagueData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
       divisionBelow = d.clubs;
     } catch (_) {
       divisionBelow = const [];
@@ -1653,10 +2221,13 @@ class AppState extends ChangeNotifier {
   void _putMyClubInRoundOne() {
     final c = club;
     if (c == null || schedule.isEmpty) return;
-    bool plays(int round) => schedule.any((f) =>
-        f.round == round && (f.homeId == c.id || f.awayId == c.id));
+    bool plays(int round) => schedule.any(
+      (f) => f.round == round && (f.homeId == c.id || f.awayId == c.id),
+    );
     if (plays(1)) return;
-    final maxRound = schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
+    final maxRound = schedule
+        .map((f) => f.round)
+        .reduce((a, b) => a > b ? a : b);
     for (var i = 0; i < schedule.length; i++) {
       final f = schedule[i];
       final r = f.round == 1 ? maxRound : f.round - 1;
@@ -1703,7 +2274,8 @@ class AppState extends ChangeNotifier {
       nameAr: c.ar,
       nameEn: c.en,
       squadRating: c.rating ?? 50,
-      xiRating: (avg == 0 ? (c.rating ?? 50) : avg) *
+      xiRating:
+          (avg == 0 ? (c.rating ?? 50) : avg) *
           (human && campActive ? 1 + Scouting.campBonus : 1),
       tactic: human ? tactic : _aiTactic(c),
       press: human ? press : _aiPress(c),
@@ -1728,7 +2300,9 @@ class AppState extends ChangeNotifier {
   }
 
   double _aiStyleBonus(Club c) {
-    final f = formations.map((x) => styleFit(_aiStyleFor(c), x.code)).reduce((a, b) => a + b);
+    final f = formations
+        .map((x) => styleFit(_aiStyleFor(c), x.code))
+        .reduce((a, b) => a + b);
     return (f / formations.length) * 1.2;
   }
 
@@ -1757,7 +2331,8 @@ class AppState extends ChangeNotifier {
   double fatigueOf(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     if (xi.isEmpty) return 0;
-    final f = xi.map((p) => fitnessPct(p.id)).reduce((a, b) => a + b) / xi.length;
+    final f =
+        xi.map((p) => fitnessPct(p.id)).reduce((a, b) => a + b) / xi.length;
     return ((100 - f) / 100).clamp(0.0, 1.0);
   }
 
@@ -1765,15 +2340,49 @@ class AppState extends ChangeNotifier {
   double moraleOf11(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     if (xi.isEmpty) return 0.7;
-    final m = xi.map((p) => moralePct(p.id)).reduce((a, b) => a + b) / xi.length;
+    final m =
+        xi.map((p) => moralePct(p.id)).reduce((a, b) => a + b) / xi.length;
     return (m / 100).clamp(0.0, 1.0);
   }
 
   List<PlayerPick> picksFor(Club c, {required bool human}) {
     final xi = human ? startingXI : c.byRating.take(11).toList();
     return xi
-        .map((p) => PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()))
+        .map(
+          (p) =>
+              PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()),
+        )
         .toList();
+  }
+
+  /// Turns the round's fixtures into the pure input the engine takes: every
+  /// club's saved setup, squad, bench and pitch advantage. Nothing about the
+  /// device, the clock or the screen goes in.
+  RoundInput roundInputFor(List<Fixture> fixtures, {required int roundNo}) {
+    final inClubs = <int, ClubRoundInput>{};
+    final pitch = pitchHomeBoost;
+    final meId = club?.id;
+    for (final f in fixtures) {
+      for (final id in [f.homeId, f.awayId]) {
+        if (inClubs.containsKey(id)) continue;
+        final c = clubById(id);
+        if (c == null) continue;
+        final human = meId == id;
+        inClubs[id] = ClubRoundInput(
+          clubId: id,
+          setup: setupFor(c, human: human),
+          squad: picksFor(c, human: human),
+          bench: benchFor(c, human: human),
+          pitchBoost: f.homeId == id && id == meId ? pitch : 0,
+        );
+      }
+    }
+    return RoundInput(
+      round: roundNo,
+      fixtures: fixtures,
+      clubs: inClubs,
+      refereeStrictness: refereeColours.indexOf(referee),
+    );
   }
 
   /// Plays the user's fixture for the current round and records every other
@@ -1785,43 +2394,34 @@ class AppState extends ChangeNotifier {
     if (mine == null) {
       // my club is the one resting this round: the rest of the round still
       // plays, the day still passes, but there is no match for me
-      for (final f in roundFixtures) {
-        if (results.containsKey(f.id)) continue;
-        final hc = clubById(f.homeId);
-        final ac = clubById(f.awayId);
-        if (hc == null || ac == null) continue;
-        results[f.id] = simulateMatch(
-          refereeStrictness: refereeColours.indexOf(referee),
-          home: setupFor(hc, human: false),
-          away: setupFor(ac, human: false),
-          round: f.round,
-          homeSquad: picksFor(hc, human: false),
-          awaySquad: picksFor(ac, human: false),
+      final pending = roundFixtures
+          .where((f) => !results.containsKey(f.id))
+          .toList();
+      for (final r in simulateRound(
+        roundInputFor(pending, roundNo: currentRound),
+      )) {
+        final f = pending.firstWhere(
+          (x) => x.homeId == r.homeId && x.awayId == r.awayId,
+          orElse: () => pending.first,
         );
+        results[f.id] = r;
       }
       lastPlayedDay = todayKey;
       lastMatchIncome = 0;
       return null;
     }
 
-    for (final f in roundFixtures) {
-      if (results.containsKey(f.id)) continue;
-      final hc = clubById(f.homeId);
-      final ac = clubById(f.awayId);
-      if (hc == null || ac == null) continue;
-      final isMine = f.id == mine.id;
-      final res = simulateMatch(
-        refereeStrictness: refereeColours.indexOf(referee),
-        home: setupFor(hc, human: isMine && f.homeId == c.id),
-        away: setupFor(ac, human: isMine && f.awayId == c.id),
-        round: f.round,
-        homePitchBoost: f.homeId == c.id ? pitchHomeBoost : 0,
-        homeSquad: picksFor(hc, human: isMine && f.homeId == c.id),
-        awaySquad: picksFor(ac, human: isMine && f.awayId == c.id),
-        homeBench: benchFor(hc, human: isMine && f.homeId == c.id),
-        awayBench: benchFor(ac, human: isMine && f.awayId == c.id),
+    final pending = roundFixtures
+        .where((f) => !results.containsKey(f.id))
+        .toList();
+    for (final r in simulateRound(
+      roundInputFor(pending, roundNo: currentRound),
+    )) {
+      final f = pending.firstWhere(
+        (x) => x.homeId == r.homeId && x.awayId == r.awayId,
+        orElse: () => pending.first,
       );
-      results[f.id] = res;
+      results[f.id] = r;
     }
     final myRes = results[mine.id];
     if (myRes != null) {
@@ -1840,7 +2440,8 @@ class AppState extends ChangeNotifier {
         playerApps[id] = (playerApps[id] ?? 0) + 1;
       }
       _applyDiscipline(myRes);
-      final won = (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >
+      final won =
+          (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >
           (myRes.homeId == c.id ? myRes.awayGoals : myRes.homeGoals);
       final drew = myRes.homeGoals == myRes.awayGoals;
       _tickPlayers(won: won, drew: drew, lost: !won && !drew);
@@ -1859,11 +2460,268 @@ class AppState extends ChangeNotifier {
     final sponsor = sponsorIncome;
     budget += sponsor;
     seasonSponsor += sponsor;
+    _settleDebt();
     return results[mine.id];
   }
 
+  // ---------- the scout: the third way to buy a player ----------
+  static const int scoutPrice = 120000;
+  static const Duration scoutTime = Duration(hours: 1);
+  DateTime? scoutEndsAt;
+  final List<String> scoutIds = [];
+
+  /// Legends already dropped into this season's market, so nobody appears twice.
+  final List<String> legendSeen = [];
+
+  /// How often a group of legends drops: every few rounds, at random.
+  static const int legendDropEvery = 4;
+
+  /// The league ledger: one agreed result per match. Swapped for the in-memory
+  /// version in tests and when there is no account.
+  /// Starts in memory; main() swaps in the Firestore ledger once Firebase is
+  /// up, so nothing constructs a Firestore client before the app exists.
+  MatchLedger ledger = MemoryLedger();
+  static const String seasonId = '2026-2027';
+
+  /// A due round has not been received from the game server.
+  bool roundAwaitingFirstOpen = false;
+
+  /// Season ratings, summed per player, so the average can be shown and kept.
+  final Map<String, double> ratingSum = {};
+  final Map<String, int> ratingGames = {};
+
+  bool get scoutRunning =>
+      scoutEndsAt != null && DateTime.now().isBefore(scoutEndsAt!);
+  bool get scoutReady =>
+      scoutEndsAt != null && !DateTime.now().isBefore(scoutEndsAt!);
+
+  /// Sends the scout with up to six criteria. A blank criterion is simply not
+  /// applied, which is how OSM's scout works: set what you care about and
+  /// leave the rest open.
+  String? sendScout({
+    required String group,
+    required int minRating,
+    int? maxAge,
+    int? maxValue,
+    String nat = 'ALL', // ALL | EG | FOREIGN
+    int? clubId,
+  }) {
+    if (scoutRunning) return 'BUSY';
+    if (budget < scoutPrice) return 'MONEY';
+    budget -= scoutPrice;
+    final r = Random(DateTime.now().millisecondsSinceEpoch);
+    bool fits(Player p) {
+      if (group != 'ALL' && p.grp != group) return false;
+      if ((p.rating ?? 0) < minRating) return false;
+      if (maxAge != null && (p.age ?? 99) > maxAge) return false;
+      if (maxValue != null && marketValue(p) > maxValue) return false;
+      final isEg =
+          (p.nat ?? '') == 'EG' || (p.nat ?? '').toLowerCase() == 'egypt';
+      if (nat == 'EG' && !isEg) return false;
+      if (nat == 'FOREIGN' && isEg) return false;
+      if (clubId != null && !_clubHasPlayer(clubId, p.id)) return false;
+      return true;
+    }
+
+    final pool = <Player>[];
+    for (final c in clubs) {
+      if (c.id == club?.id) continue;
+      for (final p in c.players) {
+        if (!fits(p)) continue;
+        pool.add(p);
+      }
+    }
+    // OSM: when nothing matches exactly, the scout brings players close to the
+    // brief rather than an empty list. Paid money never comes back empty-handed.
+    if (pool.isEmpty) {
+      for (final c in clubs) {
+        if (c.id == club?.id) continue;
+        for (final p in c.players) {
+          if (group != 'ALL' && p.grp != group) continue;
+          pool.add(p);
+        }
+      }
+    }
+    if (pool.isEmpty) {
+      for (final c in clubs) {
+        if (c.id == club?.id) continue;
+        pool.addAll(c.players);
+      }
+    }
+    if (pool.isEmpty) {
+      budget += scoutPrice;
+      return 'EMPTY';
+    }
+    pool.shuffle(r);
+    scoutIds
+      ..clear()
+      ..addAll(pool.take(3).map((p) => p.id));
+    // OSM: a player the scout finds goes on the transfer list, not into a
+    // private envelope. Rivals can sign him, so he has to be visible.
+    for (final id in scoutIds) {
+      if (market.any((l) => l.playerId == id)) continue;
+      final p = playerById(id);
+      if (p == null) continue;
+      market.add(Listing(id, _ownerClubOf(id) ?? 0, scoutFeeFor(p), 3));
+    }
+    scoutEndsAt = DateTime.now().add(scoutTime);
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// What the scout costs to sign a player he found: his value plus a fee.
+  int scoutFeeFor(Player p) => (marketValue(p) * 1.15).round();
+
+  int? _ownerClubOf(String playerId) {
+    for (final c in clubs) {
+      for (final p in c.players) {
+        if (p.id == playerId) return c.id;
+      }
+    }
+    return null;
+  }
+
+  bool _clubHasPlayer(int clubId, String playerId) =>
+      _ownerClubOf(playerId) == clubId;
+
+  String? signScouted(String playerId) {
+    final p = playerById(playerId);
+    if (p == null) return 'UNKNOWN';
+    final from = clubOfPlayer(playerId);
+    if (from == null || from.id == club?.id) return 'UNKNOWN';
+    if ((club?.players.length ?? 0) >= maxSquad) return 'FULL';
+    final fee = scoutFeeFor(p);
+    if (budget < fee) return 'MONEY';
+    budget -= fee;
+    from.players.removeWhere((x) => x.id == playerId);
+    club!.players.add(p);
+    bought.add(playerId);
+    scoutIds.remove(playerId);
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// Legends standing in the market right now: the ones with a live listing.
+  List<Player> get legendsOnMarket {
+    final out = <Player>[];
+    for (final l in market) {
+      if (!l.playerId.startsWith('legend')) continue;
+      final p = LegendPool.byId(l.playerId);
+      if (p != null) out.add(p);
+    }
+    return out;
+  }
+
+  int? legendPrice(String id) {
+    for (final l in market) {
+      if (l.playerId == id) return l.price;
+    }
+    return null;
+  }
+
+  /// Signs a legend from the market at his listing price.
+  String? buyLegend(String id) {
+    final p = LegendPool.byId(id);
+    if (p == null) return 'UNKNOWN';
+    final price = legendPrice(id);
+    if (price == null) return 'GONE';
+    if ((club?.players.length ?? 0) >= maxSquad) return 'FULL';
+    if (budget < price) return 'MONEY';
+    budget -= price;
+    club!.players.add(p);
+    bought.add(id);
+    market.removeWhere((l) => l.playerId == id);
+    Notifications.I.push(GameNotices.sold(p.ar, p.en));
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  // ---------- staff: the doctor and the lawyer ----------
+  DateTime? lastTreatmentAt;
+  DateTime? lastAppealAt;
+  static const int doctorPrice = 150000;
+  static const int lawyerPrice = 200000;
+  static const Duration staffCooldown = Duration(hours: 8);
+
+  bool get doctorReady =>
+      lastTreatmentAt == null ||
+      DateTime.now().difference(lastTreatmentAt!) >= staffCooldown;
+  bool get lawyerReady =>
+      lastAppealAt == null ||
+      DateTime.now().difference(lastAppealAt!) >= staffCooldown;
+
+  /// The doctor cuts one to three days off an injury, one player every eight
+  /// hours, paid from the club account.
+  String? treatInjury(Player p) {
+    if (!injured(p.id)) return 'NOT_INJURED';
+    if (!doctorReady) return 'WAIT';
+    if (budget < doctorPrice) return 'MONEY';
+    budget -= doctorPrice;
+    final cut = 1 + Random().nextInt(3);
+    final left = (injuryDays[p.id] ?? 0) - cut;
+    if (left <= 0) {
+      injuryDays.remove(p.id);
+    } else {
+      injuryDays[p.id] = left;
+    }
+    lastTreatmentAt = DateTime.now();
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// The lawyer appeals a ban: it may come down by a match or stay as it is.
+  String? appealBan(Player p) {
+    if (!suspended(p.id)) return 'NOT_SUSPENDED';
+    if (!lawyerReady) return 'WAIT';
+    if (budget < lawyerPrice) return 'MONEY';
+    budget -= lawyerPrice;
+    lastAppealAt = DateTime.now();
+    final r = Random(DateTime.now().millisecondsSinceEpoch);
+    if (r.nextBool()) {
+      final left = (banDays[p.id] ?? 0) - 1;
+      if (left <= 0) {
+        banDays.remove(p.id);
+      } else {
+        banDays[p.id] = left;
+      }
+    }
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// Test hook for the debt rule.
+  void settleDebtForTest() => _settleDebt();
+
+  /// OSM rule: a club in the red loses players for a token fee until it is
+  /// back in the black. Same here, one player per pass, cheapest first.
+  void _settleDebt() {
+    final c = club;
+    if (c == null || budget >= 0) return;
+    final pool = [...c.players]
+      ..sort((a, b) => marketValue(a).compareTo(marketValue(b)));
+    for (final p in pool) {
+      if (budget >= 0) break;
+      if (c.players.length <= 13) break;
+      final fee = (marketValue(p) * 0.25).round();
+      budget += fee;
+      c.players.removeWhere((x) => x.id == p.id);
+      sold.add(p.id);
+      lineup.removeWhere((k, v) => v == p.id);
+      lastSaleNote = '${p.ar}|${p.en}|$fee';
+      Notifications.I.push(GameNotices.sold(p.ar, p.en));
+    }
+    notifyListeners();
+  }
+
   void advanceRound() {
-    final maxRound = schedule.isEmpty ? 1 : schedule.map((f) => f.round).reduce(max);
+    final maxRound = schedule.isEmpty
+        ? 1
+        : schedule.map((f) => f.round).reduce(max);
     if (currentRound < maxRound) {
       currentRound++;
       notifyListeners();
@@ -1876,9 +2734,36 @@ class AppState extends ChangeNotifier {
     _maybeSplit();
     if (!splitDone) {
       return buildTable(
-          clubs.map((c) => c.id).toList(), results.values.toList());
+        clubs.map((c) => c.id).toList(),
+        results.values.toList(),
+      );
     }
     return [...groupTable(champGroup), ...groupTable(relGroup)];
+  }
+
+  /// The board's target for a club, read from where the club stands in the
+  /// league's own strength order at the start of the season. Nothing invented:
+  /// the bands are the league's own split (top 7 make the championship group)
+  /// and the relegation places at the bottom.
+  ({String ar, String en, int target}) seasonGoalFor(int clubId) {
+    final order = [...?league?.clubs]
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    final idx = order.indexWhere((c) => c.id == clubId);
+    final place = idx < 0 ? order.length : idx + 1;
+    if (place <= 3) {
+      return (ar: 'الفوز بالدوري', en: 'Win the league', target: 1);
+    }
+    if (place <= championshipSize) {
+      return (
+        ar: 'التأهل للمجموعة الأولى',
+        en: 'Reach the championship group',
+        target: championshipSize,
+      );
+    }
+    if (place <= order.length - 3) {
+      return (ar: 'مركز في النص', en: 'Finish mid-table', target: 14);
+    }
+    return (ar: 'البقاء في الدوري', en: 'Stay up', target: 18);
   }
 
   int rankOf(int clubId) {
@@ -1898,10 +2783,9 @@ class AppState extends ChangeNotifier {
     var played = 0, wins = 0, draws = 0, losses = 0, gf = 0, ga = 0, clean = 0;
     var streak = 0, best = 0;
     if (me != null && schedule.isNotEmpty) {
-      final mine = schedule
-          .where((f) => f.homeId == me || f.awayId == me)
-          .toList()
-        ..sort((a, b) => a.round.compareTo(b.round));
+      final mine =
+          schedule.where((f) => f.homeId == me || f.awayId == me).toList()
+            ..sort((a, b) => a.round.compareTo(b.round));
       for (final f in mine) {
         final r = results[f.id];
         if (r == null) continue;
@@ -1980,6 +2864,27 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  Future<String?> _submitSelectedLineup(String uid) async {
+    final c = club;
+    if (c == null || !lineupComplete || settingsLocked || myFixture == null)
+      return null;
+    final round = currentRound;
+    final entry = ClubRoundInput(
+      clubId: c.id,
+      setup: setupFor(c, human: true),
+      squad: picksFor(c, human: true),
+      bench: benchFor(c, human: true),
+      pitchBoost: pitchHomeBoost,
+    );
+    return gameRepo.submitRoundLineup(
+      seasonId: seasonId,
+      round: round,
+      clubId: c.id,
+      uid: uid,
+      payload: jsonEncode(clubRoundJson(entry)),
+    );
+  }
+
   Future<void> _persist() async {
     if (!firebaseReady) return;
     String? uid;
@@ -1989,11 +2894,28 @@ class AppState extends ChangeNotifier {
       return;
     }
     if (uid == null) return;
+    final mine = club;
+    if (mine != null) {
+      // Keep the server's copy of this club current: it is what a purchase
+      // settles against.
+      unawaited(
+        gameRepo.writeClub(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: mine.id,
+          budget: budget,
+          playerIds: mine.players.map((p) => p.id).toList(),
+        ),
+      );
+    }
     saving = true;
     final state = GameState(
       clubId: club?.id,
+      schemaVersion: 2,
       round: currentRound,
-      results: results.map((k, v) => MapEntry(k, '${v.homeGoals}-${v.awayGoals}')),
+      results: results.map(
+        (k, v) => MapEntry(k, '${v.homeGoals}-${v.awayGoals}'),
+      ),
       lineup: Map<String, String>.from(lineup),
       tactic: tactic,
       press: press,
@@ -2010,10 +2932,11 @@ class AppState extends ChangeNotifier {
       offsideTrap: offsideTrap,
       tackling: tackling,
       trainingFocus: trainingFocus,
-      trainingSlots: {
-        for (var i = 0; i < trainingSlots.length; i++)
-          '$i': trainingSlots[i].join(','),
-      },
+      sessions: [
+        for (final x in sessions)
+          if (x != null) x.encode(),
+      ],
+      trainPoints: Map<String, int>.from(trainPoints),
       devPoints: devPoints,
       boosts: Map<String, int>.from(boosts),
       budget: budget,
@@ -2033,6 +2956,7 @@ class AppState extends ChangeNotifier {
           .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
           .toList(),
       cupRound: cupRound,
+      cupSettled: cupSettled.toList(),
       cupChampion: cupChampionId,
       superHome: superHomeId,
       superAway: superAwayId,
@@ -2043,12 +2967,21 @@ class AppState extends ChangeNotifier {
       sold: sold.toList(),
       seasonStart: seasonStart?.toIso8601String(),
       lastPlayedDay: lastPlayedDay,
+      lastTickDayNo: lastTickDayNo,
+      lastOfficialRound: lastOfficialRound,
+      matchWatched: matchWatched,
+      scoutEnds: scoutEndsAt?.millisecondsSinceEpoch,
+      scoutIds: List<String>.from(scoutIds),
+      ratingSum: Map<String, double>.from(ratingSum),
+      ratingGames: Map<String, int>.from(ratingGames),
+      legendSeen: List<String>.from(legendSeen),
+      legendDropRound: legendDropRound,
       claimedMissions: claimedMissions.toList(),
-      seasonClubIds:
-          (_seasonClubs ?? const <Club>[]).map((c) => c.id).toList(),
+      seasonClubIds: (_seasonClubs ?? const <Club>[]).map((c) => c.id).toList(),
       seasonNumber: seasonNumber,
     );
-    final err = await gameRepo.save(uid, state);
+    final err =
+        await gameRepo.save(uid, state) ?? await _submitSelectedLineup(uid);
     if (err != null) {
       saveError = err;
       notifyListeners();
@@ -2056,32 +2989,33 @@ class AppState extends ChangeNotifier {
       saveError = null;
       notifyListeners();
     }
-    final mine = myFixture;
-    if (mine != null) {
-      final r = results[mine.id];
-      if (r != null) {
-        final ok = await gameRepo.claimMatch(
-          uid: uid,
-          seasonId: '2026-2027',
-          matchId: mine.id,
-          homeId: mine.homeId,
-          awayId: mine.awayId,
-          homeGoals: r.homeGoals,
-          awayGoals: r.awayGoals,
-          round: mine.round,
-        );
-        if (!ok) {
-          saveError = 'MATCH_WRITE';
-          notifyListeners();
-        }
-      }
-    }
     saving = false;
   }
 
   Future<void> restore(GameState g) async {
     currentRound = g.round;
+    lastOfficialRound = g.lastOfficialRound;
     lastPlayedDay = g.lastPlayedDay;
+    if (lastTickDayNo == 0) {
+      lastTickDayNo = g.lastTickDayNo > 0 ? g.lastTickDayNo : seasonDay;
+    }
+    matchWatched = g.matchWatched;
+    scoutEndsAt = g.scoutEnds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(g.scoutEnds!);
+    scoutIds
+      ..clear()
+      ..addAll(g.scoutIds);
+    ratingSum
+      ..clear()
+      ..addAll(g.ratingSum);
+    ratingGames
+      ..clear()
+      ..addAll(g.ratingGames);
+    legendSeen
+      ..clear()
+      ..addAll(g.legendSeen);
+    legendDropRound = g.legendDropRound;
     tactic = g.tactic;
     press = g.press;
     formationCode = g.formation;
@@ -2097,13 +3031,18 @@ class AppState extends ChangeNotifier {
     offsideTrap = g.offsideTrap;
     tackling = g.tackling;
     trainingFocus = g.trainingFocus;
-    for (var i = 0; i < trainingSlots.length; i++) {
-      trainingSlots[i]
-        ..clear()
-        ..addAll((g.trainingSlots['$i'] ?? '')
-            .split(',')
-            .where((id) => id.isNotEmpty));
+    for (var i = 0; i < sessions.length; i++) {
+      sessions[i] = null;
     }
+    for (final raw in g.sessions) {
+      final x = TrainingSession.decode(raw);
+      if (x != null && x.slot >= 0 && x.slot < sessions.length) {
+        sessions[x.slot] = x;
+      }
+    }
+    trainPoints
+      ..clear()
+      ..addAll(g.trainPoints);
     devPoints = g.devPoints;
     boosts
       ..clear()
@@ -2140,6 +3079,9 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(g.specialists);
     cupRound = g.cupRound;
+    cupSettled
+      ..clear()
+      ..addAll(g.cupSettled);
     cupChampionId = g.cupChampion;
     superHomeId = g.superHome;
     superAwayId = g.superAway;
@@ -2150,8 +3092,11 @@ class AppState extends ChangeNotifier {
     for (final row in g.cup) {
       final parts = row.split('|');
       if (parts.length < 4) continue;
-      final t = CupTie(int.tryParse(parts[0]) ?? 0,
-          int.tryParse(parts[1]) ?? 0, int.tryParse(parts[2]) ?? 0);
+      final t = CupTie(
+        int.tryParse(parts[0]) ?? 0,
+        int.tryParse(parts[1]) ?? 0,
+        int.tryParse(parts[2]) ?? 0,
+      );
       final sc = parts[3].split('-');
       if (sc.length >= 4) {
         t.homeGoals = int.tryParse(sc[0]);
@@ -2165,7 +3110,6 @@ class AppState extends ChangeNotifier {
       }
       cupTies.add(t);
     }
-    if (cupTies.isEmpty) _buildCup();
     bought
       ..clear()
       ..addAll(g.bought);
@@ -2173,7 +3117,23 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(g.sold);
     _applyTransfers();
-    seasonStart = g.seasonStart == null ? null : DateTime.tryParse(g.seasonStart!);
+    seasonStart = g.seasonStart == null
+        ? null
+        : DateTime.tryParse(g.seasonStart!);
+    // A save from before the preparation days were dropped carries a start
+    // date that assumes round one is three days in. Move it up once, so the
+    // season does not jump three rounds the first time the new build opens.
+    if (g.schemaVersion < 2 && seasonStart != null) {
+      seasonStart = seasonStart!.add(
+        const Duration(days: AppState.prepDays + 3),
+      );
+      lastTickDayNo = seasonDay;
+    }
+    if (cupTies.any((tie) => tie.homeId >= 9001 || tie.awayId >= 9001)) {
+      // Existing legacy cup ties keep their stored clubs until a new season.
+      _buildCupExtras();
+    }
+    if (cupTies.isEmpty) _buildCup();
     lineup.clear();
     lineup.addAll(g.lineup);
     pruneLineup();
@@ -2252,13 +3212,15 @@ class AppState extends ChangeNotifier {
         // Screenshot build: force reckless tackling so reds and the tactical
         // change show up in the demo match.
         if (Uri.base.queryParameters['red'] == '1') tackling = 'reckless';
-        _buildCup();
+        _initAiClubs();
         currentRound = 1;
+        lastOfficialRound = 0;
         results.clear();
-        // The game always opens on round one, day one: three preparation
-        // days, then round 1 on day four. A screenshot that needs a season in
-        // progress asks for it explicitly with ?played=<rounds>.
+        // The game always opens on round one, day one. A screenshot that needs
+        // a season in progress asks for it with ?played=<rounds>.
         seasonStart = DateTime.now();
+        // The cup draw is seeded by the season start, so draw it after it.
+        _buildCup();
         lastTickDayNo = 0;
         final played =
             int.tryParse(Uri.base.queryParameters['played'] ?? '') ?? 0;
@@ -2272,6 +3234,23 @@ class AppState extends ChangeNotifier {
           currentRound++;
         }
         if (played > 0) _syncCup();
+        // Screenshot build: ?today=1 plays the current round as well, so the
+        // match report can be opened and read.
+        // Screenshot build: the two league-ledger states, without waiting for
+        // a second device to write a result.
+        if (Uri.base.queryParameters['legends'] == '1') {
+          currentRound = 5;
+          seasonStart = DateTime.now();
+          dropLegendsIfDue();
+        }
+        if (Uri.base.queryParameters['waiting'] == '1') {
+          roundAwaitingFirstOpen = true;
+        }
+        if (Uri.base.queryParameters['today'] == '1') {
+          _simulateRound();
+          currentRound++;
+          _syncCup();
+        }
       }
       // The demo plays nine rounds, and an injury can empty a slot on the way,
       // so the screenshot build tops the eleven back up.
@@ -2344,23 +3323,127 @@ class AppState extends ChangeNotifier {
 
   Future<void> signIn(String email, String password) async {
     await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: email.trim(), password: password);
+      email: email.trim(),
+      password: password,
+    );
   }
 
   Future<void> signUp(String email, String password) async {
-    final cred = await FirebaseAuth.instance
-        .createUserWithEmailAndPassword(email: email.trim(), password: password);
+    final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
     final prefix = email.trim().split('@').first;
     await cred.user?.updateDisplayName(prefix);
   }
 
+  /// The project's OAuth web client. On Android Google sign-in returns the id
+  /// token through it (serverClientId); on the web it is the client id itself.
+  static const String googleClientId =
+      '303761148586-2ihk5esp15upk0g2s7mouilskbe99o4n.apps.googleusercontent.com';
+
+  /// Signs in with a Google account and links it to the same Firebase user.
+  /// Returns false when the manager closed the Google sheet.
+  Future<bool> signInWithGoogle() async {
+    final google = GoogleSignIn(
+      clientId: kIsWeb ? googleClientId : null,
+      serverClientId: googleClientId,
+    );
+    final account = await google.signIn();
+    if (account == null) return false;
+    final auth = await account.authentication;
+    final credential = GoogleAuthProvider.credential(
+      idToken: auth.idToken,
+      accessToken: auth.accessToken,
+    );
+    await FirebaseAuth.instance.signInWithCredential(credential);
+    return true;
+  }
+
   Future<void> signOut() async {
+    try {
+      await GoogleSignIn().signOut();
+    } catch (_) {}
     await FirebaseAuth.instance.signOut();
     user = null;
     club = null;
     league = null;
     lineup.clear();
     notifyListeners();
+  }
+
+  // ---------- the analyst on a club the game runs itself ----------
+  DateTime? aiScoutEndsAt;
+  int aiScoutClub = 0;
+
+  bool get aiScoutRunning =>
+      aiScoutEndsAt != null && DateTime.now().isBefore(aiScoutEndsAt!);
+  bool get aiScoutReady =>
+      aiScoutEndsAt != null && !DateTime.now().isBefore(aiScoutEndsAt!);
+
+  /// An hour with the analyst on a club the game runs. Paid from the club
+  /// account like any other order.
+  String? startAiScout(int clubId) {
+    if (aiScoutRunning) return 'BUSY';
+    if (!spendGameMoney(Scouting.analystPrice)) return 'MONEY';
+    aiScoutClub = clubId;
+    aiScoutEndsAt = DateTime.now().add(Scouting.analystTime);
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// The launch reset, run once when the final version goes out: the shared
+  /// season and every club booking are wiped on the server, this manager's
+  /// saved game is deleted, and the app is left on the club pick with the
+  /// season not started. The first manager who signs after it starts day one.
+  Future<bool> resetSeasonForLaunch() async {
+    final ok = await SeasonCloud.I.resetForLaunch();
+    final uid = uidOrEmpty;
+    if (uid.isNotEmpty) {
+      await gameRepo.clear(uid);
+    }
+    club = null;
+    results.clear();
+    currentRound = 1;
+    seasonStart = null;
+    lastPlayedDay = null;
+    lastTickDayNo = 0;
+    matchWatched = false;
+    lineup.clear();
+    market.clear();
+    myAsks.clear();
+    bought.clear();
+    sold.clear();
+    cupTies.clear();
+    claimedMissions.clear();
+    fitness.clear();
+    morale.clear();
+    injuryDays.clear();
+    yellows.clear();
+    banDays.clear();
+    boosts.clear();
+    progress.clear();
+    for (var i = 0; i < sessions.length; i++) {
+      sessions[i] = null;
+    }
+    trainPoints.clear();
+    _sessionsToday.clear();
+    budget = Economy.startingBudget;
+    capacityLevel = 0;
+    pitchLevel = 0;
+    trainingLevel = 0;
+    capacityBuildDays = 0;
+    pitchBuildDays = 0;
+    trainingBuildDays = 0;
+    lastMatchIncome = 0;
+    seasonIncome = 0;
+    seasonWages = 0;
+    seasonSponsor = 0;
+    seasonNumber = 1;
+    devPoints = 3;
+    notifyListeners();
+    return ok;
   }
 
   void _applyTransfers() {
@@ -2378,31 +3461,44 @@ class AppState extends ChangeNotifier {
     lineup.removeWhere((k, v) => sold.contains(v));
   }
 
-  /// Takes the club for this manager. False when another manager already has
-  /// it: the club is exclusive, claimed in a Firestore transaction.
+  /// Takes the club for this manager. The club is exclusive, claimed in a
+  /// Firestore transaction: [lastClaim] says whether it was taken by somebody
+  /// else or the claim itself could not go through.
+  ClaimOutcome lastClaim = ClaimOutcome.ok;
+
   Future<bool> pickClub(Club c) async {
+    lastClaim = ClaimOutcome.ok;
     if (firebaseReady) {
       final start = await SeasonCloud.I.ensureSeasonStart();
       final uid = _uid();
       if (uid != null) {
-        final ok = await SeasonCloud.I.claimClub(
-            uid: uid, displayName: user?.name ?? '', clubId: c.id);
-        if (!ok) return false;
+        final claim = await SeasonCloud.I.claimClub(
+          uid: uid,
+          displayName: user?.name ?? '',
+          clubId: c.id,
+        );
+        lastClaim = claim;
+        if (claim != ClaimOutcome.ok) return false;
       }
       // One season for everybody: a manager who joins late joins the calendar
       // where it is today and plays the rounds that are left.
       seasonStart = start ?? DateTime.now();
-      currentRound =
-          SeasonCloud.I.roundFor(seasonStart!, maxRound: leagueRounds);
+      currentRound = SeasonCloud.I.roundFor(
+        seasonStart!,
+        maxRound: leagueRounds,
+      );
     } else {
       seasonStart = DateTime.now();
       currentRound = 1;
     }
     club = c;
+    lastOfficialRound = 0;
     _publishProfile(c);
     lastTickDayNo = 0;
     results.clear();
-    budget = 45000000 + ((c.rating ?? 50) * 900000).round();
+    budget =
+        Economy.aiStartingBudget +
+        ((c.rating ?? 50) * Economy.aiStartingBudgetPerRating).round();
     capacityLevel = 0;
     pitchLevel = 0;
     trainingLevel = 0;
@@ -2419,6 +3515,7 @@ class AppState extends ChangeNotifier {
     bought.clear();
     sold.clear();
     _buildCup();
+    _initAiClubs();
     // The manager builds the eleven himself; nothing is filled in for him.
     lineup.clear();
     notifyListeners();
@@ -2498,8 +3595,11 @@ class AppState extends ChangeNotifier {
       return;
     }
     if (uid == null) return;
-    await gameRepo.publishProfile(uid,
-        displayName: user?.name ?? '', clubId: c.id);
+    await gameRepo.publishProfile(
+      uid,
+      displayName: user?.name ?? '',
+      clubId: c.id,
+    );
   }
 
   ManagersWatcher? _managers;
@@ -2508,11 +3608,14 @@ class AppState extends ChangeNotifier {
   /// device last looked. One notice per new manager.
   void watchNewManagers() {
     if (!firebaseReady) return;
-    _managers ??= ManagersWatcher(onNew: (name, clubId) {
-      final c = clubById(clubId);
-      Notifications.I.push(
-          GameNotices.newManager(name, c?.ar ?? '', c?.en ?? ''));
-    });
+    _managers ??= ManagersWatcher(
+      onNew: (name, clubId) {
+        final c = clubById(clubId);
+        Notifications.I.push(
+          GameNotices.newManager(name, c?.ar ?? '', c?.en ?? ''),
+        );
+      },
+    );
     _managers!.start();
   }
 
@@ -2532,14 +3635,39 @@ class AppState extends ChangeNotifier {
       out.add(p);
     }
     return out
-        .map((p) => PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()))
+        .map(
+          (p) =>
+              PlayerPick(p.id, p.ar, p.en, p.grp, effectiveRating(p).round()),
+        )
         .toList();
+  }
+
+  /// The bench as full players, for the lineup screen: same seven, same order,
+  /// with the photo, position and market value the manager picks from.
+  List<Player> benchPlayersFor(Club c) {
+    final picks = benchFor(c, human: true);
+    final out = <Player>[];
+    for (final pk in picks) {
+      for (final p in c.players) {
+        if (p.id == pk.id) {
+          out.add(p);
+          break;
+        }
+      }
+    }
+    return out;
   }
 
   /// From kick off until the manager has watched the match, the tactics and
   /// the eleven are closed: the match is already being played.
   bool matchWatched = false;
-  bool get lineupLocked => !matchWatched && lastPlayedDay == todayKey;
+
+  /// Kick-off has passed and the round has not been played yet: the sheet is
+  /// in, the manager can no longer change his eleven or his tactics.
+  bool get settingsLocked => matchDue && lastPlayedDay != todayKey;
+
+  bool get lineupLocked =>
+      settingsLocked || (!matchWatched && lastPlayedDay == todayKey);
 
   void markMatchWatched() {
     if (!matchWatched) {
@@ -2569,7 +3697,12 @@ class AppState extends ChangeNotifier {
     'P': [],
   };
 
-  static const Map<String, int> _lineOf = {'GK': 0, 'DEF': 1, 'MID': 2, 'FWD': 3};
+  static const Map<String, int> _lineOf = {
+    'GK': 0,
+    'DEF': 1,
+    'MID': 2,
+    'FWD': 3,
+  };
 
   /// Is this player standing in the exact role the slot asks for?
   bool _exactRole(Slot slot, Player p) {
@@ -2611,7 +3744,9 @@ class AppState extends ChangeNotifier {
       if (p == null) continue;
       final pen = slotPenalty(slot, p);
       if (pen == 0) continue;
-      out.add('${p.ar} (${p.posAr}) في مركز ${slot.labelAr} — خصم \u2066${pen.toStringAsFixed(1)}\u2069');
+      out.add(
+        '${p.ar} (${p.posAr}) في مركز ${slot.labelAr} — خصم \u2066${pen.toStringAsFixed(1)}\u2069',
+      );
     }
     return out;
   }
@@ -2642,7 +3777,10 @@ class AppState extends ChangeNotifier {
     final out = <String, String>{};
     final used = <String>{};
     for (final slot in slots) {
-      final pool = c.ofGroup(slot.group).where((p) => !used.contains(p.id)).toList();
+      final pool = c
+          .ofGroup(slot.group)
+          .where((p) => !used.contains(p.id))
+          .toList();
       if (pool.isEmpty) continue;
       pool.sort((a, b) => _roleScore(slot, b).compareTo(_roleScore(slot, a)));
       out[slot.key] = pool.first.id;
@@ -2659,7 +3797,10 @@ class AppState extends ChangeNotifier {
     final used = lineup.values.toSet();
     for (final slot in slots) {
       if (lineup[slot.key] != null) continue;
-      final pool = c.ofGroup(slot.group).where((p) => !used.contains(p.id)).toList();
+      final pool = c
+          .ofGroup(slot.group)
+          .where((p) => !used.contains(p.id))
+          .toList();
       if (pool.isEmpty) continue;
       pool.sort((a, b) => _roleScore(slot, b).compareTo(_roleScore(slot, a)));
       lineup[slot.key] = pool.first.id;
@@ -2679,18 +3820,23 @@ class AppState extends ChangeNotifier {
     for (final slot in slots) {
       if (lineup[slot.key] != null) continue;
       final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
-      final exact = c.players
-          .where((p) =>
-              !used.contains(p.id) &&
-              p.grp == slot.group &&
-              prefs.isNotEmpty &&
-              prefs.first == p.pos)
-          .toList()
-        ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+      final exact =
+          c.players
+              .where(
+                (p) =>
+                    !used.contains(p.id) &&
+                    p.grp == slot.group &&
+                    prefs.isNotEmpty &&
+                    prefs.first == p.pos,
+              )
+              .toList()
+            ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
       final pool = exact.isNotEmpty
           ? exact
-          : (c.players.where((p) => !used.contains(p.id) && p.grp == slot.group).toList()
-            ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0)));
+          : (c.players
+                .where((p) => !used.contains(p.id) && p.grp == slot.group)
+                .toList()
+              ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0)));
       if (pool.isEmpty) continue;
       lineup[slot.key] = pool.first.id;
       used.add(pool.first.id);
@@ -2769,7 +3915,8 @@ class AppState extends ChangeNotifier {
     for (final slot in slots) {
       final id = lineup[slot.key];
       if (id != null && available(id)) continue;
-      final pool = c.ofGroup(slot.group)
+      final pool = c
+          .ofGroup(slot.group)
           .where((p) => available(p.id) && !used.contains(p.id))
           .toList();
       if (pool.isEmpty) continue;
@@ -2819,6 +3966,7 @@ class AppState extends ChangeNotifier {
   void setSlot(String slotKey, String playerId) {
     lineup[slotKey] = playerId;
     notifyListeners();
+    _persist();
   }
 
   void setTactic(String t) {
@@ -2851,4 +3999,88 @@ class Listing {
     if (price == null || days == null) return null;
     return Listing(p[0], int.tryParse(p[1]) ?? 0, price, days);
   }
+}
+
+/// One coach working with one player. The end time is stored, so a session
+/// finishes on its own clock whether the app was open or not.
+class TrainingSession {
+  final int slot;
+  final String coach; // GK | DEF | MID | FWD | ANY
+  final String playerId;
+  final DateTime startedAt;
+  final DateTime endsAt;
+  final int cost;
+  final int points;
+  bool settled;
+  bool claimed;
+  bool gainedRating;
+
+  TrainingSession({
+    required this.slot,
+    required this.coach,
+    required this.playerId,
+    required this.startedAt,
+    required this.endsAt,
+    required this.cost,
+    required this.points,
+    this.settled = false,
+    this.claimed = false,
+    this.gainedRating = false,
+  });
+
+  String encode() => [
+    slot,
+    coach,
+    playerId,
+    startedAt.millisecondsSinceEpoch,
+    endsAt.millisecondsSinceEpoch,
+    cost,
+    points,
+    settled ? 1 : 0,
+    claimed ? 1 : 0,
+    gainedRating ? 1 : 0,
+  ].join('|');
+
+  static TrainingSession? decode(String raw) {
+    final p = raw.split('|');
+    if (p.length < 7) return null;
+    final slot = int.tryParse(p[0]);
+    final start = int.tryParse(p[3]);
+    final end = int.tryParse(p[4]);
+    if (slot == null || start == null || end == null) return null;
+    return TrainingSession(
+      slot: slot,
+      coach: p[1],
+      playerId: p[2],
+      startedAt: DateTime.fromMillisecondsSinceEpoch(start),
+      endsAt: DateTime.fromMillisecondsSinceEpoch(end),
+      cost: int.tryParse(p[5]) ?? 0,
+      points: int.tryParse(p[6]) ?? 0,
+      settled: p.length > 7 && p[7] == '1',
+      claimed: p.length > 8 && p[8] == '1',
+      gainedRating: p.length > 9 && p[9] == '1',
+    );
+  }
+}
+
+/// A club the game runs itself: money, ground and plan, moving with the same
+/// numbers the manager's own club uses.
+class AiClub {
+  int budget;
+  int capacityLevel;
+  int pitchLevel;
+  int trainingLevel;
+  String formation;
+  String plan;
+  bool inCamp;
+
+  AiClub({
+    required this.budget,
+    required this.capacityLevel,
+    required this.pitchLevel,
+    required this.trainingLevel,
+    required this.formation,
+    required this.plan,
+    required this.inCamp,
+  });
 }

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:egyptleague/engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 
 TeamSetup side(int id, int tackling) => TeamSetup(
       clubId: id,

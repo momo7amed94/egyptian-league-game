@@ -6,6 +6,7 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/more_screens.dart';
+import 'scout_screen.dart';
 import '../team/player_sheet.dart';
 import '../team/player_screen.dart';
 
@@ -61,7 +62,23 @@ class _MarketScreenState extends State<MarketScreen> {
                   children: [
                     GoldChip(label: S.t('${rows.length} لاعب', '${rows.length} players')),
                     const Spacer(),
-                    GestureDetector(
+                    GestureDetector(behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ScoutScreen()),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: C.surface2,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: C.line),
+                        ),
+                        child: Text(S.t('سكاوت', 'Scout'),
+                            style: ts(size: 15, weight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    GestureDetector(behavior: HitTestBehavior.opaque, 
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const TransfersScreen()),
                       ),
@@ -79,9 +96,9 @@ class _MarketScreenState extends State<MarketScreen> {
                   ],
                 ),
               ),
-              const ScreenHeader(
-                title: 'السوق',
-                subtitle: 'كل لاعيبة الدوري · أسعار وتقييمات',
+              ScreenHeader(
+                title: S.t('السوق', 'Market'),
+                subtitle: S.t('كل لاعيبة الدوري · أسعار وتقييمات', 'Every league player · prices and ratings'),
                 showBack: false,
               ),
               Padding(
@@ -231,6 +248,10 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget _row(BuildContext context, MapEntry<Player, Club> e) {
     final p = e.key;
     final c = e.value;
+    final listing = AppState.I.market
+        .where((l) => l.playerId == p.id)
+        .cast<Listing?>()
+        .firstWhere((l) => true, orElse: () => null);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -283,11 +304,29 @@ class _MarketScreenState extends State<MarketScreen> {
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 96,
-                  child: Text(egpShort(p.value),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(egpShort(p.value),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: ts(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: C.accentSoft)),
+                      if (listing != null)
+                        Text(
+                            S.t('فاضل ${listing.daysLeft} جولات',
+                                '${listing.daysLeft} rounds left'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(
+                                size: 15,
+                                weight: FontWeight.w400,
+                                color: C.muted)),
+                    ],
+                  ),
                 ),
               ],
             ),

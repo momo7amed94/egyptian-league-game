@@ -3,6 +3,7 @@ import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
+import 'package:egypt_engine/missions.dart';
 import '../../widgets/common.dart';
 import '../settings/settings_screen.dart';
 
@@ -166,21 +167,28 @@ class ProfileScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('الإنجازات', 'Achievements'),
-                              style: ts(size: 19, weight: FontWeight.w700)),
-                          const SizedBox(height: 6),
-                          Text(
-                            S.t('30 إنجاز في 8 مجموعات. كل إنجاز بيدي فلوس جوه اللعبة.',
-                                '30 achievements across 8 groups. Each one pays in-game money.'),
-                            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+                          Row(
+                            children: [
+                              Text(S.t('الإنجازات', 'Achievements'),
+                                  style: ts(size: 19, weight: FontWeight.w700)),
+                              const Spacer(),
+                              Text(
+                                  '\u2066${_achievementsDone(s)}/${_achievementCount(s)}\u2069',
+                                  style: numStyle(
+                                      size: 16, color: C.accentSoft)),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              _ach(S.t('الماتشات', 'Matches')),
-                              _ach(S.t('الانتصارات', 'Wins')),
-                              _ach(S.t('الأهداف', 'Goals')),
-                              _ach(S.t('السوق', 'Market')),
+                              _ach(S.t('الماتشات', 'Matches'),
+                                  s.missionStats.played, 34),
+                              _ach(S.t('الانتصارات', 'Wins'),
+                                  s.missionStats.wins, 20),
+                              _ach(S.t('الأهداف', 'Goals'),
+                                  s.missionStats.goalsFor, 50),
+                              _ach(S.t('السوق', 'Market'),
+                                  s.missionStats.bought, 5),
                             ],
                           ),
                         ],
@@ -207,15 +215,27 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 2),
           Text(label,
               textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+              maxLines: 2,
+              style: ts(
+                  size: 15,
+                  height: 1.2,
+                  weight: FontWeight.w400,
+                  color: C.muted)),
         ],
       ),
     );
   }
 
-  Widget _ach(String label) {
+  int _achievementCount(AppState s) =>
+      s.missions.where((m) => m.def.group == MissionGroup.achievement).length;
+
+  int _achievementsDone(AppState s) => s.missions
+      .where((m) => m.def.group == MissionGroup.achievement && m.done)
+      .length;
+
+  Widget _ach(String label, int value, int target) {
+    final done = value >= target;
+    final shown = value > target ? target : value;
     return Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -227,7 +247,8 @@ class ProfileScreen extends StatelessWidget {
         ),
         child: Column(
           children: [
-            const Icon(Icons.lock_outline, size: 18, color: C.muted),
+            Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 18, color: done ? C.green : C.muted),
             const SizedBox(height: 6),
             Text(label,
                 textAlign: TextAlign.center,
@@ -235,7 +256,7 @@ class ProfileScreen extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: ts(size: 15, weight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text('0 / 4',
+            Text('\u2066$shown/$target\u2069',
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
           ],
         ),

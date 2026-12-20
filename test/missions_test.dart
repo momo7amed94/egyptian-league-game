@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:egyptleague/engine/missions.dart';
+import 'package:egypt_engine/missions.dart';
 
 void main() {
   test('a brand new season has nothing to claim', () {

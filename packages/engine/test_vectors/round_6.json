@@ -1,0 +1,301 @@
+{
+ "round": 6,
+ "referee": 2,
+ "fixtures": [
+  {
+   "round": 6,
+   "home_id": 1,
+   "away_id": 2
+  }
+ ],
+ "clubs": [
+  {
+   "club_id": 1,
+   "name_ar": "الأهلي",
+   "name_en": "Ahly",
+   "squad_rating": 78,
+   "xi_rating": 79.5,
+   "tactic": "attacking",
+   "press": "high",
+   "style_bonus": 1.2,
+   "tackling": 2,
+   "human": true,
+   "position_penalty": 0.0,
+   "pitch_boost": 0.04,
+   "squad": [
+    {
+     "id": "a0",
+     "name_ar": "a 0",
+     "name_en": "a p0",
+     "group": "GK",
+     "rating": 76
+    },
+    {
+     "id": "a1",
+     "name_ar": "a 1",
+     "name_en": "a p1",
+     "group": "DEF",
+     "rating": 77
+    },
+    {
+     "id": "a2",
+     "name_ar": "a 2",
+     "name_en": "a p2",
+     "group": "DEF",
+     "rating": 78
+    },
+    {
+     "id": "a3",
+     "name_ar": "a 3",
+     "name_en": "a p3",
+     "group": "DEF",
+     "rating": 79
+    },
+    {
+     "id": "a4",
+     "name_ar": "a 4",
+     "name_en": "a p4",
+     "group": "DEF",
+     "rating": 80
+    },
+    {
+     "id": "a5",
+     "name_ar": "a 5",
+     "name_en": "a p5",
+     "group": "MID",
+     "rating": 81
+    },
+    {
+     "id": "a6",
+     "name_ar": "a 6",
+     "name_en": "a p6",
+     "group": "MID",
+     "rating": 76
+    },
+    {
+     "id": "a7",
+     "name_ar": "a 7",
+     "name_en": "a p7",
+     "group": "MID",
+     "rating": 77
+    },
+    {
+     "id": "a8",
+     "name_ar": "a 8",
+     "name_en": "a p8",
+     "group": "FWD",
+     "rating": 78
+    },
+    {
+     "id": "a9",
+     "name_ar": "a 9",
+     "name_en": "a p9",
+     "group": "FWD",
+     "rating": 79
+    },
+    {
+     "id": "a10",
+     "name_ar": "a 10",
+     "name_en": "a p10",
+     "group": "FWD",
+     "rating": 80
+    }
+   ],
+   "bench": [
+    {
+     "id": "ab0",
+     "name_ar": "ab 0",
+     "name_en": "ab p0",
+     "group": "GK",
+     "rating": 70
+    },
+    {
+     "id": "ab1",
+     "name_ar": "ab 1",
+     "name_en": "ab p1",
+     "group": "DEF",
+     "rating": 71
+    },
+    {
+     "id": "ab2",
+     "name_ar": "ab 2",
+     "name_en": "ab p2",
+     "group": "DEF",
+     "rating": 72
+    },
+    {
+     "id": "ab3",
+     "name_ar": "ab 3",
+     "name_en": "ab p3",
+     "group": "DEF",
+     "rating": 73
+    },
+    {
+     "id": "ab4",
+     "name_ar": "ab 4",
+     "name_en": "ab p4",
+     "group": "DEF",
+     "rating": 74
+    },
+    {
+     "id": "ab5",
+     "name_ar": "ab 5",
+     "name_en": "ab p5",
+     "group": "MID",
+     "rating": 75
+    },
+    {
+     "id": "ab6",
+     "name_ar": "ab 6",
+     "name_en": "ab p6",
+     "group": "MID",
+     "rating": 70
+    }
+   ]
+  },
+  {
+   "club_id": 2,
+   "name_ar": "الزمالك",
+   "name_en": "Zamalek",
+   "squad_rating": 76,
+   "xi_rating": 77.0,
+   "tactic": "balanced",
+   "press": "mid",
+   "style_bonus": 0.4,
+   "tackling": 1,
+   "human": true,
+   "position_penalty": 1.5,
+   "pitch_boost": 0.0,
+   "squad": [
+    {
+     "id": "b0",
+     "name_ar": "b 0",
+     "name_en": "b p0",
+     "group": "GK",
+     "rating": 74
+    },
+    {
+     "id": "b1",
+     "name_ar": "b 1",
+     "name_en": "b p1",
+     "group": "DEF",
+     "rating": 75
+    },
+    {
+     "id": "b2",
+     "name_ar": "b 2",
+     "name_en": "b p2",
+     "group": "DEF",
+     "rating": 76
+    },
+    {
+     "id": "b3",
+     "name_ar": "b 3",
+     "name_en": "b p3",
+     "group": "DEF",
+     "rating": 77
+    },
+    {
+     "id": "b4",
+     "name_ar": "b 4",
+     "name_en": "b p4",
+     "group": "DEF",
+     "rating": 78
+    },
+    {
+     "id": "b5",
+     "name_ar": "b 5",
+     "name_en": "b p5",
+     "group": "MID",
+     "rating": 79
+    },
+    {
+     "id": "b6",
+     "name_ar": "b 6",
+     "name_en": "b p6",
+     "group": "MID",
+     "rating": 74
+    },
+    {
+     "id": "b7",
+     "name_ar": "b 7",
+     "name_en": "b p7",
+     "group": "MID",
+     "rating": 75
+    },
+    {
+     "id": "b8",
+     "name_ar": "b 8",
+     "name_en": "b p8",
+     "group": "FWD",
+     "rating": 76
+    },
+    {
+     "id": "b9",
+     "name_ar": "b 9",
+     "name_en": "b p9",
+     "group": "FWD",
+     "rating": 77
+    },
+    {
+     "id": "b10",
+     "name_ar": "b 10",
+     "name_en": "b p10",
+     "group": "FWD",
+     "rating": 78
+    }
+   ],
+   "bench": [
+    {
+     "id": "bb0",
+     "name_ar": "bb 0",
+     "name_en": "bb p0",
+     "group": "GK",
+     "rating": 68
+    },
+    {
+     "id": "bb1",
+     "name_ar": "bb 1",
+     "name_en": "bb p1",
+     "group": "DEF",
+     "rating": 69
+    },
+    {
+     "id": "bb2",
+     "name_ar": "bb 2",
+     "name_en": "bb p2",
+     "group": "DEF",
+     "rating": 70
+    },
+    {
+     "id": "bb3",
+     "name_ar": "bb 3",
+     "name_en": "bb p3",
+     "group": "DEF",
+     "rating": 71
+    },
+    {
+     "id": "bb4",
+     "name_ar": "bb 4",
+     "name_en": "bb p4",
+     "group": "DEF",
+     "rating": 72
+    },
+    {
+     "id": "bb5",
+     "name_ar": "bb 5",
+     "name_en": "bb p5",
+     "group": "MID",
+     "rating": 73
+    },
+    {
+     "id": "bb6",
+     "name_ar": "bb 6",
+     "name_en": "bb p6",
+     "group": "MID",
+     "rating": 68
+    }
+   ]
+  }
+ ]
+}

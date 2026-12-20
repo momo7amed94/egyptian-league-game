@@ -1,0 +1,26 @@
+{
+  "round": 6,
+  "count": 1,
+  "results": [
+    {
+      "home_id": 1,
+      "away_id": 2,
+      "home_goals": 4,
+      "away_goals": 1,
+      "possession": 55,
+      "shots": [
+        22,
+        17
+      ],
+      "on_target": [
+        5,
+        4
+      ],
+      "corners": [
+        9,
+        8
+      ],
+      "fingerprint": "1:2:4-1:55:22:17:39"
+    }
+  ]
+}

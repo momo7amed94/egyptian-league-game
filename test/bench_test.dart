@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
-import 'package:egyptleague/engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 
 TeamSetup setup(int id, double rating) => TeamSetup(
       clubId: id,
@@ -110,10 +110,14 @@ void main() {
     s.results.clear();
     s.currentRound = 1;
     s.lastPlayedDay = null;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: 10));
+    // before kick-off the sheet is still open
+    s.seasonStart = DateTime.now().add(const Duration(days: 1));
     s.fillLineupByPosition();
     s.matchWatched = false;
-    expect(s.lineupLocked, isFalse, reason: 'nothing played yet');
+    expect(s.lineupLocked, isFalse, reason: 'before kick-off the sheet is open');
+    // kick-off has passed and the round is not played: the sheet is in
+    s.seasonStart = DateTime.now().subtract(const Duration(days: 10));
+    expect(s.lineupLocked, isTrue, reason: 'kick-off closes the sheet');
     expect(s.syncToNow(), 1);
     expect(s.lineupLocked, isTrue, reason: 'the match is being played');
     s.markMatchWatched();

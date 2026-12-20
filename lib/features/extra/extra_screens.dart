@@ -44,7 +44,7 @@ class ClubValueScreen extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(S.t('إجمالي الدوري', 'League total'),
+                          Text(S.t('إجمالي قيمة اللاعبين', 'Total squad value'),
                               style: ts(size: 17, weight: FontWeight.w700)),
                           Text(egp(total),
                               style: numStyle(
@@ -211,288 +211,6 @@ class CompetitivenessScreen extends StatelessWidget {
   }
 }
 
-/// 22 — training
-class TrainingScreen extends StatelessWidget {
-  const TrainingScreen({super.key});
-
-  static const _focus = [
-    ('GK', 'مدرب الحراس', 'شغل على الحراسة والتصدي'),
-    ('DEF', 'مدرب الدفاع', 'شغل على التمركز والقطع'),
-    ('MID', 'مدرب الوسط', 'شغل على التمرير والاستحواذ'),
-    ('FWD', 'مدرب الهجوم', 'شغل على التسديد والحركة'),
-  ];
-
-  Widget _slotRow(BuildContext context, AppState s, int i) {
-    final ids = s.trainingSlots[i];
-    final names = ids
-        .map((id) {
-      final p = s.playerById(id);
-      if (p == null) return '';
-      return s.arabic ? p.ar : p.en;
-    })
-        .where((n) => n.isNotEmpty)
-        .toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: C.surface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => _pickPlayers(context, s, i),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: ids.isEmpty ? C.line : C.accent),
-            ),
-            child: Row(
-              children: [
-                Text(S.t('خانة ${i + 1}', 'Slot ${i + 1}'),
-                    style: ts(size: 15, weight: FontWeight.w700)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                      names.isEmpty
-                          ? S.t('فاضية', 'Empty')
-                          : names.join('، '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ts(
-                          size: 15,
-                          weight: FontWeight.w400,
-                          color: names.isEmpty ? C.muted : C.cream)),
-                ),
-                if (names.isNotEmpty)
-                  GestureDetector(
-                    onTap: () => s.clearTrainingSlots(),
-                    child: const Icon(Icons.close, size: 18, color: C.muted),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickPlayers(BuildContext context, AppState s, int slot) async {
-    final club = s.club;
-    if (club == null) return;
-    final players = [...club.players]
-      ..sort((a, b) => s.ratingOf(b).compareTo(s.ratingOf(a)));
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: C.surface,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(S.t('لاعيبة خانة ${slot + 1}', 'Players for slot ${slot + 1}'),
-                style: ts(size: 18, weight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            for (final p in players)
-              ListTile(
-                dense: true,
-                title: Text(s.arabic ? p.ar : p.en,
-                    style: ts(size: 15, weight: FontWeight.w600)),
-                subtitle: Text('${p.posAr} · ${s.ratingOf(p)}',
-                    style: ts(size: 15, color: C.muted)),
-                trailing: Icon(
-                    s.trainingSlots[slot].contains(p.id)
-                        ? Icons.check_circle
-                        : Icons.add_circle_outline,
-                    color: s.trainingSlots[slot].contains(p.id)
-                        ? C.accent
-                        : C.muted),
-                onTap: () {
-                  if (s.trainingSlots[slot].contains(p.id)) {
-                    s.removeFromTrainingSlot(slot, p.id);
-                  } else {
-                    s.addToTrainingSlot(slot, p.id);
-                  }
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppState.I;
-    final club = s.club;
-    if (club == null) return const SizedBox.shrink();
-    final players = [...club.players]..sort((a, b) => s.ratingOf(b).compareTo(s.ratingOf(a)));
-    return Scaffold(
-      body: AppBackground(
-        child: SafeArea(
-          child: ListenableBuilder(
-            listenable: s,
-            builder: (context, _) => Column(
-              children: [
-                ScreenHeader(
-                  trailing: const LangToggle(),
-                  title: S.t('التدريب والتطوير', 'Training and development'),
-                  subtitle: club.name(s.arabic),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                    children: [
-                      CardBox(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(S.t('نقاط التطوير', 'Development points'),
-                                      style: ts(size: 16, weight: FontWeight.w600)),
-                                ],
-                              ),
-                            ),
-                            Text('${s.devPoints}',
-                                style: numStyle(
-                                    size: 26, weight: FontWeight.w700, color: C.accentSoft)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      CardBox(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                                S.t('جلسات التدريب · 6 خانات',
-                                    'Training sessions · 6 slots'),
-                                style: ts(size: 18, weight: FontWeight.w700)),
-                            const SizedBox(height: 10),
-                            for (var i = 0; i < s.trainingSlots.length; i++)
-                              _slotRow(context, s, i),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                          S.t(
-                              'المدرب الشغال النهاردة · ملعب التدريب مستوى ${s.trainingLevel} من 3',
-                              'Coach at work today · training ground level ${s.trainingLevel} of 3'),
-                          style: ts(size: 18, weight: FontWeight.w700)),
-                      const SizedBox(height: 8),
-                      for (final f in _focus)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Material(
-                            color: s.trainingFocus == f.$1
-                                ? C.accent.withValues(alpha: 0.16)
-                                : C.surface.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(14),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: () => s.setTrainingFocus(f.$1),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 12),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                      color: s.trainingFocus == f.$1
-                                          ? C.accent
-                                          : C.line),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(f.$2,
-                                              style: ts(
-                                                  size: 16,
-                                                  weight: FontWeight.w700)),
-                                          const SizedBox(height: 2),
-                                          Text(f.$3,
-                                              style: ts(
-                                                  size: 15,
-                                                  weight: FontWeight.w400,
-                                                  color: C.muted)),
-                                        ],
-                                      ),
-                                    ),
-                                    if (s.trainingFocus == f.$1)
-                                      const Icon(Icons.check_circle,
-                                          color: C.accentSoft, size: 20),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      Text(S.t('التطوير', 'Develop'),
-                          style: ts(size: 18, weight: FontWeight.w700)),
-                      const SizedBox(height: 8),
-                      for (final p in players.take(12))
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: CardBox(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            child: Row(
-                              children: [
-                                RatingPill(rating: s.ratingOf(p), size: 40),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.ar,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: ts(size: 16, weight: FontWeight.w600)),
-                                      Text(
-                                          S.t('تطوّر ${s.progress[p.id] ?? 0} من 10',
-                                              '${s.progress[p.id] ?? 0} of 10 to next'),
-                                          style: ts(
-                                              size: 15,
-                                              weight: FontWeight.w400,
-                                              color: C.muted)),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                          S.t('لياقة \u2066${s.fitnessOf(p)}%\u2069 · مزاج \u2066${s.moraleOf(p)}%\u2069 · أهداف ${s.goalsOf(p)}',
-                                              'Fit ${s.fitnessOf(p)}% · Morale ${s.moraleOf(p)}% · Goals ${s.goalsOf(p)}'),
-                                          style: ts(
-                                              size: 15,
-                                              weight: FontWeight.w400,
-                                              color: C.muted)),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: s.devPoints <= 0
-                                      ? null
-                                      : () => s.spendDevPoint(p),
-                                  icon: const Icon(Icons.add_circle, size: 26),
-                                  color: C.accentSoft,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class FinanceScreen extends StatelessWidget {
   const FinanceScreen({super.key});
   @override
@@ -535,9 +253,19 @@ class FinanceScreen extends StatelessWidget {
                           const Divider(height: 20, color: C.line),
                           _row(S.t('المرتبات المدفوعة', 'Wages paid'), egp(s.seasonWages)),
                           const Divider(height: 20, color: C.line),
+                          _row(S.t('مكافآت الكأس', 'Cup money'),
+                              egp(s.cupMoneyThisSeason)),
+                          if (s.lastSeasonBonus > 0) ...[
+                            const Divider(height: 20, color: C.line),
+                            _row(S.t('بونص آخر الموسم', 'Last season bonus'),
+                                egp(s.lastSeasonBonus)),
+                          ],
+                          const Divider(height: 20, color: C.line),
                           _row(S.t('صافي الموسم', 'Season net'),
                               egpSigned(s.seasonIncome +
-                                  s.seasonSponsor -
+                                  s.seasonSponsor +
+                                  s.cupMoneyThisSeason +
+                                  s.lastSeasonBonus -
                                   s.seasonWages)),
                         ],
                       ),
@@ -809,8 +537,8 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'pitch',
                           title: S.t('أرضية الملعب', 'Pitch'),
                           effect: S.t(
-                              'أفضلية الأرض دلوقتي ${pct(s.pitchHomeBoost * 100)} — كل مستوى +2%',
-                              'Home edge ${pct(s.pitchHomeBoost * 100)} — +2% per level'),
+                              'أفضلية الأرض دلوقتي ${pct(s.pitchHomeBoost * 100)} — كل مستوى \u2066+2%\u2069',
+                              'Home edge ${pct(s.pitchHomeBoost * 100)} — \u2066+2%\u2069 per level'),
                           days: s.pitchBuildDays,
                         ),
                         _facility(
@@ -818,8 +546,8 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'training',
                           title: S.t('ملاعب التدريب', 'Training ground'),
                           effect: S.t(
-                              'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — كل مستوى +10%',
-                              'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — +10% per level'),
+                              'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — كل مستوى \u2066+10%\u2069',
+                              'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — \u2066+10%\u2069 per level'),
                           days: s.trainingBuildDays,
                         ),
                         const SizedBox(height: 6),
@@ -908,7 +636,7 @@ class StadiumScreen extends StatelessWidget {
                           color: building ? C.muted : C.cream)),
                 ),
                 if (!maxed && !building)
-                  GestureDetector(
+                  GestureDetector(behavior: HitTestBehavior.opaque, 
                     onTap: () {
                       final err = s.startUpgrade(kind);
                       final msg = switch (err) {

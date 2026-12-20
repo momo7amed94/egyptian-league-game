@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/app_state.dart';
+import 'data/match_ledger.dart';
 import 'data/notifications.dart';
 import 'data/media_store.dart';
 
@@ -21,6 +22,7 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
     AppState.I.firebaseReady = true;
+    AppState.I.ledger = FirestoreLedger();
     AppState.I.attachAuth();
     await Notifications.I.init();
   } catch (_) {

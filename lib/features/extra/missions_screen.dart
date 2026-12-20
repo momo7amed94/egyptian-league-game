@@ -3,7 +3,7 @@ import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
-import '../../engine/missions.dart';
+import 'package:egypt_engine/missions.dart';
 import '../../widgets/common.dart';
 
 /// Missions and achievements: what the season asks for and the money it pays.

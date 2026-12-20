@@ -1,0 +1,700 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:egypt_engine/engine.dart';
+import 'package:egypt_engine/cup_day.dart';
+import 'package:egypt_engine/transfers.dart';
+import 'package:egypt_engine/round.dart';
+import 'package:egypt_engine/round_json.dart';
+
+String requiredEnv(String name) {
+  final v = Platform.environment[name];
+  if (v == null || v.isEmpty) throw StateError('Missing $name');
+  return v;
+}
+
+Future<void> main(List<String> args) async {
+  if (args.length != 1 ||
+      !['--check', '--resolve', '--transfers'].contains(args.single)) {
+    stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
+    exitCode = 2;
+    return;
+  }
+  final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final season = requiredEnv('SEASON_ID');
+    final project = requiredEnv('FIREBASE_PROJECT_ID');
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(season) ||
+        !RegExp(r'^[a-z0-9-]+$').hasMatch(project)) {
+      throw StateError('Invalid project or season identifier');
+    }
+    final botEmail = requiredEnv('BOT_EMAIL');
+    final auth = await request(
+      http,
+      'POST',
+      Uri.https(
+        'identitytoolkit.googleapis.com',
+        '/v1/accounts:signInWithPassword',
+        {'key': requiredEnv('FIREBASE_API_KEY')},
+      ),
+      body: {
+        'email': botEmail,
+        'password': requiredEnv('BOT_PASSWORD'),
+        'returnSecureToken': true,
+      },
+      label: 'Bot sign-in',
+      describeFailure: (body) => describeAuthFailure(body, botEmail),
+    );
+    final token = auth?['idToken'];
+    if (token is! String || token.isEmpty)
+      throw StateError('Missing bot ID token');
+    final db = 'projects/$project/databases/(default)/documents';
+    final root = 'leagues/$season';
+    Uri url(String path) => Uri.https('firestore.googleapis.com', '/v1/$path');
+    Future<Map<String, dynamic>?> read(String path) => request(
+      http,
+      'GET',
+      url('$db/$path'),
+      token: token,
+      missingOK: true,
+      label: 'Read $path',
+    );
+    Future<List<Map<String, dynamic>>> queryWhere(
+      String collection,
+      String field,
+      Map<String, Object> value,
+    ) async {
+      final res = await requestRaw(
+        http,
+        'POST',
+        url('$db/$root:runQuery'),
+        token: token,
+        label: 'Query $collection',
+        body: {
+          'structuredQuery': {
+            'from': [
+              {'collectionId': collection},
+            ],
+            'where': {
+              'fieldFilter': {
+                'field': {'fieldPath': field},
+                'op': 'EQUAL',
+                'value': value,
+              },
+            },
+          },
+        },
+      );
+      if (res is! List) return const [];
+      return [
+        for (final row in res)
+          if (row is Map && row['document'] is Map)
+            (row['document'] as Map).cast<String, dynamic>(),
+      ];
+    }
+
+    if (args.single == '--transfers') {
+      String text(Map fields, String name) =>
+          fields[name]['stringValue'] as String;
+      int number(Map fields, String name) =>
+          int.parse(fields[name]['integerValue'] as String);
+      List<String> ids(Map fields, String name) => [
+        for (final v
+            in ((fields[name]['arrayValue']?['values'] as List?) ?? const []))
+          v['stringValue'] as String,
+      ];
+      Map<String, Object> str(String v) => {'stringValue': v};
+      Map<String, Object> num(int v) => {'integerValue': '$v'};
+      Map<String, Object> listOf(List<String> v) => {
+        'arrayValue': {
+          'values': [for (final x in v) str(x)],
+        },
+      };
+
+      var settled = 0;
+      var refused = 0;
+      for (final intent in await queryWhere('purchase_intents', 'status', {
+        'stringValue': 'open',
+      })) {
+        final fields = intent['fields'] as Map;
+        final path = (intent['name'] as String).split('/documents/').last;
+        final playerId = text(fields, 'player_id');
+        final buyerClub = number(fields, 'buyer_club_id');
+        final buyerUid = text(fields, 'buyer_uid');
+        final price = number(fields, 'price');
+        final manager = await read('$root/managers/$buyerUid');
+        final listing = await read('$root/listings/$playerId');
+        final buyer = await read('$root/clubs/$buyerClub');
+        if (manager == null || listing == null || buyer == null) continue;
+        final listingFields = listing['fields'] as Map;
+        final sellerClub = number(listingFields, 'seller_club_id');
+        final seller = await read('$root/clubs/$sellerClub');
+        if (seller == null) continue;
+        final buyerFields = buyer['fields'] as Map;
+        final sellerFields = seller['fields'] as Map;
+        final buyerIds = ids(buyerFields, 'player_ids');
+        final sellerIds = ids(sellerFields, 'player_ids');
+        final outcome = settleTransfer(
+          listing: TransferListing(
+            playerId: playerId,
+            sellerClubId: sellerClub,
+            askPrice: number(listingFields, 'ask_price'),
+            listedRound: number(listingFields, 'listed_round'),
+            sold: listingFields['sold']?['booleanValue'] == true,
+          ),
+          buyerClubId: buyerClub,
+          buyerBudget: number(buyerFields, 'budget'),
+          sellerBudget: number(sellerFields, 'budget'),
+          buyerSquadSize: buyerIds.length,
+          sellerSquadSize: sellerIds.length,
+          sellerOwnsPlayer: sellerIds.contains(playerId),
+          intentPrice: price,
+        );
+        final refusal = outcome.receipt == null
+            ? {
+                'update': {
+                  'name': '$db/$path',
+                  'fields': {
+                    'status': str('refused'),
+                    'reason': str(outcome.rejection.name),
+                  },
+                },
+                'updateMask': {
+                  'fieldPaths': ['status', 'reason'],
+                },
+                'currentDocument': {'exists': true},
+              }
+            : null;
+        if (refusal != null) {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [refusal],
+            },
+            label: 'Refuse purchase',
+          );
+          refused++;
+          continue;
+        }
+        final r = outcome.receipt!;
+        if (manager['fields']['club_id']['integerValue'] != '$buyerClub') {
+          refused++;
+          continue;
+        }
+        final writes = <Map<String, dynamic>>[
+          {
+            'update': {
+              'name': '$db/$root/transfers/$playerId',
+              'fields': {
+                'player_id': str(playerId),
+                'buyer_club_id': num(r.buyerClubId),
+                'seller_club_id': num(r.sellerClubId),
+                'price': num(r.price),
+                'agent_fee': num(r.agentFee),
+                'seller_proceeds': num(r.sellerProceeds),
+              },
+            },
+            'currentDocument': {'exists': false},
+            'updateTransforms': [
+              {'fieldPath': 'settled_at', 'setToServerValue': 'REQUEST_TIME'},
+            ],
+          },
+          {
+            'update': {
+              'name': '$db/$root/listings/$playerId',
+              'fields': {
+                'sold': {'booleanValue': true},
+              },
+            },
+            'updateMask': {
+              'fieldPaths': ['sold'],
+            },
+            'currentDocument': {'exists': true},
+          },
+          {
+            'update': {
+              'name': '$db/$root/clubs/$buyerClub',
+              'fields': {
+                'budget': num(r.buyerBudgetAfter),
+                'player_ids': listOf([...buyerIds, playerId]),
+              },
+            },
+            'updateMask': {
+              'fieldPaths': ['budget', 'player_ids'],
+            },
+            'currentDocument': {'exists': true},
+          },
+          {
+            'update': {
+              'name': '$db/$root/clubs/$sellerClub',
+              'fields': {
+                'budget': num(r.sellerBudgetAfter),
+                'player_ids': listOf([...sellerIds]..remove(playerId)),
+              },
+            },
+            'updateMask': {
+              'fieldPaths': ['budget', 'player_ids'],
+            },
+            'currentDocument': {'exists': true},
+          },
+          {
+            'update': {
+              'name': '$db/$path',
+              'fields': {'status': str('settled')},
+            },
+            'updateMask': {
+              'fieldPaths': ['status'],
+            },
+            'currentDocument': {'exists': true},
+          },
+        ];
+        try {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {'writes': writes},
+            label: 'Settle transfer',
+          );
+          settled++;
+        } on HttpFailure catch (e) {
+          if (e.code == 409 || e.code == 400) continue; // already settled
+          rethrow;
+        }
+      }
+      // A listing lives three rounds. After that he goes back to his club,
+      // whether anyone asked for him or not.
+      var expired = 0;
+      final stagedRound = await read('$root/resolver/current');
+      final now = stagedRound == null
+          ? 1
+          : int.parse(stagedRound['fields']['round']['integerValue'] as String);
+      for (final row in await queryWhere('listings', 'sold', {
+        'booleanValue': false,
+      })) {
+        final fields = row['fields'] as Map;
+        final listed = int.parse(
+          fields['listed_round']['integerValue'] as String,
+        );
+        if (now - listed < 3) continue;
+        final path = (row['name'] as String).split('/documents/').last;
+        await request(
+          http,
+          'POST',
+          url('$db:commit'),
+          token: token,
+          body: {
+            'writes': [
+              {'delete': '$db/$path'},
+            ],
+          },
+          label: 'Expire listing',
+        );
+        expired++;
+      }
+      return report(
+        false,
+        'Transfers: $settled settled, $refused refused, $expired expired',
+      );
+    }
+
+    final staged = await read('$root/resolver/current');
+    if (staged == null) return report(false, 'No staged round');
+    final fields = staged['fields'] as Map;
+    final roundNo = int.parse(fields['round']['integerValue'] as String);
+    final kickoff = DateTime.parse(
+      fields['kickoff_at']['timestampValue'] as String,
+    );
+    if (DateTime.now().isBefore(kickoff))
+      return report(false, 'Round $roundNo not due');
+    final marker = '$root/resolved_rounds/$roundNo';
+    if (await read(marker) != null)
+      return report(false, 'Round $roundNo already resolved');
+    if (args.single == '--check') return report(true, 'Round $roundNo due');
+
+    final manifest =
+        jsonDecode(fields['input_json']['stringValue'] as String)
+            as Map<String, dynamic>;
+    final managers =
+        (fields['manager_uid_by_club']?['mapValue']?['fields'] as Map?)?.map(
+          (k, v) =>
+              MapEntry(int.parse(k as String), v['stringValue'] as String),
+        );
+    final base = {
+      for (final c in manifest['clubs'] as List) c['club_id'] as int: c,
+    };
+    if (managers != null &&
+        base.values.any(
+          (c) => c['human'] == true && !managers.containsKey(c['club_id']),
+        )) {
+      throw StateError(
+        'Manifest includes a human club without a registered manager',
+      );
+    }
+    for (final manager in (managers ?? const <int, String>{}).entries) {
+      final id = manager.key;
+      final saved = await read('$root/lineup_rounds/$roundNo/clubs/$id');
+      if (saved == null)
+        throw StateError('Managed club $id has no saved eleven');
+      final f = saved['fields'] as Map;
+      final uid = f['uid']['stringValue'];
+      final submittedRound = int.parse(f['round']['integerValue'] as String);
+      final submittedAt = DateTime.parse(
+        f['saved_at']['timestampValue'] as String,
+      );
+      final entry =
+          jsonDecode(f['lineup_json']['stringValue'] as String)
+              as Map<String, dynamic>;
+      if (uid != manager.value ||
+          submittedRound != roundNo ||
+          !submittedAt.isBefore(kickoff) ||
+          entry['club_id'] != id ||
+          entry['human'] != true) {
+        throw StateError(
+          'Managed club $id has an invalid lineup for this round',
+        );
+      }
+      base[id] = entry;
+    }
+    manifest['clubs'] = base.values.toList();
+    final cup = manifest['cup_decider'] as Map<String, dynamic>?;
+    final stage = cup?['stage'] as int?;
+    if (cup != null) {
+      if (stage == null ||
+          stage < 0 ||
+          stage > cupAdvanceAwards.length ||
+          roundNo != (stage == cupAdvanceAwards.length ? 43 : 36 + stage * 2)) {
+        throw StateError('Cup decider does not match the calendar');
+      }
+      manifest['neutral'] = stage == cupAdvanceAwards.length;
+    }
+    final input = parseRoundInput(manifest);
+    validateRound(input, roundNo);
+    final results = simulateRound(input);
+    if (results.length != input.fixtures.length)
+      throw StateError('Incomplete simulation');
+    final writes = <Map<String, dynamic>>[];
+    void create(String path, Map<String, Object> fields) {
+      writes.add({
+        'update': {
+          'name': '$db/$path',
+          'fields': fields.map(
+            (k, v) => MapEntry(
+              k,
+              v is int ? {'integerValue': '$v'} : {'stringValue': v as String},
+            ),
+          ),
+        },
+        'currentDocument': {'exists': false},
+        'updateTransforms': [
+          {'fieldPath': 'resolved_at', 'setToServerValue': 'REQUEST_TIME'},
+        ],
+      });
+    }
+
+    for (var i = 0; i < results.length; i++) {
+      final r = results[i];
+      final f = input.fixtures[i];
+      create('$root/matches/${f.id}', {
+        'round': roundNo,
+        'home_id': f.homeId,
+        'away_id': f.awayId,
+        'home_goals': r.homeGoals,
+        'away_goals': r.awayGoals,
+        'report_json': jsonEncode(reportFor(r)),
+      });
+    }
+    if (cup != null && stage != null) {
+      final firstLegs = <int, MatchResult>{};
+      if (stage < cupAdvanceAwards.length) {
+        for (final f in input.fixtures) {
+          final prior = Fixture(roundNo - 1, f.awayId, f.homeId);
+          final record = await read('$root/matches/${prior.id}');
+          if (record == null)
+            throw StateError('Missing official cup first leg');
+          firstLegs[f.homeId] = readScore(prior, record['fields'] as Map);
+        }
+      }
+      final receipt = settleCupDay(
+        stage: stage,
+        seasonSeed: cup['season_seed'] as int,
+        decider: input,
+        results: results,
+        firstLegsByDeciderHome: firstLegs,
+        openingByes: (cup['opening_byes'] as List? ?? const []).cast<int>(),
+        sponsorPerClub: (cup['sponsor_by_club'] as Map? ?? const {}).map(
+          (k, v) => MapEntry(int.parse(k as String), v as int),
+        ),
+      );
+      create('$root/cup_settlements/$roundNo', {
+        'round': roundNo,
+        'settlement_json': jsonEncode(receipt),
+      });
+    }
+    create(marker, {'round': roundNo, 'fixture_count': results.length});
+    try {
+      await request(
+        http,
+        'POST',
+        url('$db:commit'),
+        token: token,
+        body: {'writes': writes},
+        label: 'Commit round',
+      );
+    } on HttpFailure catch (e) {
+      if ((e.code == 409 || e.code == 400) && await read(marker) != null) {
+        return report(false, 'Round $roundNo already resolved');
+      }
+      rethrow;
+    }
+    report(
+      false,
+      'Round $roundNo committed atomically: ${results.length} fixtures',
+    );
+  } catch (e) {
+    // Log allowlisted diagnostics, never raw bodies, URLs or credentials.
+    if (Platform.environment['DEBUG_TYPE'] == '1') {
+      stderr.writeln(e);
+    }
+    stderr.writeln(
+      e is HttpFailure || e is StateError
+          ? e
+          : 'Resolver failed (${e.runtimeType})',
+    );
+    exitCode = 1;
+  } finally {
+    http.close(force: true);
+  }
+}
+
+void validateRound(RoundInput input, int expectedRound) {
+  if (expectedRound < 1 ||
+      input.round != expectedRound ||
+      input.fixtures.isEmpty ||
+      input.refereeStrictness < 0 ||
+      input.refereeStrictness > 4) {
+    throw StateError('Invalid round manifest');
+  }
+  final seen = <int>{};
+  for (final f in input.fixtures) {
+    if (f.round != expectedRound ||
+        !seen.add(f.homeId) ||
+        !seen.add(f.awayId)) {
+      throw StateError('Invalid or duplicate fixture');
+    }
+    for (final id in [f.homeId, f.awayId]) {
+      final c = input.clubs[id];
+      if (c == null ||
+          c.squad.length != 11 ||
+          c.bench.length > 7 ||
+          {...c.squad.map((p) => p.id), ...c.bench.map((p) => p.id)}.length !=
+              c.squad.length + c.bench.length) {
+        throw StateError('Club $id needs a complete saved lineup');
+      }
+    }
+  }
+}
+
+MatchResult readScore(Fixture expected, Map fields) {
+  int number(String name) => int.parse(fields[name]['integerValue'] as String);
+  if (number('home_id') != expected.homeId ||
+      number('away_id') != expected.awayId ||
+      number('round') != expected.round ||
+      number('home_goals') < 0 ||
+      number('away_goals') < 0) {
+    throw StateError('Official cup leg does not match the bracket');
+  }
+  return MatchResult(
+    homeId: expected.homeId,
+    awayId: expected.awayId,
+    homeGoals: number('home_goals'),
+    awayGoals: number('away_goals'),
+    homePossession: 0,
+    homeShots: 0,
+    awayShots: 0,
+    homeOnTarget: 0,
+    awayOnTarget: 0,
+    events: const [],
+    motmAr: '',
+    motmEn: '',
+  );
+}
+
+Map<String, Object> reportFor(MatchResult r) => {
+  'home_possession': r.homePossession,
+  'shots': [r.homeShots, r.awayShots],
+  'on_target': [r.homeOnTarget, r.awayOnTarget],
+  'corners': [r.homeCorners, r.awayCorners],
+  'zones': [r.homeZones, r.awayZones],
+  'ratings': r.ratings,
+  'motm_ar': r.motmAr,
+  'motm_en': r.motmEn,
+  'events': [
+    for (final e in r.events)
+      {
+        'minute': e.minute,
+        'type': e.type,
+        'club_id': e.clubId,
+        'ar': e.textAr,
+        'en': e.textEn,
+        'player_id': e.playerId,
+      },
+  ],
+};
+
+void report(bool pending, String message) {
+  stdout.writeln(message);
+  final gh = Platform.environment['GITHUB_OUTPUT'];
+  if (gh != null && gh.isNotEmpty) {
+    File(gh).writeAsStringSync('pending=$pending\n', mode: FileMode.append);
+  }
+}
+
+const _identityDiagnosticCodes = <String>{
+  'API_KEY_INVALID',
+  'API_KEY_SERVICE_BLOCKED',
+  'API_KEY_HTTP_REFERRER_BLOCKED',
+  'API_KEY_IP_ADDRESS_BLOCKED',
+  'APP_NOT_AUTHORIZED',
+  'CONFIGURATION_NOT_FOUND',
+  'EMAIL_NOT_FOUND',
+  'FAILED_PRECONDITION',
+  'INVALID_ARGUMENT',
+  'INVALID_EMAIL',
+  'INVALID_LOGIN_CREDENTIALS',
+  'INVALID_PASSWORD',
+  'INVALID_TENANT_ID',
+  'MISSING_EMAIL',
+  'MISSING_PASSWORD',
+  'OPERATION_NOT_ALLOWED',
+  'PASSWORD_LOGIN_DISABLED',
+  'PERMISSION_DENIED',
+  'PROJECT_NOT_FOUND',
+  'QUOTA_EXCEEDED',
+  'RESOURCE_EXHAUSTED',
+  'SERVICE_DISABLED',
+  'TENANT_ID_MISMATCH',
+  'TOO_MANY_ATTEMPTS_TRY_LATER',
+  'UNAUTHENTICATED',
+  'USER_DISABLED',
+  'USER_NOT_FOUND',
+  'invalid',
+  'invalidParameter',
+  'keyInvalid',
+  'forbidden',
+};
+
+/// Map only stable provider codes to logs. A provider message or detail can
+/// echo input, contain private identifiers, or carry workflow command syntax.
+String describeAuthFailure(String raw, String email) {
+  final cleaned = email.trim();
+  final plausible = RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(cleaned);
+  final emailStatus = email != cleaned
+      ? 'has surrounding whitespace'
+      : (!plausible ? 'invalid format' : 'configured; format looks valid');
+  final codes = <String>{};
+  void take(Object? candidate) {
+    if (candidate is! String) return;
+    final prefix = candidate.split(':').first.trim();
+    if (_identityDiagnosticCodes.contains(prefix)) codes.add(prefix);
+  }
+
+  var detailCount = 0;
+  try {
+    final parsed = jsonDecode(raw);
+    final error = parsed is Map ? parsed['error'] : null;
+    if (error is Map) {
+      take(error['status']);
+      take(error['message']);
+      for (final field in ['errors', 'details']) {
+        final details = error[field];
+        if (details is! List) continue;
+        detailCount += details.length;
+        for (final detail in details) {
+          if (detail is! Map) continue;
+          take(detail['reason']);
+          take(detail['message']);
+        }
+      }
+    }
+  } on FormatException {
+    // Do not print an unrecognized body.
+  }
+  final diagnostic = codes.isEmpty
+      ? 'unrecognized provider code'
+      : codes.join(', ');
+  return '$diagnostic; provider details: $detailCount; bot email: $emailStatus';
+}
+
+class HttpFailure implements Exception {
+  final String operation;
+  final int code;
+  final String? diagnostic;
+  HttpFailure(this.operation, this.code, [this.diagnostic]);
+  @override
+  String toString() =>
+      '$operation failed (HTTP $code)'
+      '${diagnostic == null ? '' : ': $diagnostic'}';
+}
+
+Future<Object?> requestRaw(
+  HttpClient client,
+  String method,
+  Uri url, {
+  Map<String, Object>? body,
+  String? token,
+  required String label,
+}) async {
+  final req = await client.openUrl(method, url);
+  req.followRedirects = false;
+  if (token != null) req.headers.set('authorization', 'Bearer $token');
+  if (body != null) {
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(body));
+  }
+  try {
+    final res = await req.close().timeout(const Duration(seconds: 25));
+    final text = await res
+        .transform(utf8.decoder)
+        .join()
+        .timeout(const Duration(seconds: 25));
+    if (res.statusCode != 200) throw HttpFailure(label, res.statusCode);
+    return jsonDecode(text);
+  } on TimeoutException {
+    throw HttpFailure('$label timed out', -1);
+  }
+}
+
+Future<Map<String, dynamic>?> request(
+  HttpClient client,
+  String method,
+  Uri url, {
+  Map<String, Object>? body,
+  String? token,
+  bool missingOK = false,
+  required String label,
+  String Function(String)? describeFailure,
+}) async {
+  final req = await client.openUrl(method, url);
+  req.followRedirects = false;
+  if (token != null) req.headers.set('authorization', 'Bearer $token');
+  if (body != null) {
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(body));
+  }
+  final res = await req.close().timeout(const Duration(seconds: 25));
+  final text = await res
+      .transform(utf8.decoder)
+      .join()
+      .timeout(const Duration(seconds: 25));
+  if (missingOK && res.statusCode == 404) return null;
+  if (res.statusCode != 200) {
+    throw HttpFailure(label, res.statusCode, describeFailure?.call(text));
+  }
+  return jsonDecode(text) as Map<String, dynamic>;
+}

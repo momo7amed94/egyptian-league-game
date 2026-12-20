@@ -81,6 +81,13 @@ class MatchResult {
   final List<MatchEvent> events;
   final String motmAr;
   final String motmEn;
+  final int homeCorners;
+  final int awayCorners;
+  /// Play in each third of the pitch, defensive first, summing to 100.
+  final List<int> homeZones;
+  final List<int> awayZones;
+  /// A rating out of ten for every player who started, by player id.
+  final Map<String, double> ratings;
 
   const MatchResult({
     required this.homeId,
@@ -95,6 +102,11 @@ class MatchResult {
     required this.events,
     required this.motmAr,
     required this.motmEn,
+    this.homeCorners = 0,
+    this.awayCorners = 0,
+    this.homeZones = const [33, 34, 33],
+    this.awayZones = const [33, 34, 33],
+    this.ratings = const {},
   });
 
   bool get homeWin => homeGoals > awayGoals;
@@ -229,22 +241,23 @@ MatchResult simulateMatch({
   List<PlayerPick> awayBench = const [],
   int refereeStrictness = 2, // 0 lenient .. 4 strict
   double homePitchBoost = 0, // 0 .. 0.06 from the stadium pitch level
+  bool neutral = false,
 }) {
   final seed = matchSeed(round, home.clubId, away.clubId);
   final r = Random(seed);
 
-  final homeEdge = 3.0;
+  final homeEdge = neutral ? 0.0 : 3.0;
   // "off day": one side in ten turns up 1.5 points worse than its rating
   final hOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
   final aOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
-  final hAtt = (home.attack - hOff) * (1 + homePitchBoost) + homeEdge;
+  final hAtt = (home.attack - hOff) * (1 + (neutral ? 0 : homePitchBoost)) + homeEdge;
   final aAtt = away.attack - aOff;
 
   // Strength is the boss. Expected goals grow exponentially with the rating
   // gap, so a much stronger side really does dominate (OSM-like), while the
   // weaker side always keeps a small chance. One rating point is worth
   // about 0.083 of a goal around the middle of the range.
-  var hLambda = 1.45 * exp((hAtt - away.defence) / 32.0);
+  var hLambda = (neutral ? 1.22 : 1.45) * exp((hAtt - away.defence) / 32.0);
   var aLambda = 1.22 * exp((aAtt - home.defence) / 32.0);
   // a well-built tactic is worth a good chunk on top of the rating points
   hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * 0.06);
@@ -567,6 +580,50 @@ MatchResult simulateMatch({
     return order(a.type).compareTo(order(b.type));
   });
 
+  // Corners follow the shots a side had: more pressure, more corners.
+  final hCorners = (hShots * 0.34 + r.nextInt(3)).round();
+  final aCorners = (aShots * 0.34 + r.nextInt(3)).round();
+
+  // Where the play happened. The side with the ball and an attacking plan
+  // spends more of the match in the other side's third.
+  List<int> zonesOf(int poss, String tactic) {
+    var att = 16 + (poss * 0.20).round() + (tactic == 'attacking' ? 7 : (tactic == 'defensive' ? -4 : 0));
+    var def = 16 + ((100 - poss) * 0.20).round() + (tactic == 'defensive' ? 6 : 0);
+    att = att.clamp(10, 45);
+    def = def.clamp(10, 45);
+    return [def, 100 - att - def, att];
+  }
+
+  // A rating out of ten for every starter, from what actually happened in the
+  // match: goals, cards, the clean sheet, the result, and a small variation so
+  // two defenders in the same back four do not read identically.
+  final goalsBy = <String, int>{};
+  final cardsBy = <String, int>{};
+  for (final e in events) {
+    final id = e.playerId;
+    if (id == null) continue;
+    if (e.type == 'goal') {
+      goalsBy[id] = (goalsBy[id] ?? 0) + 1;
+    } else if (e.type == 'card' || e.type == 'red') {
+      cardsBy[id] = (cardsBy[id] ?? 0) + 1;
+    }
+  }
+  final ratings = <String, double>{};
+  void rate(List<PlayerPick> squad, int scored, int conceded) {
+    for (final p in squad) {
+      var v = 6.2 + (goalsBy[p.id] ?? 0) * 1.1 - (cardsBy[p.id] ?? 0) * 0.35;
+      if (p.group == 'GK' || p.group == 'DEF') {
+        v += conceded == 0 ? 0.5 : -conceded * 0.12;
+      }
+      if (p.group == 'FWD' && (goalsBy[p.id] ?? 0) == 0) v -= 0.15;
+      v += scored > conceded ? 0.35 : (scored < conceded ? -0.25 : 0.05);
+      v += (r.nextDouble() - 0.5) * 0.6;
+      ratings[p.id] = double.parse(v.clamp(4.0, 10.0).toStringAsFixed(1));
+    }
+  }
+  rate(homeSquad, hg, ag);
+  rate(awaySquad, ag, hg);
+
   final motmSquad = hg >= ag ? homeSquad : awaySquad;
   final motmAr = motmSquad.isEmpty ? '' : motmSquad.first.nameAr;
   final motmEn = motmSquad.isEmpty ? '' : motmSquad.first.nameEn;
@@ -584,7 +641,56 @@ MatchResult simulateMatch({
     events: events,
     motmAr: motmAr,
     motmEn: motmEn,
+    homeCorners: hCorners,
+    awayCorners: aCorners,
+    homeZones: zonesOf(hPoss, home.tactic),
+    awayZones: zonesOf(100 - hPoss, away.tactic),
+    ratings: ratings,
   );
+}
+
+/// What the analyst says after the whistle. One line, drawn from the numbers
+/// the match actually produced, so it never contradicts the report beside it.
+String punditLine({
+  required bool arabic,
+  required int possession,
+  required int goalsFor,
+  required int goalsAgainst,
+  required int shots,
+  required int onTarget,
+}) {
+  final clinical = shots > 0 && onTarget / shots >= 0.5;
+  if (goalsFor > goalsAgainst) {
+    if (possession < 45) {
+      return arabic
+          ? 'كسبت من غير الكورة — دفاع منظم وهجمة قليلة وحاسمة.'
+          : 'You won without the ball: organised at the back, few chances, all of them taken.';
+    }
+    return clinical
+        ? (arabic
+            ? 'كسبت لأنك دقيق: نص تسديداتك على المرمى.'
+            : 'You won on accuracy: half your shots found the target.')
+        : (arabic
+            ? 'كسبت بالكرة والأرضية — استحواذ أكتر وفرص أكتر.'
+            : 'You won with the ball and the pitch: more possession, more chances.');
+  }
+  if (goalsFor == goalsAgainst) {
+    return possession >= 55
+        ? (arabic
+            ? 'سيطرت وماسجلتش — الاستحواذ من غير هدف مالوش قيمة.'
+            : 'You dominated and did not score: possession without a goal buys nothing.')
+        : (arabic
+            ? 'تعادل في ماتش متكافئ — نقطة من غير خسارة.'
+            : 'A draw in an even match: a point without a defeat.');
+  }
+  if (possession >= 55) {
+    return arabic
+        ? 'استحوذت وخسرت — الفريق محتاج حد يجيب الجون.'
+        : 'You had the ball and lost: the side needs someone to finish.';
+  }
+  return arabic
+      ? 'خسرت وأنت مش ماسك الكورة — الخصم فرض إيقاعه.'
+      : 'You lost without the ball: the opponent set the tempo.';
 }
 
 class LeagueRow {
@@ -690,6 +796,7 @@ ExtraTimeResult playExtraTime({
   required int round,
   required double homeFatigue, // 0 = fresh, 1 = empty tank
   required double awayFatigue,
+  bool neutral = false,
 }) {
   final r = Random(matchSeed(round, home.clubId, away.clubId) ^ 0x5f3a91);
   final hFat = homeFatigue.clamp(0.0, 1.0);
@@ -697,15 +804,15 @@ ExtraTimeResult playExtraTime({
 
   // tired legs: the attack loses up to 4 points and the defence up to 7, so a
   // spent side both scores less and concedes more; the home edge halves
-  final hAtt = home.attack - 4.0 * hFat + 1.5;
+  final hAtt = home.attack - 4.0 * hFat + (neutral ? 0.0 : 1.5);
   final aAtt = away.attack - 4.0 * aFat;
   final hDef = home.defence - 7.0 * hFat;
   final aDef = away.defence - 7.0 * aFat;
 
   // 30 minutes out of 90
-  var hLambda = (1.45 * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
+  var hLambda = ((neutral ? 1.22 : 1.45) * 30.0 / 90.0) * exp((hAtt - aDef) / 32.0);
   var aLambda = (1.22 * 30.0 / 90.0) * exp((aAtt - hDef) / 32.0);
-  hLambda = hLambda.clamp(0.02, 2.2).toDouble();
+  hLambda = hLambda.clamp(0.02, neutral ? 2.0 : 2.2).toDouble();
   aLambda = aLambda.clamp(0.02, 2.0).toDouble();
 
   final hg = _poisson(r, hLambda);

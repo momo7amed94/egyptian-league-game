@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
@@ -110,8 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
               ),
               const SizedBox(height: 18),
-              const Divider(color: C.faint, thickness: 1, height: 1),
-              const SizedBox(height: 18),
               _googleButton(),
               const SizedBox(height: 18),
               Row(
@@ -186,6 +185,33 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  bool _googleBusy = false;
+
+  Future<void> _google() async {
+    setState(() {
+      _googleBusy = true;
+      _error = null;
+    });
+    try {
+      final ok = await AppState.I.signInWithGoogle();
+      if (!ok) return;
+    } on PlatformException catch (e) {
+      // The manager closed the Google sheet: nothing to report.
+      if (e.code == 'sign_in_canceled' || e.code == 'canceled') return;
+      if (mounted) {
+        setState(() => _error = S.t(
+            'مش قادر أدخل بجوجل. جرّب تاني.',
+            'Google sign-in did not go through. Try again.'));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = _mapError(e));
+      }
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
   Widget _googleButton() {
     return SizedBox(
       height: 54,
@@ -194,26 +220,30 @@ class _LoginScreenState extends State<LoginScreen> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(S.t('الدخول بجوجل هيتاح في التحديث الجاي',
-                    'Google sign-in arrives in the next update')),
-                backgroundColor: C.surface2,
-              ),
-            );
-          },
+          onTap: (_busy || _googleBusy) ? null : _google,
           child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(S.t('الدخول بجوجل', 'Continue with Google'),
-                    style: ts(size: 17, weight: FontWeight.w700, color: const Color(0xFF1B1B1B))),
-                const SizedBox(width: 12),
-                Text('G',
-                    style: ts(size: 22, weight: FontWeight.w900, color: const Color(0xFF4285F4))),
-              ],
-            ),
+            child: _googleBusy
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(S.t('الدخول بجوجل', 'Continue with Google'),
+                          style: ts(
+                              size: 17,
+                              weight: FontWeight.w700,
+                              color: const Color(0xFF1B1B1B))),
+                      const SizedBox(width: 12),
+                      Text('G',
+                          style: ts(
+                              size: 22,
+                              weight: FontWeight.w900,
+                              color: const Color(0xFF4285F4))),
+                    ],
+                  ),
           ),
         ),
       ),

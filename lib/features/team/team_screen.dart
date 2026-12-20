@@ -6,6 +6,7 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/extra_screens.dart';
+import 'training_screen.dart';
 import '../extra/more_screens.dart';
 import 'player_sheet.dart';
 import 'player_screen.dart';
@@ -46,11 +47,15 @@ class _TeamScreenState extends State<TeamScreen> {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            _navChip(S.t('تدريب', 'Training'), () => const TrainingScreen()),
+                            _navChip(S.t('تدريب', 'Training'),
+                                () => const TrainingScreen(),
+                                badge: AppState.I.readyTrainingCount),
                             const SizedBox(width: 6),
                             _navChip(S.t('مالية', 'Finance'), () => const FinanceScreen()),
                             const SizedBox(width: 6),
                             _navChip(S.t('تطوير', 'Develop'), () => const DevelopmentScreen()),
+                            const SizedBox(width: 6),
+                            _navChip(S.t('الاستاد', 'Stadium'), () => const StadiumScreen()),
                           ],
                         ),
                       ),
@@ -127,17 +132,36 @@ class _TeamScreenState extends State<TeamScreen> {
     );
   }
 
-  Widget _navChip(String t, VoidCallback tap) {
-    return GestureDetector(
-      onTap: tap,
+  Widget _navChip(String t, Widget Function() builder, {int badge = 0}) {
+    return GestureDetector(behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => builder())),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: C.surface2,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: C.line),
+          border: Border.all(color: badge > 0 ? C.accent : C.line),
         ),
-        child: Text(t, style: ts(size: 15, weight: FontWeight.w600, color: C.cream)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t, style: ts(size: 15, weight: FontWeight.w600, color: C.cream)),
+            if (badge > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 0),
+                decoration: BoxDecoration(
+                  color: C.accent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text('$badge',
+                    style: numStyle(
+                        size: 15, weight: FontWeight.w700, color: Colors.white)),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -35,23 +35,15 @@ class TacticsScreen extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                       children: [
                         if (s.lineupLocked) ...[
-                          CardBox(
-                            color: C.surface2,
-                            child: Row(
-                              children: [
-                                const Icon(Icons.lock_outline, color: C.accentSoft, size: 20),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    S.t('الماتش بدأ — التكتيك والتشكيلة مقفولين لحد ما الماتش يخلص.',
-                                        'Kick off — tactics and lineup are locked until full time.'),
-                                    style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft, height: 1.4),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          Row(
+                            children: [
+                              const Icon(Icons.lock_outline, color: C.accentSoft, size: 18),
+                              const SizedBox(width: 6),
+                              Text(S.t('التكتيك والتشكيلة مقفولين', 'Tactics and lineup locked'),
+                                  style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+                            ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                         ],
                         if (s.lineupWarnings.isNotEmpty) ...[
                           CardBox(

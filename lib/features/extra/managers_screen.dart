@@ -104,7 +104,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
           child: Column(
             children: [
               ScreenHeader(
-                title: S.t('لاعيبة الموسم', 'This season\'s managers'),
+                title: S.t('مديرين الموسم', 'This season\'s managers'),
                 subtitle: S.t('${_rows.length} مدير · ${clubs} نادي',
                     '${_rows.length} managers · ${clubs} clubs'),
               ),

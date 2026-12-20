@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
-import 'package:egyptleague/engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

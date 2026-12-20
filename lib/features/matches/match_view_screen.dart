@@ -4,7 +4,7 @@ import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
-import '../../engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 import '../../widgets/common.dart';
 
 class MatchViewScreen extends StatefulWidget {
@@ -107,8 +107,30 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                           Expanded(child: _team(home, ar)),
                           Column(
                             children: [
-                              Text('$hg - $ag',
-                                  style: ts(size: 40, weight: FontWeight.w900)),
+                              // Two numbers, not one string: in an Arabic
+                              // layout a "1 - 0" string flips and reads as a
+                              // defeat. Laid out as a row, the home score
+                              // always sits beside the home badge.
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('$hg',
+                                      style: ts(
+                                          size: 40, weight: FontWeight.w900)),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8),
+                                    child: Text('-',
+                                        style: ts(
+                                            size: 34,
+                                            weight: FontWeight.w700,
+                                            color: C.muted)),
+                                  ),
+                                  Text('$ag',
+                                      style: ts(
+                                          size: 40, weight: FontWeight.w900)),
+                                ],
+                              ),
                               const SizedBox(height: 2),
                               Text(_done ? S.t('انتهت', 'FT') : S.t('الدقيقة $_minute', 'Minute $_minute'),
                                   style: ts(
@@ -135,7 +157,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           for (final sp in [1.0, 2.0, 4.0]) ...[
-                            GestureDetector(
+                            GestureDetector(behavior: HitTestBehavior.opaque, 
                               onTap: _done
                                   ? null
                                   : () {
@@ -183,9 +205,12 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                        itemCount: visible.length,
+                        itemCount: visible.length + (_done ? 1 : 0),
                         itemBuilder: (context, i) {
-                          final e = visible[visible.length - 1 - i];
+                          if (_done && i == 0) {
+                            return _report(r, ar);
+                          }
+                          final e = visible[visible.length - 1 - (i - (_done ? 1 : 0))];
                           return _eventRow(e, ar);
                         },
                       ),
@@ -228,6 +253,125 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The report after the whistle: the numbers the match produced, what the
+  /// analyst made of them, and a rating for every man who started.
+  Widget _report(MatchResult r, bool ar) {
+    final s = AppState.I;
+    final home = r.homeId == s.club?.id;
+    final mine = home ? r.homeId : r.awayId;
+    final myPoss = home ? r.homePossession : 100 - r.homePossession;
+    final myShots = home ? r.homeShots : r.awayShots;
+    final oppShots = home ? r.awayShots : r.homeShots;
+    final myOn = home ? r.homeOnTarget : r.awayOnTarget;
+    final oppOn = home ? r.awayOnTarget : r.homeOnTarget;
+    final myCorners = home ? r.homeCorners : r.awayCorners;
+    final oppCorners = home ? r.awayCorners : r.homeCorners;
+    final myGoals = home ? r.homeGoals : r.awayGoals;
+    final oppGoals = home ? r.awayGoals : r.homeGoals;
+    final myZones = home ? r.homeZones : r.awayZones;
+    final oppZones = home ? r.awayZones : r.homeZones;
+
+    final squad = s.clubById(mine)?.players ?? const [];
+    final rows = squad.where((p) => r.ratings.containsKey(p.id)).toList()
+      ..sort((a, b) => (r.ratings[b.id] ?? 0).compareTo(r.ratings[a.id] ?? 0));
+
+    Widget stat(String label, String a, String b) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            children: [
+              SizedBox(
+                  width: 46,
+                  child: Text(a,
+                      style: numStyle(
+                          size: 16, weight: FontWeight.w700, color: C.cream))),
+              Expanded(
+                child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+              ),
+              SizedBox(
+                  width: 46,
+                  child: Text(b,
+                      textAlign: TextAlign.end,
+                      style: numStyle(
+                          size: 16, weight: FontWeight.w700, color: C.cream))),
+            ],
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CardBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(S.t('تقرير الماتش', 'Match report'),
+                style: ts(size: 17, weight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            stat(S.t('الاستحواذ', 'Possession'), '$myPoss%', '${100 - myPoss}%'),
+            stat(S.t('تسديدات', 'Shots'), '$myShots', '$oppShots'),
+            stat(S.t('على المرمى', 'On target'), '$myOn', '$oppOn'),
+            stat(S.t('ركنيات', 'Corners'), '$myCorners', '$oppCorners'),
+            const Divider(color: C.line, height: 18),
+            Text(S.t('اللعب في الملعب', 'Where the play was'),
+                style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
+            const SizedBox(height: 6),
+            stat(S.t('الثلث الدفاعي', 'Own third'), '${myZones[0]}%', '${oppZones[0]}%'),
+            stat(S.t('الوسط', 'Middle'), '${myZones[1]}%', '${oppZones[1]}%'),
+            stat(S.t('الثلث الهجومي', 'Final third'), '${myZones[2]}%', '${oppZones[2]}%'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: C.surface2,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: C.line),
+              ),
+              child: Text(
+                punditLine(
+                  arabic: ar,
+                  possession: myPoss,
+                  goalsFor: myGoals,
+                  goalsAgainst: oppGoals,
+                  shots: myShots,
+                  onTarget: myOn,
+                ),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.cream),
+              ),
+            ),
+            if (rows.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(S.t('تقييم اللاعبين', 'Player ratings'),
+                  style: ts(size: 17, weight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              for (final p in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(ar ? p.ar : p.en,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(
+                                size: 15, weight: FontWeight.w500, color: C.cream)),
+                      ),
+                      Text('${r.ratings[p.id]}',
+                          style: numStyle(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: ratingColor(
+                                  ((r.ratings[p.id] ?? 6) * 10).round()))),
+                    ],
+                  ),
+                ),
+            ],
+          ],
         ),
       ),
     );

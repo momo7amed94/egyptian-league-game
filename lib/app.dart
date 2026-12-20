@@ -11,6 +11,8 @@ import 'features/shell/app_shell.dart';
 import 'widgets/common.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/extra/extra_screens.dart';
+import 'features/market/scout_screen.dart';
+import 'features/team/training_screen.dart';
 import 'features/extra/cup_screen.dart';
 import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
@@ -54,7 +56,12 @@ class EgyptLeagueApp extends StatelessWidget {
             textDirection: s.arabic ? TextDirection.rtl : TextDirection.ltr,
             child: child ?? const SizedBox.shrink(),
           ),
-          home: demoMode
+          // The language toggle rebuilds the whole tree: screens are const
+          // widgets that read AppState directly, so without this key they keep
+          // the old language even though the direction flips.
+          home: KeyedSubtree(
+            key: ValueKey('lang-${s.arabic ? 'ar' : 'en'}'),
+            child: demoMode
               ? _NoticeRouter(child: _demoHome(s))
               : ListenableBuilder(
                   listenable: MediaStore.I,
@@ -66,6 +73,7 @@ class EgyptLeagueApp extends StatelessWidget {
                     return const _NoticeRouter(child: AppShell());
                   },
                 ),
+          ),
         );
       },
     );
@@ -82,6 +90,8 @@ Widget _demoHome(AppState s) {
       return const ClubPickScreen();
     case 'team':
       return const AppShell(initialTab: 2);
+    case 'matches':
+      return const AppShell(initialTab: 1);
     case 'formation':
       return const FormationScreen();
     case 'match':
@@ -110,6 +120,8 @@ Widget _demoHome(AppState s) {
       return const AppShell(initialTab: 3);
     case 'market':
       return const AppShell(initialTab: 4);
+    case 'scout':
+      return const ScoutScreen();
     case 'profile':
       return const ProfileScreen();
     case 'settings':
@@ -200,6 +212,7 @@ class _NoticeRouterState extends State<_NoticeRouter> {
     if (!demoMode) {
       AppState.I.startClock();
       AppState.I.startSessions();
+      AppState.I.startMarketClock();
     }
   }
 

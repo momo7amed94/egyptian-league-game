@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../../data/scouting.dart';
+import '../../data/tactics.dart';
 import '../../widgets/common.dart';
 
 /// Analyst, protection and the training camp for the round being played.
@@ -49,9 +50,15 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     setState(() => _busy = true);
     final other = await s.uidOfClub(otherId);
     if (other == null) {
+      // A club the game runs itself: the analyst works locally, same price
+      // and same hour, and the report is the club's real plan.
+      final err = s.startAiScout(otherId);
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _note = S.t('الخصم مش مدير في اللعبة.', 'That club is not managed by a player.');
+        _note = err == 'MONEY'
+            ? S.t('الرصيد مش كفاية.', 'Not enough in the club account.')
+            : null;
       });
       return;
     }
@@ -128,6 +135,8 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
+                    _opponentCard(s),
+                    const SizedBox(height: 14),
                     CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,6 +182,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                         ],
                       ),
                     ),
+                    if (s.aiScoutEndsAt != null) ...[
+                      const SizedBox(height: 14),
+                      _aiReportCard(s),
+                    ],
                     if (_note != null) ...[
                       const SizedBox(height: 12),
                       Text(_note!,
@@ -214,6 +227,156 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The report on a club the game runs itself, once the hour is up.
+  Widget _aiReportCard(AppState s) {
+    final club = s.clubById(s.aiScoutClub);
+    final a = s.aiClubOf(s.aiScoutClub);
+    final ready = s.aiScoutReady;
+    final left = s.aiScoutEndsAt!.difference(DateTime.now());
+    final mins = left.inMinutes < 0 ? 0 : left.inMinutes;
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (club != null) ClubBadge(club: club, size: 34),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                    S.t('تقرير ${club?.name(true) ?? ''}',
+                        'Report on ${club?.name(false) ?? ''}'),
+                    style: ts(size: 18, weight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (!ready)
+            Text(
+                S.t('المحلل شغال — فاضل ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')}',
+                    'The analyst is working — ${mins ~/ 60}:${(mins % 60).toString().padLeft(2, '0')} to go'),
+                style: numStyle(size: 16, color: C.accentSoft))
+          else ...[
+            _line(S.t('التشكيلة', 'Formation'), a?.formation ?? '—'),
+            _line(S.t('الخطة', 'Plan'), _planName(a?.plan)),
+            _line(S.t('المعسكر', 'Camp'),
+                (a?.inCamp ?? false) ? S.t('في معسكر', 'In camp') : S.t('مفيش', 'No')),
+            _line(S.t('ملعب التدريب', 'Training ground'),
+                S.t('مستوى ${a?.trainingLevel ?? 0} من 3',
+                    'level ${a?.trainingLevel ?? 0} of 3')),
+            _line(S.t('قوة الفريق', 'Squad rating'), rating1(club?.rating)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _planName(String? id) {
+    for (final p in gamePlans) {
+      if (p.id == id) return S.t(p.ar, p.en);
+    }
+    return '—';
+  }
+
+  /// Who is next, where he sits in the table and what he did in his last five
+  /// matches — the part of the analyst's work that needs no payment.
+  Widget _opponentCard(AppState s) {
+    final f = s.myFixture;
+    final me = s.club;
+    if (f == null || me == null) {
+      return CardBox(
+        child: Text(S.t('مفيش ماتش جاي.', 'No match coming up.'),
+            style: ts(size: 16, weight: FontWeight.w400, color: C.muted)),
+      );
+    }
+    final otherId = f.homeId == me.id ? f.awayId : f.homeId;
+    final opp = s.clubById(otherId);
+    if (opp == null) return const SizedBox.shrink();
+    final form = <(int, int, int)>[];
+    for (final fx in s.schedule) {
+      if (fx.homeId != opp.id && fx.awayId != opp.id) continue;
+      final r = s.results[fx.id];
+      if (r == null) continue;
+      final home = fx.homeId == opp.id;
+      form.add((fx.round, home ? r.homeGoals : r.awayGoals,
+          home ? r.awayGoals : r.homeGoals));
+    }
+    form.sort((a, b) => a.$1.compareTo(b.$1));
+    final last = form.length <= 5 ? form : form.sublist(form.length - 5);
+    final rank = s.rankOf(opp.id);
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.t('الخصم الجاي', 'Next opponent'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              ClubBadge(club: opp, size: 48),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(opp.name(s.arabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 19, weight: FontWeight.w700)),
+                    const SizedBox(height: 3),
+                    Text(
+                        S.t('الترتيب ${rank == 0 ? '—' : rank} · تقييم الفريق ${rating1(opp.rating)}',
+                            'Rank ${rank == 0 ? '—' : rank} · squad rating ${rating1(opp.rating)}'),
+                        style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(S.t('آخر ٥ ماتشات', 'Last five'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          const SizedBox(height: 6),
+          if (last.isEmpty)
+            Text(S.t('لسه مفيش ماتشات.', 'No matches yet.'),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted))
+          else
+            Row(
+              children: [
+                for (final m in last)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: (m.$2 > m.$3
+                                ? C.green
+                                : (m.$2 == m.$3 ? C.muted : C.red))
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: (m.$2 > m.$3
+                                    ? C.green
+                                    : (m.$2 == m.$3 ? C.muted : C.red))
+                                .withValues(alpha: 0.6)),
+                      ),
+                      child: Text('${m.$2}-${m.$3}',
+                          style: numStyle(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: m.$2 > m.$3
+                                  ? C.green
+                                  : (m.$2 == m.$3 ? C.muted : C.red))),
+                    ),
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }

@@ -10,14 +10,14 @@ void main() {
     s.results.clear();
     s.currentRound = 1;
     s.lastPlayedDay = null;
-    s.seasonStart = DateTime.now();
+    s.seasonStart = DateTime.now().add(const Duration(days: 1));
     s.fillLineupByPosition();
 
-    // day one: preparation, nothing plays
+    // Before the first kickoff, nothing plays
     expect(s.syncToNow(), 0);
     expect(s.results, isEmpty);
 
-    // day four: round one is due and plays without anyone pressing anything
+    // After the first kickoff, the local demo plays exactly one round
     s.seasonStart = DateTime.now()
         .subtract(const Duration(days: AppState.prepDays + 1));
     s.lastPlayedDay = null;

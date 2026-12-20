@@ -8,6 +8,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 ///
 /// Clubs are exclusive: `clubs/<clubId>` belongs to the first manager who
 /// takes it, written in a transaction so two managers cannot both win it.
+enum ClaimOutcome { ok, taken, failed }
+
 class SeasonCloud {
   SeasonCloud._();
   static final SeasonCloud I = SeasonCloud._();
@@ -44,8 +46,12 @@ class SeasonCloud {
     }
   }
 
-  /// Takes a club for this manager. False when somebody else already has it.
-  Future<bool> claimClub({
+  /// Takes a club for this manager.
+  ///
+  /// [ClaimOutcome.taken] means somebody else holds it; [ClaimOutcome.failed]
+  /// means the server could not be reached or refused the write, which is a
+  /// different thing to tell the manager.
+  Future<ClaimOutcome> claimClub({
     required String uid,
     required String displayName,
     required int clubId,
@@ -53,20 +59,22 @@ class SeasonCloud {
     try {
       final db = FirebaseFirestore.instance;
       final ref = db.collection('clubs').doc('$clubId');
-      return await db.runTransaction<bool>((tx) async {
+      return await db.runTransaction<ClaimOutcome>((tx) async {
         final snap = await tx.get(ref);
         final owner = snap.data()?['uid'];
-        if (snap.exists && owner != null && owner != uid) return false;
+        if (snap.exists && owner != null && owner != uid) {
+          return ClaimOutcome.taken;
+        }
         tx.set(ref, {
           'uid': uid,
           'display_name': displayName,
           'club_id': clubId,
           'taken_at': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-        return true;
+        return ClaimOutcome.ok;
       });
     } catch (_) {
-      return false;
+      return ClaimOutcome.failed;
     }
   }
 
@@ -87,57 +95,38 @@ class SeasonCloud {
     return out;
   }
 
-  /// The results already written for a round by the managers' devices.
-  Future<Map<String, String>> roundResults(int round) async {
+  /// Wipes the one shared season so the launch starts from zero: the shared
+  /// start date with every round's results, every club booking, and every
+  /// scouting record. One call, run once, when the final version goes out.
+  /// The next manager to sign starts the season again on that day.
+  Future<bool> resetForLaunch() async {
     try {
-      final snap = await FirebaseFirestore.instance
+      final db = FirebaseFirestore.instance;
+      final rounds = await db
           .collection('season')
           .doc(seasonDoc)
           .collection('rounds')
-          .doc('$round')
           .get();
-      final raw = snap.data()?['results'];
-      if (raw is Map) {
-        return raw.map((k, v) => MapEntry('$k', '$v'));
+      for (final d in rounds.docs) {
+        await d.reference.delete();
       }
-    } catch (_) {}
-    return const {};
+      await db.collection('season').doc(seasonDoc).delete();
+      for (final name in ['clubs', 'scouting']) {
+        final snap = await db.collection(name).get();
+        for (final d in snap.docs) {
+          await d.reference.delete();
+        }
+      }
+      _start = null;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// Writes the results this device simulated. A fixture that already has a
-  /// result stays as it is: the first device to write it wins.
-  Future<void> writeRoundResults(
-      int round, Map<String, String> mine) async {
-    if (mine.isEmpty) return;
-    try {
-      final ref = FirebaseFirestore.instance
-          .collection('season')
-          .doc(seasonDoc)
-          .collection('rounds')
-          .doc('$round');
-      await FirebaseFirestore.instance.runTransaction((tx) async {
-        final snap = await tx.get(ref);
-        final raw = snap.data()?['results'];
-        final existing = <String, dynamic>{
-          if (raw is Map) ...raw.map((k, v) => MapEntry('$k', v)),
-        };
-        var changed = false;
-        mine.forEach((k, v) {
-          if (!existing.containsKey(k)) {
-            existing[k] = v;
-            changed = true;
-          }
-        });
-        if (!changed) return;
-        tx.set(ref, {'results': existing, 'updated_at': FieldValue.serverTimestamp()},
-            SetOptions(merge: true));
-      });
-    } catch (_) {}
-  }
-
-  /// The round the shared calendar is on today: the season opens with three
-  /// preparation days and plays one round a day after that.
-  int roundFor(DateTime start, {int prepDays = 3, int maxRound = 34}) {
+  /// The round the shared calendar is on today: the season opens on the day
+  /// the first manager signs and plays one round a day from there.
+  int roundFor(DateTime start, {int prepDays = 0, int maxRound = 34}) {
     final now = DateTime.now();
     final day = DateTime(now.year, now.month, now.day)
             .difference(DateTime(start.year, start.month, start.day))

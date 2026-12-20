@@ -1,0 +1,6 @@
+name: egypt_engine
+description: 'The Egyptian league match engine. Pure Dart: no Flutter, no device, no clock.'
+publish_to: 'none'
+version: 1.0.0
+environment:
+  sdk: ^3.10.0

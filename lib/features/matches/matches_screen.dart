@@ -3,7 +3,7 @@ import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
-import '../../engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 import '../../widgets/common.dart';
 import '../extra/cup_screen.dart';
 import 'match_view_screen.dart';
@@ -16,6 +16,17 @@ class MatchesScreen extends StatefulWidget {
 
 class _MatchesScreenState extends State<MatchesScreen> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Seeing the result on this screen counts as watching the match, so the
+    // lineup and the tactics open again for the next one.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final s = AppState.I;
+      if (s.matchPlayed && !s.matchWatched) s.markMatchWatched();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +49,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   ],
                 ),
               ),
-              const ScreenHeader(
-                title: 'الماتشات',
-                subtitle: 'الدوري المصري الممتاز · 2026/2027',
+              ScreenHeader(
+                title: S.t('الماتشات', 'Matches'),
+                subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
                 showBack: false,
               ),
               Padding(
@@ -53,6 +64,29 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   ],
                 ),
               ),
+              if (s.roundAwaitingFirstOpen)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: CardBox(
+                    child: Row(
+                      children: [
+                        Icon(
+                            Icons.hourglass_bottom,
+                            size: 20,
+                            color: C.accentSoft),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            S.t('نتيجة الجولة لسه ماوصلتش من السيرفر.',
+                                'The round result has not arrived from the server yet.'),
+                            style: ts(
+                                size: 15, weight: FontWeight.w400, color: C.cream),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               const SizedBox(height: 14),
               Expanded(
                 child: ListView(
@@ -103,9 +137,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                  s.inPrep
-                      ? S.t('أول ماتش في الموسم', 'First match of the season')
-                      : S.t('ماتش النهاردة', "Today's match"),
+                  S.t('ماتش النهاردة', "Today's match"),
                   style: ts(size: 20, weight: FontWeight.w700)),
               const SizedBox(height: 12),
               _fixtureRow(mine, big: true),
@@ -148,7 +180,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               ],
               const SizedBox(height: 14),
               if (s.matchPlayed)
-                GestureDetector(
+                GestureDetector(behavior: HitTestBehavior.opaque, 
                   onTap: () {
                     final res = s.results[mine.id];
                     if (res == null) return;
@@ -176,12 +208,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        s.inPrep
-                            ? S.t(
-                                'فترة إعداد — أول جولة بعد ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'يوم' : 'أيام'} الساعة ٩',
-                                'Pre-season — round 1 in ${s.prepDaysLeft} ${s.prepDaysLeft == 1 ? 'day' : 'days'} at 9 PM')
-                            : S.t('الماتش النهاردة الساعة ٩ — ${_countdown(s.untilKickoff)}',
-                                "Today's match at 9 PM — in ${_countdown(s.untilKickoff)}"),
+                        S.t('الماتش النهاردة الساعة ٩ — ${_countdown(s.untilKickoff)}',
+                            "Today's match at 9 PM — in ${_countdown(s.untilKickoff)}"),
                         style: ts(size: 16, weight: FontWeight.w600),
                       ),
                     ),
@@ -202,7 +230,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 style: ts(size: 17, weight: FontWeight.w700)),
             const SizedBox(height: 8),
             SizedBox(
-              height: 62,
+              height: 92,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 // demo/screenshot helper: ?calDay=38 opens the strip at day 38
@@ -211,7 +239,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                           Uri.base.queryParameters['calDay'] ?? '') ??
                       0;
                   return d > 0
-                      ? ScrollController(initialScrollOffset: (d - 1) * 98.0)
+                      ? ScrollController(initialScrollOffset: (d - 1) * 110.0)
                       : null;
                 }(),
                 itemCount: s.calendarDays.length,
@@ -221,9 +249,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   final isToday = d.$1 == s.seasonDay;
                   final isCup = AppState.cupDays.contains(d.$1);
                   return Container(
-                    width: 92,
+                    width: 106,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 6),
+                        horizontal: 8, vertical: 8),
                     decoration: BoxDecoration(
                       color: isToday ? C.selected : C.surface2,
                       borderRadius: BorderRadius.circular(10),
@@ -237,16 +265,19 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(S.t('يوم ${d.$1}', 'Day ${d.$1}'),
+                            maxLines: 1,
                             style: numStyle(
                                 size: 15,
                                 weight: FontWeight.w700,
                                 color: isToday ? C.accentSoft : C.muted)),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(s.arabic ? d.$2 : d.$3,
                             maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: ts(
                                 size: 15,
                                 weight: FontWeight.w600,
+                                height: 1.15,
                                 color: isCup ? C.accentSoft : C.cream)),
                       ],
                     ),
@@ -258,7 +289,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      GestureDetector(
+      GestureDetector(behavior: HitTestBehavior.opaque, 
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CupScreen()),
         ),

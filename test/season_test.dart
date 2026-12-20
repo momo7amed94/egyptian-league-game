@@ -4,22 +4,22 @@ import 'package:egyptleague/data/app_state.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('season opens with three preparation days and never catches up', () async {
+  test('the demo respects kickoff and never catches up', () async {
     final s = AppState.I;
     await s.loadDemo();
     s.results.clear();
     s.currentRound = 1;
     s.lastPlayedDay = null;
 
-    // day 1 of the season: round 1 is three days away, nothing is due
-    s.seasonStart = DateTime.now();
+    // Put the first kickoff in the future, regardless of the test runner clock.
+    s.seasonStart = DateTime.now().add(const Duration(days: 1));
     expect(s.inPrep, isTrue);
-    expect(s.prepDaysLeft, AppState.prepDays);
+    expect(AppState.prepDays, 0);
     final k1 = s.kickoffFor(1);
     expect(k1.difference(DateTime(s.seasonStart!.year, s.seasonStart!.month, s.seasonStart!.day)).inDays,
         AppState.prepDays);
     expect(k1.hour, AppState.kickoffHour);
-    expect(s.syncToNow(), 0, reason: 'nothing may be simulated during preparation');
+    expect(s.syncToNow(), 0, reason: 'nothing may be simulated before kickoff');
     expect(s.results, isEmpty);
     expect(s.currentRound, 1);
 
@@ -68,6 +68,8 @@ void main() {
     expect(s.schedule.length, oldFixtures);
     expect(s.seasonIncome, 0);
     expect(s.seasonSponsor, 0);
-    expect(s.inPrep, isTrue);
+    expect(s.nextKickoff.hour, AppState.kickoffHour);
+    expect(s.nextKickoff.day, s.seasonStart!.day,
+        reason: 'the new season has no extra preparation days');
   });
 }

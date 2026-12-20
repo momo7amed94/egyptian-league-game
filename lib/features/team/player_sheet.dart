@@ -135,7 +135,7 @@ class _PlayerSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          GestureDetector(
+          GestureDetector(behavior: HitTestBehavior.opaque, 
             onTap: () {
               Navigator.of(context).pop();
               Navigator.of(context).push(

@@ -48,9 +48,9 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              const ScreenHeader(
-                title: 'اختر ناديك',
-                subtitle: 'الدوري المصري الممتاز · 2026/2027',
+              ScreenHeader(
+                title: S.t('اختر ناديك', 'Pick your club'),
+                subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
                 showBack: false,
               ),
               Padding(
@@ -208,10 +208,14 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                 final ok = await AppState.I.pickClub(c);
                 if (!ok) {
                   if (ctx.mounted) {
+                    final failed =
+                        AppState.I.lastClaim == ClaimOutcome.failed;
                     ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                      content: Text(S.t(
-                          'النادي ده حد خده قبلك. اختار نادي تاني.',
-                          'Another manager already took this club. Pick another one.')),
+                      content: Text(failed
+                          ? S.t('مش قادر أوصل للسيرفر. جرّب تاني بعد شوية.',
+                              'Cannot reach the server. Try again in a moment.')
+                          : S.t('النادي ده حد خده قبلك. اختار نادي تاني.',
+                              'Another manager already took this club. Pick another one.')),
                     ));
                   }
                   return;

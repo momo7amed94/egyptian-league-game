@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
-import '../../engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 import '../../widgets/common.dart';
 import '../extra/extra_screens.dart';
 import '../extra/more_screens.dart';
 import '../extra/numbers_screens.dart';
 import '../extra/managers_screen.dart';
 import '../extra/scouting_screen.dart';
+import 'club_page_screen.dart';
 
 class LeagueScreen extends StatefulWidget {
   const LeagueScreen({super.key});
@@ -41,8 +42,8 @@ class _LeagueScreenState extends State<LeagueScreen> {
                 ),
               ),
               ScreenHeader(
-                title: 'جدول الدوري',
-                subtitle: '${s.clubs.length} نادي · ماتش واحد في اليوم',
+                title: S.t('جدول الدوري', 'League table'),
+                subtitle: S.t('${s.clubs.length} نادي · ماتش واحد في اليوم', '${s.clubs.length} clubs · one match a day'),
                 showBack: false,
               ),
               Padding(
@@ -156,7 +157,11 @@ class _LeagueScreenState extends State<LeagueScreen> {
 
   Widget _row(LeagueRow r, int rank, bool isMine, bool ar) {
     final c = AppState.I.clubById(r.clubId);
-    return Container(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ClubPageScreen(clubId: r.clubId))),
+      child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
         color: isMine ? C.selected : null,
@@ -165,18 +170,17 @@ class _LeagueScreenState extends State<LeagueScreen> {
       child: Row(
         children: [
           SizedBox(
-            width: 20,
+            width: 18,
             child: Text('$rank', style: numStyle(size: 15, color: C.muted)),
           ),
           const SizedBox(width: 2),
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 5),
+            padding: const EdgeInsetsDirectional.only(end: 2),
             child: ClubBadge(club: c, size: 20),
           ),
-          SizedBox(
-            width: 70,
+          Expanded(
             child: Text(c?.name(ar) ?? '',
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: ts(
                     size: 15,
@@ -185,39 +189,49 @@ class _LeagueScreenState extends State<LeagueScreen> {
           ),
           Row(children: [
             _c('${r.points}', w: 30, strong: true),
-            _c('${r.played}', w: 26),
-            _c('${r.won}', w: 24),
-            _c('${r.drawn}', w: 26),
+            _c('${r.played}', w: 22),
+            _c('${r.won}', w: 22),
+            _c('${r.drawn}', w: 38),
             _c('${r.lost}', w: 26),
-            _c('${r.gf}', w: 26),
-            _c('${r.ga}', w: 28),
-            _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 30),
+            _c('${r.gf}', w: 16),
+            _c('${r.ga}', w: 22),
+            _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 26),
           ]),
         ],
+        ),
       ),
     );
   }
 
   Widget _c(String t, {double w = 36, bool strong = false}) => SizedBox(
         width: w,
-        child: Text(t,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            softWrap: false,
-            style: numStyle(
-                size: 15,
-                color: strong ? C.accentSoft : C.cream,
-                weight: strong ? FontWeight.w700 : FontWeight.w400)),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(t,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
+              style: numStyle(
+                  size: 15,
+                  color: strong ? C.accentSoft : C.cream,
+                  weight: strong ? FontWeight.w700 : FontWeight.w400)),
+        ),
       );
 
   Widget _h(String t, double w) => SizedBox(
         width: w,
-        child: Text(t,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            softWrap: false,
-            style: numStyle(
-                size: 15, weight: FontWeight.w600, color: C.muted)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(t,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                softWrap: false,
+                style: numStyle(
+                    size: 15, weight: FontWeight.w600, color: C.muted)),
+          ),
+        ),
       );
 
   Widget _head() {
@@ -226,7 +240,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
       child: Row(
         children: [
           const SizedBox(
-              width: 20,
+              width: 18,
               child: Text('#',
                   style: TextStyle(
                       fontFamily: 'Almarai',
@@ -235,20 +249,19 @@ class _LeagueScreenState extends State<LeagueScreen> {
                       color: C.muted))),
           const SizedBox(width: 2),
           const SizedBox(width: 24),
-          SizedBox(
-            width: 80,
+          Expanded(
             child: Text(S.t('الفريق', 'Club'),
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
           Row(children: [
-            _h(S.t('ن', 'P'), 30),
-            _h(S.t('لع', 'Pl'), 26),
-            _h(S.t('ف', 'W'), 24),
-            _h(S.t('ت', 'D'), 26),
-            _h(S.t('خ', 'L'), 26),
-            _h(S.t('له', 'GF'), 26),
-            _h(S.t('ع', 'GA'), 28),
-            _h(S.t('+/-', 'GD'), 30),
+            _h(S.t('نقاط', 'Pts'), 30),
+            _h(S.t('لعب', 'Pl'), 22),
+            _h(S.t('فاز', 'W'), 22),
+            _h(S.t('تعادل', 'D'), 38),
+            _h(S.t('خسر', 'L'), 26),
+            _h(S.t('له', 'GF'), 16),
+            _h(S.t('عليه', 'GA'), 22),
+            _h(S.t('فرق', 'GD'), 26),
           ]),
         ],
       ),
@@ -301,7 +314,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
       _nav(S.t('محلل الأداء', 'Performance analyst'), Icons.visibility_outlined,
           () => const ScoutingScreen()),
       const SizedBox(height: 8),
-      _nav(S.t('لاعيبة الموسم', 'Season managers'), Icons.groups_outlined,
+      _nav(S.t('مديرين الموسم', 'Season managers'), Icons.groups_outlined,
           () => const ManagersScreen()),
       const SizedBox(height: 8),
       _nav(S.t('أرقام الموسم', 'Season numbers'), Icons.numbers,
@@ -309,9 +322,10 @@ class _LeagueScreenState extends State<LeagueScreen> {
     ];
   }
 
-  Widget _nav(String t, IconData icon, VoidCallback tap) {
-    return GestureDetector(
-      onTap: tap,
+  Widget _nav(String t, IconData icon, Widget Function() builder) {
+    return GestureDetector(behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => builder())),
       child: CardBox(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         child: Row(

@@ -207,9 +207,15 @@ class ClubBadge extends StatelessWidget {
     Widget fallback() => Container(
           color: C.surface2,
           alignment: Alignment.center,
-          child: Text(
-            takeChars(c?.name(AppState.I.arabic) ?? '?', 2),
-            style: ts(size: size * 0.32, color: C.muted, weight: FontWeight.w700),
+          padding: EdgeInsets.all(size * 0.06),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              takeChars(c?.name(AppState.I.arabic) ?? '?', 2),
+              maxLines: 1,
+              softWrap: false,
+              style: ts(size: size * 0.32, color: C.muted, weight: FontWeight.w700),
+            ),
           ),
         );
     final bundled = c == null ? null : 'assets/logos_big/logo_${c.id}.png';

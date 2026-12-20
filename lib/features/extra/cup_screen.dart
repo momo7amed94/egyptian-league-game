@@ -17,6 +17,13 @@ class _CupScreenState extends State<CupScreen> {
   late int _tab = widget.initialTab;
 
   @override
+  void initState() {
+    super.initState();
+    // The bracket and the cup money come from the server's receipts.
+    AppState.I.applyServerCupSettlements();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = AppState.I;
     return Scaffold(
@@ -30,8 +37,10 @@ class _CupScreenState extends State<CupScreen> {
                   title: S.t('كأس مصر', 'Egypt Cup'),
                   subtitle: s.cupChampionId == null
                       ? S.t('خروج المغلوب · 32 نادي', 'Knockout · 32 clubs')
-                      : S.t('البطل: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
-                          'Winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}'),
+                      : S.t(
+                          'البطل: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
+                          'Winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}',
+                        ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -65,7 +74,9 @@ class _CupScreenState extends State<CupScreen> {
     final on = _tab == i;
     return Expanded(
       child: Material(
-        color: on ? C.accent.withValues(alpha: 0.16) : C.surface.withValues(alpha: 0.9),
+        color: on
+            ? C.accent.withValues(alpha: 0.16)
+            : C.surface.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -77,11 +88,14 @@ class _CupScreenState extends State<CupScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: on ? C.accent : C.line),
             ),
-            child: Text(label,
-                style: ts(
-                    size: 16,
-                    weight: on ? FontWeight.w700 : FontWeight.w400,
-                    color: on ? C.accentSoft : C.muted)),
+            child: Text(
+              label,
+              style: ts(
+                size: 16,
+                weight: on ? FontWeight.w700 : FontWeight.w400,
+                color: on ? C.accentSoft : C.muted,
+              ),
+            ),
           ),
         ),
       ),
@@ -94,46 +108,71 @@ class _CupScreenState extends State<CupScreen> {
       return [
         CardBox(
           child: Text(
-              S.t('الكأس بيبدأ بعد الجولة الرابعة من الدوري.',
-                  'The cup starts after the fourth league round.'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            S.t('مفيش مواجهات كأس لسه.', 'No cup fixtures yet.'),
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
         ),
       ];
+    }
+    if (s.openingCupByes.contains(s.club?.id)) {
+      out.add(
+        CardBox(
+          child: Text(
+            S.t(
+              'ناديك متأهل مباشرة لدور الـ16.',
+              'Your club has a bye to the round of 16.',
+            ),
+            style: ts(size: 15, weight: FontWeight.w600),
+          ),
+        ),
+      );
     }
     for (var r = 0; r < 5; r++) {
       final ties = s.tiesForRound(r);
       if (ties.isEmpty) continue;
-      out.add(Padding(
-        padding: const EdgeInsets.only(bottom: 8, top: 4),
-        child: Row(
-          children: [
-            Text(s.cupRoundName(r), style: ts(size: 18, weight: FontWeight.w700)),
-            const Spacer(),
-            Text(S.t('${ties.length} ماتشات', '${ties.length} ties'),
-                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-          ],
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8, top: 4),
+          child: Row(
+            children: [
+              Text(
+                s.cupRoundName(r),
+                style: ts(size: 18, weight: FontWeight.w700),
+              ),
+              const Spacer(),
+              Text(
+                S.t('${ties.length} ماتشات', '${ties.length} ties'),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+              ),
+            ],
+          ),
         ),
-      ));
+      );
       for (final t in ties) {
         out.add(_tieRow(s, t));
       }
       out.add(const SizedBox(height: 10));
     }
     if (s.cupChampionId != null) {
-      out.add(CardBox(
-        child: Row(
-          children: [
-            const Icon(Icons.emoji_events, color: C.accentSoft, size: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                  S.t('بطل الكأس: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
-                      'Cup winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}'),
-                  style: ts(size: 17, weight: FontWeight.w700)),
-            ),
-          ],
+      out.add(
+        CardBox(
+          child: Row(
+            children: [
+              const Icon(Icons.emoji_events, color: C.accentSoft, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  S.t(
+                    'بطل الكأس: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
+                    'Cup winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}',
+                  ),
+                  style: ts(size: 17, weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         ),
-      ));
+      );
     }
     return out;
   }
@@ -142,59 +181,69 @@ class _CupScreenState extends State<CupScreen> {
     final ar = s.arabic;
     final home = s.clubById(t.homeId);
     final away = s.clubById(t.awayId);
-    final mine = s.club != null && (t.homeId == s.club!.id || t.awayId == s.club!.id);
+    final mine =
+        s.club != null && (t.homeId == s.club!.id || t.awayId == s.club!.id);
     final homeWon = t.played && t.winnerId == t.homeId;
     final awayWon = t.played && t.winnerId == t.awayId;
 
     Widget scoreBox(String goals, int? pen, bool won) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: won ? C.accent.withValues(alpha: 0.28) : C.surface2,
-            borderRadius: BorderRadius.circular(8),
-            border: won ? Border.all(color: C.accentSoft) : null,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: won ? C.accent.withValues(alpha: 0.28) : C.surface2,
+        borderRadius: BorderRadius.circular(8),
+        border: won ? Border.all(color: C.accentSoft) : null,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            goals,
+            style: numStyle(
+              size: 15,
+              weight: FontWeight.w700,
+              color: won ? C.accentSoft : C.cream,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(goals,
-                  style: numStyle(
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: won ? C.accentSoft : C.cream)),
-              if (pen != null)
-                Text('($pen)',
-                    style: numStyle(
-                        size: 15,
-                        weight: FontWeight.w400,
-                        color: won ? C.accentSoft : C.muted)),
-            ],
-          ),
-        );
+          if (pen != null)
+            Text(
+              '($pen)',
+              style: numStyle(
+                size: 15,
+                weight: FontWeight.w400,
+                color: won ? C.accentSoft : C.muted,
+              ),
+            ),
+        ],
+      ),
+    );
 
     Widget teamName(Club? c, bool won, TextAlign align) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (won && align == TextAlign.start) ...[
-              const Icon(Icons.check_circle, size: 16, color: C.accentSoft),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(c?.name(ar) ?? '',
-                  textAlign: align,
-                  maxLines: 2,
-                  style: ts(
-                      size: 15,
-                      weight: won || (mine && c?.id == s.club?.id)
-                          ? FontWeight.w700
-                          : FontWeight.w600,
-                      color: won ? C.accentSoft : C.cream)),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (won && align == TextAlign.start) ...[
+          const Icon(Icons.check_circle, size: 16, color: C.accentSoft),
+          const SizedBox(width: 4),
+        ],
+        Flexible(
+          child: Text(
+            c?.name(ar) ?? '',
+            textAlign: align,
+            maxLines: 2,
+            style: ts(
+              size: 15,
+              weight: won || (mine && c?.id == s.club?.id)
+                  ? FontWeight.w700
+                  : FontWeight.w600,
+              color: won ? C.accentSoft : C.cream,
             ),
-            if (won && align == TextAlign.end) ...[
-              const SizedBox(width: 4),
-              const Icon(Icons.check_circle, size: 16, color: C.accentSoft),
-            ],
-          ],
-        );
+          ),
+        ),
+        if (won && align == TextAlign.end) ...[
+          const SizedBox(width: 4),
+          const Icon(Icons.check_circle, size: 16, color: C.accentSoft),
+        ],
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -203,31 +252,36 @@ class _CupScreenState extends State<CupScreen> {
         child: Column(
           children: [
             Row(
-          children: [
-            ClubBadge(club: home, size: 30),
-            const SizedBox(width: 8),
-            Expanded(child: teamName(home, homeWon, TextAlign.start)),
-            const SizedBox(width: 6),
-            scoreBox(t.played ? '${t.homeGoals}' : '-', t.penHome, homeWon),
-            const SizedBox(width: 4),
-            scoreBox(t.played ? '${t.awayGoals}' : '-', t.penAway, awayWon),
+              children: [
+                ClubBadge(club: home, size: 30),
+                const SizedBox(width: 8),
+                Expanded(child: teamName(home, homeWon, TextAlign.start)),
+                const SizedBox(width: 6),
+                scoreBox(t.played ? '${t.homeGoals}' : '-', t.penHome, homeWon),
+                const SizedBox(width: 4),
+                scoreBox(t.played ? '${t.awayGoals}' : '-', t.penAway, awayWon),
 
-            const SizedBox(width: 6),
-            Expanded(child: teamName(away, awayWon, TextAlign.end)),
-            const SizedBox(width: 8),
-            ClubBadge(club: away, size: 30),
-          ],
-        ),
+                const SizedBox(width: 6),
+                Expanded(child: teamName(away, awayWon, TextAlign.end)),
+                const SizedBox(width: 8),
+                ClubBadge(club: away, size: 30),
+              ],
+            ),
             if (t.played && t.etHome != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                    t.penHome != null
-                        ? S.t('بعد وقت إضافي ${t.etHome} - ${t.etAway}، والترجيح ${t.penHome} - ${t.penAway}',
-                            'AET ${t.etHome}-${t.etAway}, penalties ${t.penHome}-${t.penAway}')
-                        : S.t('اتحسم في الوقت الإضافي ${t.etHome} - ${t.etAway}',
-                            'Decided in extra time ${t.etHome}-${t.etAway}'),
-                    style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+                  t.penHome != null
+                      ? S.t(
+                          'بعد وقت إضافي ${t.etHome} - ${t.etAway}، والترجيح ${t.penHome} - ${t.penAway}',
+                          'AET ${t.etHome}-${t.etAway}, penalties ${t.penHome}-${t.penAway}',
+                        )
+                      : S.t(
+                          'اتحسم في الوقت الإضافي ${t.etHome} - ${t.etAway}',
+                          'Decided in extra time ${t.etHome}-${t.etAway}',
+                        ),
+                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted),
+                ),
               ),
           ],
         ),
@@ -243,52 +297,82 @@ class _CupScreenState extends State<CupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(S.t('كأس السوبر', 'Super cup'),
-                style: ts(size: 18, weight: FontWeight.w700)),
+            Text(
+              S.t('كأس السوبر', 'Super cup'),
+              style: ts(size: 18, weight: FontWeight.w700),
+            ),
             const SizedBox(height: 8),
             if (home == null || away == null)
               Text(
-                  S.t('السوبر بيتلعب آخر الموسم بين بطل الدوري وبطل الكأس.',
-                      'The super cup is played at the end of the season between the league and cup winners.'),
-                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted))
+                S.t(
+                  'السوبر بيتلعب آخر الموسم بين بطل الدوري وبطل الكأس.',
+                  'The super cup is played at the end of the season between the league and cup winners.',
+                ),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+              )
             else ...[
               Row(
                 children: [
                   Expanded(
-                      child: Text(home.name(s.arabic),
-                          maxLines: 2,
-                          style: ts(size: 16, weight: FontWeight.w700))),
+                    child: Text(
+                      home.name(s.arabic),
+                      maxLines: 2,
+                      style: ts(size: 16, weight: FontWeight.w700),
+                    ),
+                  ),
                   Text(
-                      s.superHomeGoals == null
-                          ? S.t('لسه', 'TBD')
-                          : '\u2066${s.superHomeGoals} - ${s.superAwayGoals}\u2069',
-                      style: numStyle(size: 18, weight: FontWeight.w700)),
+                    s.superHomeGoals == null
+                        ? S.t('لسه', 'TBD')
+                        : '\u2066${s.superHomeGoals} - ${s.superAwayGoals}\u2069',
+                    style: numStyle(size: 18, weight: FontWeight.w700),
+                  ),
                   Expanded(
-                      child: Text(away.name(s.arabic),
-                          textAlign: TextAlign.end,
-                          maxLines: 2,
-                          style: ts(size: 16, weight: FontWeight.w700))),
+                    child: Text(
+                      away.name(s.arabic),
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      style: ts(size: 16, weight: FontWeight.w700),
+                    ),
+                  ),
                 ],
               ),
               if (s.superEtHome != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                      s.superPenHome != null
-                          ? S.t('الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}، والترجيح ${s.superPenHome} - ${s.superPenAway}',
-                              'Extra time ${s.superEtHome}-${s.superEtAway}, penalties ${s.superPenHome}-${s.superPenAway}')
-                          : S.t('اتحسم في الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}',
-                              'Decided in extra time ${s.superEtHome}-${s.superEtAway}'),
-                      style: ts(size: 14, weight: FontWeight.w400, color: C.muted)),
+                    s.superPenHome != null
+                        ? S.t(
+                            'الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}، والترجيح ${s.superPenHome} - ${s.superPenAway}',
+                            'Extra time ${s.superEtHome}-${s.superEtAway}, penalties ${s.superPenHome}-${s.superPenAway}',
+                          )
+                        : S.t(
+                            'اتحسم في الوقت الإضافي ${s.superEtHome} - ${s.superEtAway}',
+                            'Decided in extra time ${s.superEtHome}-${s.superEtAway}',
+                          ),
+                    style: ts(
+                      size: 14,
+                      weight: FontWeight.w400,
+                      color: C.muted,
+                    ),
+                  ),
                 ),
               const SizedBox(height: 10),
               Text(
-                  s.superWinnerId == null
-                      ? S.t('بيتلعب بعد آخر جولة في الدوري.',
-                          'Played after the last league round.')
-                      : S.t('البطل: ${s.clubById(s.superWinnerId!)?.name(s.arabic) ?? ''}',
-                          'Winner: ${s.clubById(s.superWinnerId!)?.name(false) ?? ''}'),
-                  style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft)),
+                s.superWinnerId == null
+                    ? S.t(
+                        'بيتلعب بعد آخر جولة في الدوري.',
+                        'Played after the last league round.',
+                      )
+                    : S.t(
+                        'البطل: ${s.clubById(s.superWinnerId!)?.name(s.arabic) ?? ''}',
+                        'Winner: ${s.clubById(s.superWinnerId!)?.name(false) ?? ''}',
+                      ),
+                style: ts(
+                  size: 15,
+                  weight: FontWeight.w600,
+                  color: C.accentSoft,
+                ),
+              ),
             ],
           ],
         ),

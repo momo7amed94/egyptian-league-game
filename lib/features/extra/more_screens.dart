@@ -18,6 +18,13 @@ class _TransfersScreenState extends State<TransfersScreen> {
   bool _market = true;
 
   @override
+  void initState() {
+    super.initState();
+    // The list and the money are the server's.
+    AppState.I.syncServerMarket();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = AppState.I;
     final club = s.club;
@@ -36,7 +43,10 @@ class _TransfersScreenState extends State<TransfersScreen> {
                   ScreenHeader(
                     trailing: const LangToggle(),
                     title: S.t('الانتقالات', 'Transfers'),
-                    subtitle: S.t('${egp(s.budget)} في الخزينة', '${egp(s.budget)} in the bank'),
+                    subtitle: S.t(
+                      '${egp(s.budget)} في الخزينة',
+                      '${egp(s.budget)} in the bank',
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -47,11 +57,15 @@ class _TransfersScreenState extends State<TransfersScreen> {
                         }),
                         const SizedBox(width: 8),
                         _tab(
-                            S.t('قايمتي (${s.myAsks.length}/4)',
-                                'My list (${s.myAsks.length}/4)'),
-                            !_market, () {
-                          setState(() => _market = false);
-                        }),
+                          S.t(
+                            'قايمتي (${s.myAsks.length}/4)',
+                            'My list (${s.myAsks.length}/4)',
+                          ),
+                          !_market,
+                          () {
+                            setState(() => _market = false);
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -70,21 +84,25 @@ class _TransfersScreenState extends State<TransfersScreen> {
   }
 
   Widget _tab(String label, bool on, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(
-            color: on ? C.selected : C.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: on ? C.accent : C.line),
-          ),
-          child: Text(label,
-              style: ts(
-                  size: 16,
-                  weight: on ? FontWeight.w700 : FontWeight.w400,
-                  color: on ? C.accentSoft : C.muted)),
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: BoxDecoration(
+        color: on ? C.selected : C.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: on ? C.accent : C.line),
+      ),
+      child: Text(
+        label,
+        style: ts(
+          size: 16,
+          weight: on ? FontWeight.w700 : FontWeight.w400,
+          color: on ? C.accentSoft : C.muted,
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _marketList(BuildContext context, AppState s) {
     final items = s.market
@@ -93,8 +111,10 @@ class _TransfersScreenState extends State<TransfersScreen> {
         .toList();
     if (items.isEmpty) {
       return Center(
-        child: Text(S.t('السوق فاضي دلوقتي', 'The market is empty right now'),
-            style: ts(size: 16, weight: FontWeight.w400, color: C.muted)),
+        child: Text(
+          S.t('السوق فاضي دلوقتي', 'The market is empty right now'),
+          style: ts(size: 16, weight: FontWeight.w400, color: C.muted),
+        ),
       );
     }
     return ListView.separated(
@@ -108,81 +128,105 @@ class _TransfersScreenState extends State<TransfersScreen> {
         final value = s.marketValue(p);
         final extra = value == 0 ? 0 : ((l.price / value - 1) * 100).round();
         return GestureDetector(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => PlayerScreen(player: p)),
-          ),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => PlayerScreen(player: p))),
           child: CardBox(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              PlayerAvatar(player: p, size: 44),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text((s.arabic ? p.ar : p.en),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                PlayerAvatar(player: p, size: 44),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (s.arabic ? p.ar : p.en),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ts(size: 16, weight: FontWeight.w700)),
-                    Text(
+                        style: ts(size: 16, weight: FontWeight.w700),
+                      ),
+                      Text(
                         '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${p.posAr} · ${s.ratingOf(p)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ts(
-                            size: 15, weight: FontWeight.w400, color: C.muted)),
-                    const SizedBox(height: 2),
-                    Text(
-                        S.t(
-                            'السعر ${egp(l.price)}',
-                            '${egp(l.price)}'),
-                        style: ts(
-                            size: 15, weight: FontWeight.w600, color: C.accentSoft)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => _offer(context, s, l),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: s.budget >= l.price ? C.selected : C.surface2,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                        color: s.budget >= l.price ? C.accent : C.line),
-                  ),
-                  child: Text(S.t('قدّم عرض', 'Offer'),
-                      style: ts(
                           size: 15,
-                          weight: FontWeight.w700,
-                          color:
-                              s.budget >= l.price ? C.accentSoft : C.muted)),
+                          weight: FontWeight.w400,
+                          color: C.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        S.t('السعر ${egp(l.price)}', '${egp(l.price)}'),
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: C.accentSoft,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _offer(context, s, l),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: s.budget >= l.price ? C.selected : C.surface2,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: s.budget >= l.price ? C.accent : C.line,
+                      ),
+                    ),
+                    child: Text(
+                      S.t('قدّم عرض', 'Offer'),
+                      style: ts(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: s.budget >= l.price ? C.accentSoft : C.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  void _offer(BuildContext context, AppState s, Listing l) {
-    final res = s.makeOffer(l);
+  Future<void> _offer(BuildContext context, AppState s, Listing l) async {
+    final res = await s.requestBuy(l);
     final msg = switch (res) {
-      'DONE' => S.t('النادي قبل العرض — اللاعب في فريقك',
-          'Offer accepted — the player is yours'),
+      'DONE' => S.t(
+        'النادي قبل العرض — اللاعب في فريقك',
+        'Offer accepted — the player is yours',
+      ),
+      'ASKED' => S.t(
+        'طلبك راح للسيرفر — هيتم لما يتحسم',
+        'Your request is with the server and settles there',
+      ),
+      'FAILED' => S.t(
+        'الطلب مابعتش، جرّب تاني',
+        'The request did not go through',
+      ),
       'REJECT' => S.t('النادي رفض العرض', 'The club turned the offer down'),
       'MONEY' => S.t('الرصيد مش كفاية', 'Not enough money'),
       'FULL' => S.t('القايمة مليانة', 'Your squad is full'),
       _ => S.t('اللاعب مش موجود', 'That player is gone'),
     };
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: C.surface2,
-    ));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: C.surface2));
   }
 
   Widget _myList(BuildContext context, AppState s, List<Player> squad) {
@@ -196,23 +240,29 @@ class _TransfersScreenState extends State<TransfersScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: CardBox(
               child: Text(
-                  S.t('آخر بيع: ${s.lastSaleNote!.split('|')[0]}',
-                      'Last sale: ${s.lastSaleNote!.split('|')[1]}'),
-                  style: ts(
-                      size: 15, weight: FontWeight.w600, color: C.green)),
+                S.t(
+                  'آخر بيع: ${s.lastSaleNote!.split('|')[0]}',
+                  'Last sale: ${s.lastSaleNote!.split('|')[1]}',
+                ),
+                style: ts(size: 15, weight: FontWeight.w600, color: C.green),
+              ),
             ),
           ),
-        Text(S.t('على القايمة', 'On the list'),
-            style: ts(size: 18, weight: FontWeight.w700)),
+        Text(
+          S.t('على القايمة', 'On the list'),
+          style: ts(size: 18, weight: FontWeight.w700),
+        ),
         const SizedBox(height: 8),
         if (listed.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-                S.t('مفيش حد على القايمة. اللاعب بيستنى مشتري، مش بيتباع بضغطة.',
-                    'Nobody listed. A listed player waits for a buyer.'),
-                style:
-                    ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+              S.t(
+                'مفيش حد على القايمة. اللاعب بيستنى مشتري، مش بيتباع بضغطة.',
+                'Nobody listed. A listed player waits for a buyer.',
+              ),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+            ),
           ),
         for (final p in listed)
           Padding(
@@ -227,33 +277,47 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text((s.arabic ? p.ar : p.en),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ts(size: 16, weight: FontWeight.w700)),
                         Text(
-                            S.t('سعر الطلب ${egp(s.myAsks[p.id])}',
-                                'Asking ${egp(s.myAsks[p.id])}'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w600,
-                                color: C.accentSoft)),
+                          (s.arabic ? p.ar : p.en),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 16, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          S.t(
+                            'سعر الطلب ${egp(s.myAsks[p.id])}',
+                            'Asking ${egp(s.myAsks[p.id])}',
+                          ),
+                          style: ts(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            color: C.accentSoft,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => s.unlist(p.id),
-                    child: Text(S.t('شيل', 'Remove'),
-                        style: ts(
-                            size: 15, weight: FontWeight.w600, color: C.muted)),
+                    child: Text(
+                      S.t('شيل', 'Remove'),
+                      style: ts(
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: C.muted,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         const SizedBox(height: 12),
-        Text(S.t('الفريق', 'Squad'),
-            style: ts(size: 18, weight: FontWeight.w700)),
+        Text(
+          S.t('الفريق', 'Squad'),
+          style: ts(size: 18, weight: FontWeight.w700),
+        ),
         const SizedBox(height: 8),
         for (final p in rest)
           Padding(
@@ -268,35 +332,46 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text((s.arabic ? p.ar : p.en),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ts(size: 16, weight: FontWeight.w700)),
-                        Text('${p.posAr} · ${s.ratingOf(p)} · ${egp(s.marketValue(p))}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                color: C.muted)),
+                        Text(
+                          (s.arabic ? p.ar : p.en),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 16, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          '${p.posAr} · ${s.ratingOf(p)} · ${egp(s.marketValue(p))}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(
+                            size: 15,
+                            weight: FontWeight.w400,
+                            color: C.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => _askPrice(context, s, p),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: C.surface2,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: C.line),
                       ),
-                      child: Text(S.t('حط للبيع', 'List'),
-                          style: ts(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: C.cream)),
+                      child: Text(
+                        S.t('حط للبيع', 'List'),
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: C.cream,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -317,23 +392,35 @@ class _TransfersScreenState extends State<TransfersScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: C.surface,
-          title: Text(S.t('سعر الطلب', 'Asking price'),
-              style: ts(size: 18, weight: FontWeight.w700)),
+          title: Text(
+            S.t('سعر الطلب', 'Asking price'),
+            style: ts(size: 18, weight: FontWeight.w700),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text((s.arabic ? p.ar : p.en),
-                  style: ts(size: 16, weight: FontWeight.w600)),
+              Text(
+                (s.arabic ? p.ar : p.en),
+                style: ts(size: 16, weight: FontWeight.w600),
+              ),
               const SizedBox(height: 6),
               Text(
-                  S.t('القيمة ${egp(value)} · مسموح من ${egp(min)} لـ ${egp(max)}',
-                      'Value ${egp(value)} · allowed ${egp(min)} to ${egp(max)}'),
-                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                S.t(
+                  'القيمة ${egp(value)} · مسموح من ${egp(min)} لـ ${egp(max)}',
+                  'Value ${egp(value)} · allowed ${egp(min)} to ${egp(max)}',
+                ),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+              ),
               const SizedBox(height: 10),
-              Text(egp(price),
-                  style: numStyle(
-                      size: 22, weight: FontWeight.w700, color: C.accentSoft)),
+              Text(
+                egp(price),
+                style: numStyle(
+                  size: 22,
+                  weight: FontWeight.w700,
+                  color: C.accentSoft,
+                ),
+              ),
               Slider(
                 value: price.clamp(min, max).toDouble(),
                 min: min.toDouble(),
@@ -346,31 +433,60 @@ class _TransfersScreenState extends State<TransfersScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(S.t('إلغاء', 'Cancel'),
-                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
+              child: Text(
+                S.t('إلغاء', 'Cancel'),
+                style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
+              ),
             ),
             TextButton(
               onPressed: () {
                 final err = s.listForSale(p, price);
                 Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(switch (err) {
-                    'MIN_SQUAD' => S.t('الفريق هيبقى أقل من 13 لاعب',
-                        'That leaves you under 13 players'),
-                    'MIN_GK' => S.t('لازم حارسين على الأقل', 'Keep at least 2 keepers'),
-                    'MIN_DEF' => S.t('لازم 4 دفاع على الأقل', 'Keep at least 4 defenders'),
-                    'MIN_MID' => S.t('لازم 4 وسط على الأقل', 'Keep at least 4 midfielders'),
-                    'MIN_FWD' => S.t('لازم 3 مهاجمين على الأقل', 'Keep at least 3 forwards'),
-                    'LIMIT' => S.t('4 لاعبين بس على القايمة', 'Four players max on the list'),
-                    'ALREADY' => S.t('اللاعب على القايمة خلاص', 'He is already listed'),
-                    _ => S.t('اللاعب اتحط على القايمة', 'Player listed'),
-                  }),
-                  backgroundColor: C.surface2,
-                ));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(switch (err) {
+                      'MIN_SQUAD' => S.t(
+                        'الفريق هيبقى أقل من 13 لاعب',
+                        'That leaves you under 13 players',
+                      ),
+                      'MIN_GK' => S.t(
+                        'لازم حارسين على الأقل',
+                        'Keep at least 2 keepers',
+                      ),
+                      'MIN_DEF' => S.t(
+                        'لازم 4 دفاع على الأقل',
+                        'Keep at least 4 defenders',
+                      ),
+                      'MIN_MID' => S.t(
+                        'لازم 4 وسط على الأقل',
+                        'Keep at least 4 midfielders',
+                      ),
+                      'MIN_FWD' => S.t(
+                        'لازم 3 مهاجمين على الأقل',
+                        'Keep at least 3 forwards',
+                      ),
+                      'LIMIT' => S.t(
+                        '4 لاعبين بس على القايمة',
+                        'Four players max on the list',
+                      ),
+                      'ALREADY' => S.t(
+                        'اللاعب على القايمة خلاص',
+                        'He is already listed',
+                      ),
+                      _ => S.t('اللاعب اتحط على القايمة', 'Player listed'),
+                    }),
+                    backgroundColor: C.surface2,
+                  ),
+                );
               },
-              child: Text(S.t('حط للبيع', 'List'),
-                  style: ts(
-                      size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+              child: Text(
+                S.t('حط للبيع', 'List'),
+                style: ts(
+                  size: 15,
+                  weight: FontWeight.w700,
+                  color: C.accentSoft,
+                ),
+              ),
             ),
           ],
         ),
@@ -386,7 +502,6 @@ class DevelopmentScreen extends StatefulWidget {
 }
 
 class _DevelopmentScreenState extends State<DevelopmentScreen> {
-  int _points = 5;
   Player? _picked;
   String _attr = '';
 
@@ -409,7 +524,10 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
             children: [
               ScreenHeader(
                 title: S.t('تطوير اللاعب', 'Player development'),
-                subtitle: S.t('نقاط التطوير: $_points', 'Development points: $_points'),
+                subtitle: S.t(
+                  'نقاط التطوير: ${s.devPoints}',
+                  'Development points: ${s.devPoints}',
+                ),
               ),
               Expanded(
                 child: ListView(
@@ -419,11 +537,14 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('اختار اللاعب', 'Pick a player'),
-                              style: ts(size: 17, weight: FontWeight.w700)),
+                          Text(
+                            S.t('اختار اللاعب', 'Pick a player'),
+                            style: ts(size: 17, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 10),
-                          for (final p in squad.take(8))
+                          for (final p in squad)
                             GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () => setState(() {
                                 _picked = p;
                                 _attr = '';
@@ -431,25 +552,40 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                               child: Container(
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: _picked?.id == p.id ? C.selected : C.surface2,
+                                  color: _picked?.id == p.id
+                                      ? C.selected
+                                      : C.surface2,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                      color: _picked?.id == p.id ? C.accent : C.line),
+                                    color: _picked?.id == p.id
+                                        ? C.accent
+                                        : C.line,
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
                                     Expanded(
-                                      child: Text(p.ar,
-                                          maxLines: 2,
-                                          style: ts(size: 15, weight: FontWeight.w600)),
+                                      child: Text(
+                                        s.arabic ? p.ar : p.en,
+                                        maxLines: 2,
+                                        style: ts(
+                                          size: 15,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
-                                    Text('${p.rating ?? ''}',
-                                        style: numStyle(
-                                            size: 15,
-                                            weight: FontWeight.w700,
-                                            color: C.accentSoft)),
+                                    Text(
+                                      '${p.rating ?? ''}',
+                                      style: numStyle(
+                                        size: 15,
+                                        weight: FontWeight.w700,
+                                        color: C.accentSoft,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -462,46 +598,52 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('نقاط التطوير', 'Development points'),
-                              style: ts(size: 17, weight: FontWeight.w700)),
+                          Text(
+                            S.t('نقاط التطوير', 'Development points'),
+                            style: ts(size: 17, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 10),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(S.t('المتاحة', 'Available'),
-                                  style: ts(
-                                      size: 15,
-                                      weight: FontWeight.w400,
-                                      color: C.muted)),
-                              Text('$_points',
-                                  style: numStyle(
-                                      size: 18,
-                                      weight: FontWeight.w700,
-                                      color: C.accentSoft)),
+                              Text(
+                                S.t('المتاحة', 'Available'),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted,
+                                ),
+                              ),
+                              Text(
+                                '${s.devPoints}',
+                                style: numStyle(
+                                  size: 18,
+                                  weight: FontWeight.w700,
+                                  color: C.accentSoft,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(S.t('تكلفة الدرجة الجاية', 'Next point costs'),
-                                  style: ts(
-                                      size: 15,
-                                      weight: FontWeight.w400,
-                                      color: C.muted)),
-                              Text('1',
-                                  style: numStyle(size: 18, weight: FontWeight.w700)),
+                              Text(
+                                S.t('تكلفة الدرجة الجاية', 'Next point costs'),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted,
+                                ),
+                              ),
+                              Text(
+                                '1',
+                                style: numStyle(
+                                  size: 18,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
                             ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            S.t('كل نقطة بترفع قدرة واحدة عند لاعب واحد. النقاط بتزيد بعد كل ماتش كسبان.',
-                                'Each point raises one attribute for one player. Points come after every win.'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                color: C.muted,
-                                height: 1.5),
                           ),
                         ],
                       ),
@@ -513,9 +655,12 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                                S.t('طوّر قدرة واحدة لـ${_picked!.ar}',
-                                    'Raise one attribute for ${_picked!.ar}'),
-                                style: ts(size: 16, weight: FontWeight.w700)),
+                              S.t(
+                                'طوّر قدرة واحدة لـ${_picked!.ar}',
+                                'Raise one attribute for ${_picked!.ar}',
+                              ),
+                              style: ts(size: 16, weight: FontWeight.w700),
+                            ),
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
@@ -523,36 +668,48 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                               children: [
                                 for (final a in attrs)
                                   GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
                                     onTap: () => setState(() => _attr = a.$2),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 10),
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: _attr == a.$2 ? C.selected : C.surface2,
+                                        color: _attr == a.$2
+                                            ? C.selected
+                                            : C.surface2,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                            color: _attr == a.$2 ? C.accent : C.line),
+                                          color: _attr == a.$2
+                                              ? C.accent
+                                              : C.line,
+                                        ),
                                       ),
-                                      child: Text(a.$1,
-                                          style: ts(
-                                              size: 15,
-                                              weight: FontWeight.w600,
-                                              color: _attr == a.$2
-                                                  ? C.accentSoft
-                                                  : C.cream)),
+                                      child: Text(
+                                        a.$1,
+                                        style: ts(
+                                          size: 15,
+                                          weight: FontWeight.w600,
+                                          color: _attr == a.$2
+                                              ? C.accentSoft
+                                              : C.cream,
+                                        ),
+                                      ),
                                     ),
                                   ),
                               ],
                             ),
                             const SizedBox(height: 14),
                             GoldButton(
-                              label: _points == 0
+                              label: s.devPoints == 0
                                   ? S.t('مفيش نقاط', 'No points left')
                                   : S.t('طوّر (+1)', 'Develop (+1)'),
                               onTap: () {
-                                if (_points == 0 || _attr.isEmpty) return;
+                                if (_picked == null) return;
+                                final ok = s.spendDevPoint(_picked!);
+                                if (!ok) return;
                                 setState(() {
-                                  _points--;
                                   _picked = null;
                                   _attr = '';
                                 });
@@ -560,9 +717,14 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                                   SnackBar(
                                     backgroundColor: C.surface2,
                                     content: Text(
-                                      S.t('تم التطوير. النقاط الباقية: $_points',
-                                          'Done. Points left: $_points'),
-                                      style: ts(size: 15, weight: FontWeight.w600),
+                                      S.t(
+                                        'تم التطوير. النقاط الباقية: ${s.devPoints}',
+                                        'Done. Points left: ${s.devPoints}',
+                                      ),
+                                      style: ts(
+                                        size: 15,
+                                        weight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -607,17 +769,12 @@ class SeasonSummaryScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('الموسم لسه ما بدأش', 'The season has not started'),
-                              style: ts(size: 20, weight: FontWeight.w700)),
-                          const SizedBox(height: 8),
                           Text(
-                            S.t('أول جولة لسه قدامك. أول ما تلعب، الملخص ده هيتكوّن من نتايجك: البطل، الهابطين، وهداف الدوري.',
-                                'Round one is still ahead. Once you play, this summary builds from your results: champion, relegated clubs and top scorer.'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                color: C.muted,
-                                height: 1.5),
+                            S.t(
+                              'الموسم لسه ما بدأش',
+                              'The season has not started',
+                            ),
+                            style: ts(size: 20, weight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -627,20 +784,29 @@ class SeasonSummaryScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('موسمك', 'Your season'),
-                              style: ts(size: 17, weight: FontWeight.w700)),
+                          Text(
+                            S.t('موسمك', 'Your season'),
+                            style: ts(size: 17, weight: FontWeight.w700),
+                          ),
                           const SizedBox(height: 10),
                           Row(
                             children: [
                               ClubBadge(club: club, size: 40),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(club?.name(s.arabic) ?? '—',
-                                    style: ts(size: 17, weight: FontWeight.w700)),
+                                child: Text(
+                                  club?.name(s.arabic) ?? '—',
+                                  style: ts(size: 17, weight: FontWeight.w700),
+                                ),
                               ),
-                              Text(S.t('لسه', 'TBD'),
-                                  style: ts(
-                                      size: 15, weight: FontWeight.w400, color: C.muted)),
+                              Text(
+                                S.t('لسه', 'TBD'),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -661,13 +827,16 @@ class SeasonSummaryScreen extends StatelessWidget {
   }
 
   Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(k, style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-            Text(v, style: numStyle(size: 15, weight: FontWeight.w700)),
-          ],
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          k,
+          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
         ),
-      );
+        Text(v, style: numStyle(size: 15, weight: FontWeight.w700)),
+      ],
+    ),
+  );
 }

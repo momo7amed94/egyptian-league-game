@@ -62,3 +62,15 @@ android/local.properties
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 *.log
+
+# Local secrets and signing material (never commit)
+.env
+.env.*
+*.pem
+*.p12
+*service-account*.json
+*serviceAccount*.json
+secrets.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

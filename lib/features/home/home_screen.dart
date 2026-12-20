@@ -7,7 +7,7 @@ import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/missions_screen.dart';
 import '../team/player_sheet.dart';
-import '../../engine/engine.dart';
+import 'package:egypt_engine/engine.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -36,6 +36,29 @@ class HomeScreen extends StatelessWidget {
                 
                 showBack: false,
               ),
+              if (s.roundAwaitingFirstOpen)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: CardBox(
+                    child: Row(
+                      children: [
+                        Icon(
+                            Icons.hourglass_bottom,
+                            size: 20,
+                            color: C.accentSoft),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            S.t('نتيجة الجولة لسه ماوصلتش من السيرفر.',
+                                'The round result has not arrived from the server yet.'),
+                            style: ts(
+                                size: 15, weight: FontWeight.w400, color: C.cream),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: Row(

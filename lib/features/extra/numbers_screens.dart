@@ -27,15 +27,6 @@ class SplitStandingsScreen extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
-                    CardBox(
-                      child: Text(
-                        S.t('بعد 21 جولة، أول 7 أندية بيلعبوا مجموعة البطولة، والباقي بيلعبوا مجموعة الهبوط. الترتيب تحت بيوضح مكان كل نادي لو الموسم وقف دلوقتي.',
-                            'After 21 rounds the top 7 play the championship group and the rest play the relegation group. This shows where each club sits right now.'),
-                        style: ts(
-                            size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
                     _groupTitle(S.t('مجموعة البطولة', 'Championship group'),
                         S.t('${AppState.championshipSize} أندية', '${AppState.championshipSize} clubs')),
                     const SizedBox(height: 8),
@@ -153,15 +144,6 @@ class SeasonNumbersScreen extends StatelessWidget {
                           _line(S.t('أصغر قايمة', 'Smallest squad'),
                               '${biggest.last.name(s.arabic)} · ${biggest.last.players.length}'),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    CardBox(
-                      child: Text(
-                        S.t('أرقام النتايج (أهداف، سلاسل، هدافين) بتظهر هنا أول ما تلعب أول جولة.',
-                            'Results numbers (goals, streaks, top scorers) appear here once you play round one.'),
-                        style: ts(
-                            size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
                       ),
                     ),
                   ],

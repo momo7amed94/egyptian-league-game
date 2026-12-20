@@ -6,6 +6,8 @@
 /// flag is stored.
 library;
 
+import 'economy.dart';
+
 class MissionStats {
   final int played;
   final int wins;
@@ -101,7 +103,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Win one match',
     group: MissionGroup.mission,
     target: 1,
-    reward: 150000,
+    reward: Economy.missionWin1,
     value: _wins,
   ),
   MissionDef(
@@ -112,7 +114,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Win 3 matches',
     group: MissionGroup.mission,
     target: 3,
-    reward: 400000,
+    reward: Economy.missionWin3,
     value: _wins,
   ),
   MissionDef(
@@ -123,7 +125,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Keep 3 clean sheets',
     group: MissionGroup.mission,
     target: 3,
-    reward: 300000,
+    reward: Economy.missionClean3,
     value: _clean,
   ),
   MissionDef(
@@ -134,7 +136,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Score 10 goals this season',
     group: MissionGroup.mission,
     target: 10,
-    reward: 350000,
+    reward: Economy.missionGoals10,
     value: _goalsFor,
   ),
   MissionDef(
@@ -145,7 +147,7 @@ const List<MissionDef> missionDefs = [
     descEn: '5 matches in a row without losing',
     group: MissionGroup.mission,
     target: 5,
-    reward: 500000,
+    reward: Economy.missionUnbeaten5,
     value: _unbeaten,
   ),
   MissionDef(
@@ -156,7 +158,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Reach first place',
     group: MissionGroup.mission,
     target: 1,
-    reward: 1000000,
+    reward: Economy.missionTop1,
     value: _top,
   ),
   MissionDef(
@@ -167,7 +169,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Buy a player from the market',
     group: MissionGroup.mission,
     target: 1,
-    reward: 250000,
+    reward: Economy.missionBuy1,
     value: _bought,
   ),
   MissionDef(
@@ -178,7 +180,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Sell a player',
     group: MissionGroup.mission,
     target: 1,
-    reward: 200000,
+    reward: Economy.missionSell1,
     value: _sold,
   ),
   MissionDef(
@@ -189,7 +191,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Spend 5 development points',
     group: MissionGroup.mission,
     target: 5,
-    reward: 300000,
+    reward: Economy.missionDev5,
     value: _dev,
   ),
   MissionDef(
@@ -200,7 +202,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Reach the Egypt Cup quarter-final',
     group: MissionGroup.mission,
     target: 3,
-    reward: 400000,
+    reward: Economy.missionCupQf,
     value: _cupRound,
   ),
   MissionDef(
@@ -211,7 +213,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Reach the Egypt Cup semi-final',
     group: MissionGroup.mission,
     target: 4,
-    reward: 700000,
+    reward: Economy.missionCupSf,
     value: _cupRound,
   ),
   MissionDef(
@@ -222,7 +224,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Win the Egypt Cup',
     group: MissionGroup.mission,
     target: 1,
-    reward: 2000000,
+    reward: Economy.missionCupWin,
     value: _cupWon,
   ),
   MissionDef(
@@ -233,7 +235,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Score 30 goals in one season',
     group: MissionGroup.achievement,
     target: 30,
-    reward: 1500000,
+    reward: Economy.missionGoals30,
     value: _goalsFor,
   ),
   MissionDef(
@@ -244,7 +246,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Win 10 matches in one season',
     group: MissionGroup.achievement,
     target: 10,
-    reward: 1200000,
+    reward: Economy.missionWins10,
     value: _wins,
   ),
   MissionDef(
@@ -255,7 +257,7 @@ const List<MissionDef> missionDefs = [
     descEn: '10 matches in a row without losing',
     group: MissionGroup.achievement,
     target: 10,
-    reward: 1500000,
+    reward: Economy.missionUnbeaten10,
     value: _unbeaten,
   ),
   MissionDef(
@@ -266,7 +268,7 @@ const List<MissionDef> missionDefs = [
     descEn: 'Win the Egyptian Super Cup',
     group: MissionGroup.achievement,
     target: 1,
-    reward: 800000,
+    reward: Economy.missionSuperWin,
     value: _superWon,
   ),
 ];
@@ -283,16 +285,18 @@ int _sold(MissionStats s) => s.sold;
 int _dev(MissionStats s) => s.devSpent;
 int _cupRound(MissionStats s) => s.cupRound;
 
-List<MissionView> buildMissionViews(MissionStats stats, Set<String> claimed) => [
-      for (final d in missionDefs)
-        MissionView(def: d, raw: d.value(stats), claimed: claimed.contains(d.id)),
-    ];
+List<MissionView> buildMissionViews(
+  MissionStats stats,
+  Set<String> claimed,
+) => [
+  for (final d in missionDefs)
+    MissionView(def: d, raw: d.value(stats), claimed: claimed.contains(d.id)),
+];
 
 /// How many rewards are waiting to be collected right now.
 int claimableCount(List<MissionView> views) =>
     views.where((v) => v.claimable).length;
 
 /// The whole purse already collected from missions.
-int claimedTotal(List<MissionView> views) => views
-    .where((v) => v.claimed)
-    .fold(0, (sum, v) => sum + v.def.reward);
+int claimedTotal(List<MissionView> views) =>
+    views.where((v) => v.claimed).fold(0, (sum, v) => sum + v.def.reward);
