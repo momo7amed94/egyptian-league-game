@@ -852,12 +852,14 @@ class AppState extends ChangeNotifier {
         if (y >= 3) {
           yellows[id] = 0;
           banDays[id] = 1;
+          thirdYellowBan.add(id);
         } else {
           yellows[id] = y;
         }
       } else if (ev.type == 'red') {
         yellows[id] = 0;
         banDays[id] = 2;
+        thirdYellowBan.remove(id);
       }
     }
   }
@@ -2615,6 +2617,11 @@ class AppState extends ChangeNotifier {
   int doctorUsed = 0;
   int lawyerUsed = 0;
 
+  /// A suspension that came from a third yellow cannot be appealed, and a
+  /// player gets one appeal a season (OSM S8).
+  final Set<String> thirdYellowBan = {};
+  final Set<String> appealed = {};
+
   int get doctorLeft => doctorLimit - doctorUsed;
   int get lawyerLeft => lawyerLimit - lawyerUsed;
 
@@ -2637,10 +2644,13 @@ class AppState extends ChangeNotifier {
   String? useLawyer(String playerId) {
     final days = banDays[playerId] ?? 0;
     if (days <= 0) return 'CLEAN';
+    if (thirdYellowBan.contains(playerId)) return 'NOAPPEAL';
+    if (appealed.contains(playerId)) return 'APPEALED';
     if (lawyerLeft <= 0) return 'LIMIT';
     if (budget < Economy.lawyerPrice) return 'MONEY';
     budget -= Economy.lawyerPrice;
     lawyerUsed++;
+    appealed.add(playerId);
     banDays[playerId] = days > 1 ? days - 1 : 1;
     notifyListeners();
     _persist();
@@ -3425,6 +3435,10 @@ class AppState extends ChangeNotifier {
         scoutEndsAt = null;
         scoutIds.clear();
         scoutRound = 0;
+        doctorUsed = 0;
+        lawyerUsed = 0;
+        thirdYellowBan.clear();
+        appealed.clear();
         results.clear();
         // The game always opens on round one, day one. A screenshot that needs
         // a season in progress asks for it with ?played=<rounds>.
@@ -3644,6 +3658,8 @@ class AppState extends ChangeNotifier {
     scoutRound = 0;
     doctorUsed = 0;
     lawyerUsed = 0;
+    thirdYellowBan.clear();
+    appealed.clear();
     budget = Economy.startingBudget;
     capacityLevel = 0;
     pitchLevel = 0;

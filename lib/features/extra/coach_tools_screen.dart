@@ -151,7 +151,9 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                                 '${s.banDays[p.id]} ماتش',
                                 '${s.banDays[p.id]} matches',
                               ),
-                              s.lawyerLeft > 0
+                              s.lawyerLeft > 0 &&
+                                      !s.thirdYellowBan.contains(p.id) &&
+                                      !s.appealed.contains(p.id)
                                   ? () {
                                       final code = s.useLawyer(p.id);
                                       setState(() => _note = _why(code));
