@@ -508,6 +508,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                   ),
               ],
             ),
+          _analysis(s, opp, human: false),
         ],
       ),
     );

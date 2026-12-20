@@ -1,0 +1,5 @@
+# Golden screenshots are a review tool, not a gate: they only run when asked
+# for with `flutter test --tags shots --update-goldens test/shots_test.dart`.
+tags:
+  shots:
+    skip: "run explicitly with --tags shots"
