@@ -1,0 +1,46 @@
+name: Check resolver authentication (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.3
+
+      - name: Install the engine package
+        working-directory: packages/engine
+        run: dart pub get
+
+      - name: Check bot sign-in and round read
+        id: round_check
+        working-directory: packages/engine
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          SEASON_ID: ${{ vars.SEASON_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: dart run bin/pending_round.dart --check
+
+      - name: Log read-only check outcome
+        env:
+          ROUND_PENDING: ${{ steps.round_check.outputs.pending }}
+        shell: bash
+        run: |
+          case "$ROUND_PENDING" in
+            true|false) printf 'pending=%s\n' "$ROUND_PENDING" ;;
+            *) printf 'Missing or invalid check output\n' >&2; exit 1 ;;
+          esac
