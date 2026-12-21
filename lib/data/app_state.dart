@@ -16,7 +16,6 @@ import 'package:egypt_engine/cup_day.dart';
 import 'package:egypt_engine/economy.dart';
 import 'package:egypt_engine/round_json.dart';
 import 'package:egypt_engine/missions.dart';
-import 'package:egypt_engine/promotion.dart';
 import 'package:egypt_engine/round.dart';
 import 'match_ledger.dart';
 import 'legends.dart';
@@ -613,7 +612,8 @@ class AppState extends ChangeNotifier {
   /// changes with every season: three go down, three come up.
   List<Club>? _seasonClubs;
 
-  /// The division below: real clubs with generated squads, used for promotion.
+  /// The division below: real clubs with generated squads. It is not used to
+  /// move clubs between seasons: no promotion, no relegation (D150).
   List<Club> divisionBelow = [];
 
   /// How many seasons have been played, so promotion changes but stays stable.
@@ -624,8 +624,6 @@ class AppState extends ChangeNotifier {
     final y = 2026 + seasonNumber - 1;
     return '$y/${y + 1}';
   }
-
-  SeasonRollover? lastRollover;
 
   /// Mission ids whose reward has already been paid. Persisted; the progress
   /// itself is always recomputed from results, so it cannot drift.
@@ -2024,7 +2022,8 @@ class AppState extends ChangeNotifier {
 
   void startNewSeason() {
     lastOfficialRound = 0;
-    // The season that just ended decides who goes down and who comes up.
+    // No promotion and no relegation: the same clubs start again (owner's
+    // decision, 18 Dec, D150). The season that ended only pays its bonuses.
     _rollSeasonOver();
     results.clear();
     playerGoals.clear();

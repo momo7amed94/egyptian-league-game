@@ -581,36 +581,83 @@ class NewsScreen extends StatelessWidget {
     final gap = ((top[0].rating ?? 0) - (top[1].rating ?? 0)).toStringAsFixed(
       1,
     );
-    final items = <(String, String)>[
-      (
-        S.t('الموسم الجديد بيبدأ من الصفر', 'The new season starts from zero'),
+    // The paper writes what actually happened: the last round's results, the
+    // biggest win, the man on top of the scoring list, and where the table
+    // stands. Nothing here is a fixed headline.
+    final items = <(String, String)>[];
+    final played = s.results.entries.toList();
+    if (played.isEmpty) {
+      items.add((
+        S.t('الموسم لسه ما بدأش', 'The season has not started'),
         S.t(
-          '21 نادي، 21 جولة، وكل فريق بيلعب مع كل فريق مرة واحدة قبل التقسيم.',
-          '21 clubs, 21 rounds, every club meets every other once before the split.',
+          'أول جولة لسه قدام. الجورنال هيكتب النتايج أول ما الكورة تتدحرج.',
+          'The first round is still ahead. The paper writes once the ball rolls.',
         ),
-      ),
-      (
+      ));
+    } else {
+      // the last round that was played
+      final lastRound = s.schedule
+          .where((f) => s.results.containsKey(f.id))
+          .map((f) => f.round)
+          .fold<int>(0, (a, b) => a > b ? a : b);
+      final last = s.schedule
+          .where((f) => f.round == lastRound && s.results.containsKey(f.id))
+          .toList();
+      var bigLine = '';
+      var bigGap = -1;
+      for (final f in last) {
+        final r = s.results[f.id]!;
+        final gapGoals = (r.homeGoals - r.awayGoals).abs();
+        if (gapGoals > bigGap) {
+          bigGap = gapGoals;
+          final winner = r.homeGoals > r.awayGoals ? f.homeId : f.awayId;
+          final loser = r.homeGoals > r.awayGoals ? f.awayId : f.homeId;
+          final high = r.homeGoals > r.awayGoals ? r.homeGoals : r.awayGoals;
+          final low = r.homeGoals > r.awayGoals ? r.awayGoals : r.homeGoals;
+          bigLine = S.t(
+            '${s.clubById(winner)?.name(true) ?? ''} $high-$low ${s.clubById(loser)?.name(true) ?? ''}',
+            '${s.clubById(winner)?.name(false) ?? ''} $high-$low ${s.clubById(loser)?.name(false) ?? ''}',
+          );
+        }
+      }
+      items.add((
+        S.t('الجولة $lastRound خلصت', 'Round $lastRound is done'),
         S.t(
-          '${top[0].name(ar)} أقوى قايمة في الدوري',
-          '${top[0].name(ar)} have the strongest squad',
+          '${last.length} ماتشات اتلعبت. أكبر نتيجة: $bigLine',
+          '${last.length} matches played. Biggest score: $bigLine',
         ),
-        S.t(
-          'متوسط تقييم ${top[0].rating?.toStringAsFixed(1)}، أعلى رقم في الموسم.',
-          'Squad average ${top[0].rating?.toStringAsFixed(1)}, the highest in the league.',
-        ),
-      ),
-      (
-        S.t('${top[1].name(ar)} بيطارده', '${top[1].name(ar)} are chasing'),
-        S.t('فارق $gap نقطة تقييم بس.', 'Only $gap rating points behind.'),
-      ),
-      (
-        S.t('السوق مفتوح', 'The market is open'),
-        S.t(
-          'تقدر تضم لاعبين من السوق وتقوّي القايمة قبل أول صافرة.',
-          'Add players from the market before the first whistle.',
-        ),
-      ),
-    ];
+      ));
+      // the man on top of the scoring list
+      final scorers = s.playerGoals.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      if (scorers.isNotEmpty) {
+        final top = s.playerById(scorers.first.key);
+        if (top != null) {
+          items.add((
+            S.t('${top.ar} على قمة الهدافين', '${top.en} leads the scorers'),
+            S.t(
+              '${scorers.first.value} هدف، وأقرب واحد وراه ${scorers.length > 1 ? scorers[1].value : 0}.',
+              '${scorers.first.value} goals, the next man on ${scorers.length > 1 ? scorers[1].value : 0}.',
+            ),
+          ));
+        }
+      }
+      // the table
+      final table = s.table;
+      if (table.length >= 2) {
+        final leader = s.clubById(table.first.clubId);
+        items.add((
+          S.t(
+            '${leader?.name(ar) ?? ''} في القمة',
+            '${leader?.name(false) ?? ''} lead the table',
+          ),
+          S.t(
+            '${table.first.points} نقطة بعد ${table.first.played} ماتش.',
+            '${table.first.points} points from ${table.first.played} matches.',
+          ),
+        ));
+      }
+    }
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
