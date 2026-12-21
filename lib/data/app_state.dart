@@ -1951,8 +1951,8 @@ class AppState extends ChangeNotifier {
         } else {
           out.add((
             d,
-            'الجولة $r · مجموعة الهبوط',
-            'Round $r · Relegation group',
+            'الجولة $r · المجموعة الثانية',
+            'Round $r · Group two',
           ));
         }
       } else {

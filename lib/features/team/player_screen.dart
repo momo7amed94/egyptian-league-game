@@ -347,7 +347,7 @@ class PlayerScreen extends StatelessWidget {
                                   )
                                 : (err == 'WAIT'
                                       ? S.t(
-                                          'استنى ٨ ساعات.',
+                                          'استنى 8 ساعات.',
                                           'Wait eight hours.',
                                         )
                                       : S.t('تم.', 'Done.')),
@@ -364,7 +364,7 @@ class PlayerScreen extends StatelessWidget {
               ),
               child: Text(
                 !ready
-                    ? S.t('بعد ٨ ساعات', 'In eight hours')
+                    ? S.t('بعد 8 ساعات', 'In eight hours')
                     : (enough
                           ? (hurt
                                 ? S.t('عالج', 'Treat')
@@ -421,10 +421,10 @@ class PlayerScreen extends StatelessWidget {
     final apps = s.playerApps[p.id] ?? 0;
     final rows = <(String, int, int)>[
       (S.t('أول هدف', 'First goal'), goals, 1),
-      (S.t('٥ أهداف', 'Five goals'), goals, 5),
-      (S.t('١٠ أهداف', 'Ten goals'), goals, 10),
-      (S.t('١٠ مشاركات', 'Ten apps'), apps, 10),
-      (S.t('٢٠ مشاركة', 'Twenty apps'), apps, 20),
+      (S.t('5 أهداف', 'Five goals'), goals, 5),
+      (S.t('10 أهداف', 'Ten goals'), goals, 10),
+      (S.t('10 مشاركات', 'Ten apps'), apps, 10),
+      (S.t('20 مشاركة', 'Twenty apps'), apps, 20),
     ];
     final starter = s.isStarting(p);
     return CardBox(
@@ -485,7 +485,7 @@ class PlayerScreen extends StatelessWidget {
     final fit = s.fitnessPct(p.id);
     final rating = s.ratingOf(p);
     final rows = <(String, int, int)>[
-      (S.t('سجّل ٣ أهداف', 'Score three'), goals, 3),
+      (S.t('سجّل 3 أهداف', 'Score three'), goals, 3),
       (S.t('شارك في ٥ ماتشات', 'Play five'), apps, 5),
       (S.t('خلي لياقتك ٨٥٪', 'Keep fitness at 85%'), fit, 85),
       (S.t('تقييمك يوصل ٨٠', 'Reach a rating of 80'), rating, 80),
