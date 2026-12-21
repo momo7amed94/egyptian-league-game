@@ -714,6 +714,46 @@ class NewsScreen extends StatelessWidget {
 class StadiumScreen extends StatelessWidget {
   const StadiumScreen({super.key});
 
+  Future<void> _renameStadium(BuildContext context) async {
+    final s = AppState.I;
+    final ctrl = TextEditingController(text: s.stadiumTitle(s.arabic));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.surface,
+        title: Text(S.t('اسم الاستاد', 'Stadium name'), style: ts(size: 17)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 40,
+          style: ts(size: 16),
+          decoration: InputDecoration(
+            counterStyle: ts(size: 15, color: C.muted),
+            hintText: S.t('اكتب الاسم', 'Type a name'),
+            hintStyle: ts(size: 16, color: C.muted),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              S.t('إلغاء', 'Cancel'),
+              style: ts(size: 15, color: C.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            child: Text(
+              S.t('حفظ', 'Save'),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (name != null && name.trim().isNotEmpty) s.setStadiumName(name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppState.I;
@@ -728,7 +768,7 @@ class StadiumScreen extends StatelessWidget {
                 children: [
                   ScreenHeader(
                     title: S.t('الاستاد والمرافق', 'Stadium and facilities'),
-                    subtitle: club?.name(s.arabic) ?? '',
+                    subtitle: s.stadiumTitle(s.arabic),
                   ),
                   Expanded(
                     child: ListView(
@@ -738,6 +778,31 @@ class StadiumScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      s.stadiumTitle(s.arabic),
+                                      style: ts(
+                                        size: 18,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => _renameStadium(context),
+                                    child: Text(
+                                      S.t('تغيير', 'Rename'),
+                                      style: ts(
+                                        size: 15,
+                                        weight: FontWeight.w600,
+                                        color: C.accentSoft,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
                               Text(
                                 S.t('السعة', 'Capacity'),
                                 style: ts(size: 16, weight: FontWeight.w600),

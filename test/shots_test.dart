@@ -11,6 +11,7 @@ import 'package:egyptleague/features/extra/scouting_screen.dart';
 import 'package:egyptleague/features/market/scout_screen.dart';
 import 'package:egyptleague/features/extra/coach_tools_screen.dart';
 import 'package:egyptleague/features/team/player_screen.dart';
+import 'package:egyptleague/features/extra/extra_screens.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -86,6 +87,20 @@ void main() {
     await expectLater(
       find.byType(CoachToolsScreen),
       matchesGoldenFile('goldens/coach_tools.png'),
+    );
+  });
+
+  testWidgets('shot: stadium screen', (t) async {
+    AppState.I.setStadiumName('استاد المغاغة');
+    t.view.physicalSize = const Size(420, 1200);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const StadiumScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(StadiumScreen),
+      matchesGoldenFile('goldens/stadium.png'),
     );
   });
 
