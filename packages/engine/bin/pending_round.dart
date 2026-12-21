@@ -339,8 +339,9 @@ Future<void> main(List<String> args) async {
     for (final manager in (managers ?? const <int, String>{}).entries) {
       final id = manager.key;
       final saved = await read('$root/lineup_rounds/$roundNo/clubs/$id');
-      if (saved == null)
-        throw StateError('Managed club $id has no saved eleven');
+      // A manager who has not saved an eleven keeps the squad the staged
+      // round carries for his club; the round still plays for everyone else.
+      if (saved == null) continue;
       final f = saved['fields'] as Map;
       final uid = f['uid']['stringValue'];
       final submittedRound = int.parse(f['round']['integerValue'] as String);

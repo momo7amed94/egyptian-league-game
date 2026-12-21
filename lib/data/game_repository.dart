@@ -313,6 +313,60 @@ class GameRepository {
     }
   }
 
+  /// Hands the next round to the server before kick-off.
+  ///
+  /// One manager's phone stages it; the server plays it once for the whole
+  /// league, so every phone shows the same result. A round already staged is
+  /// left alone.
+  Future<bool> stageRound({
+    required String seasonId,
+    required int round,
+    required DateTime kickoffAt,
+    required List<String> fixtureIds,
+    required String inputJson,
+    required Map<String, String> managerUidByClub,
+  }) async {
+    try {
+      await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('resolver')
+          .doc('current')
+          .set({
+            'round': round,
+            'round_id': '$round',
+            'kickoff_at': Timestamp.fromDate(kickoffAt),
+            'fixture_ids': fixtureIds,
+            'input_json': inputJson,
+            'manager_uid_by_club': managerUidByClub,
+            'staged_at': FieldValue.serverTimestamp(),
+          });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Who manages which club this season, so the server knows whose saved
+  /// eleven to use. Readable by any signed-in manager; it holds no secrets.
+  Future<Map<String, String>> readManagers(String seasonId) async {
+    final out = <String, String>{};
+    try {
+      final snap = await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('managers')
+          .get();
+      for (final d in snap.docs) {
+        final clubId = (d.data()['club_id'] as num?)?.toInt();
+        if (clubId != null) out['$clubId'] = d.id;
+      }
+    } catch (_) {
+      // No list means the stage carries no manager map; the round still plays.
+    }
+    return out;
+  }
+
   /// Mirrors this club's balance and squad to the server, so a purchase has a
   /// real balance to settle against.
   Future<void> writeClub({

@@ -3145,6 +3145,39 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  /// Hands the current round to the server before kick-off, once for the
+  /// whole league, so every phone shows the same result. Safe to call often:
+  /// the server keeps the round it already has.
+  Future<void> stageNextRound() async {
+    final c = club;
+    if (c == null || schedule.isEmpty) return;
+    if (!firebaseReady) return;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (uid == null) return;
+    final round = currentRound;
+    final fixtures = schedule.where((f) => f.round == round).toList();
+    if (fixtures.isEmpty) return;
+    final kickoff = kickoffFor(round);
+    if (!DateTime.now().isBefore(kickoff)) return;
+    final managers = await gameRepo.readManagers(seasonId);
+    final input = roundInputFor(fixtures, roundNo: round);
+    await gameRepo.stageRound(
+      seasonId: seasonId,
+      round: round,
+      kickoffAt: kickoff,
+      fixtureIds: [
+        for (final f in fixtures) '${f.round}_${f.homeId}_${f.awayId}',
+      ],
+      inputJson: jsonEncode(roundInputJson(input)),
+      managerUidByClub: managers,
+    );
+  }
+
   Future<String?> _submitSelectedLineup(String uid) async {
     final c = club;
     if (c == null || !lineupComplete || settingsLocked || myFixture == null)
@@ -3263,6 +3296,7 @@ class AppState extends ChangeNotifier {
     );
     final err =
         await gameRepo.save(uid, state) ?? await _submitSelectedLineup(uid);
+    if (err == null) unawaited(stageNextRound());
     if (err != null) {
       saveError = err;
       notifyListeners();

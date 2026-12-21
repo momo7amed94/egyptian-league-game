@@ -70,6 +70,12 @@ service cloud.firestore {
 
     match /leagues/{season}/resolver/current {
       allow get: if isResolver();
+      // A manager stages the coming round before kick-off; after kick-off the
+      // round is the server's, so nobody can move it.
+      allow create, update: if signedIn()
+        && request.resource.data.kickoff_at > request.time
+        && request.resource.data.round is int;
+      allow delete: if false;
     }
     match /leagues/{season}/lineup_rounds/{roundId} {
       allow get: if request.auth != null;
@@ -125,8 +131,9 @@ service cloud.firestore {
     }
     // The link from an account to the club it manages, written by that account.
     match /leagues/{season}/managers/{uid} {
-      allow get: if isResolver()
-        || (request.auth != null && request.auth.uid == uid);
+      // Any signed-in manager may read who holds which club: the round is
+      // staged once for the whole league, and that list holds no secrets.
+      allow get, list: if isResolver() || signedIn();
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['club_id'])
         && request.resource.data.club_id is int;
