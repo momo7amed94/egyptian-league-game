@@ -1672,6 +1672,23 @@ class AppState extends ChangeNotifier {
   // ---------- stadium ----------
   int get baseCapacity => 18000 + ((club?.rating ?? 50) * 600).round();
 
+  /// What the manager calls his ground. Empty means the club's own name.
+  String? stadiumName;
+
+  String stadiumTitle(bool arabic) {
+    final named = stadiumName?.trim() ?? '';
+    if (named.isNotEmpty) return named;
+    final c = club;
+    if (c == null) return arabic ? 'الاستاد' : 'Stadium';
+    return arabic ? 'استاد ${c.ar}' : '${c.en} Stadium';
+  }
+
+  void setStadiumName(String name) {
+    stadiumName = name.trim();
+    notifyListeners();
+    _persist();
+  }
+
   int get stadiumCapacity => baseCapacity + capacityLevel * seatsPerLevel;
 
   bool get stadiumUnderConstruction =>
@@ -3271,6 +3288,7 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(g.scoutIds);
     scoutRound = g.scoutRound ?? 0;
+    stadiumName = g.stadiumName;
     ratingSum
       ..clear()
       ..addAll(g.ratingSum);
