@@ -1077,11 +1077,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void refillMarketForTest() => _refillMarket();
+
   void _refillMarket() {
     final mine = club?.id;
     final r = Random(DateTime.now().millisecondsSinceEpoch % 100000);
+    // The market thins out after the halfway point of the season: clubs stop
+    // selling and hold what they have (OSM S8/S11).
+    final late = currentRound > leagueRounds ~/ 2;
+    final target = late ? (marketSize * 0.6).round() : marketSize;
     var guard = 0;
-    while (market.length < marketSize && guard++ < 400) {
+    while (market.length < target && guard++ < 400) {
       final pool = clubs.where((c) => c.id != mine).toList();
       if (pool.isEmpty) break;
       final c = pool[r.nextInt(pool.length)];
@@ -1222,6 +1228,12 @@ class AppState extends ChangeNotifier {
     }
     final value = marketValue(p).toDouble();
     final ratio = l.price / value;
+    // A club from abroad will not even answer a cheap offer: below nine tenths
+    // of the player's value it is turned down flat (OSM S4).
+    if (l.clubId == -2 && ratio < 0.9) {
+      notifyListeners();
+      return 'REJECT';
+    }
     final r = Random(DateTime.now().millisecondsSinceEpoch);
     var chance = 0.95 - (ratio - 1.0) * 0.75;
     chance = chance.clamp(0.20, 0.95);
