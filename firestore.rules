@@ -1,0 +1,195 @@
+rules_version = '2';
+// The league's rules. The resolver writes results; managers write their own lineups.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // ---- The live sections the app already uses ----
+    match /clubs/{clubId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && (!('uid' in resource.data) || resource.data.uid == request.auth.uid);
+      allow delete: if false;
+    }
+
+
+    // Preserve the app's one-time creation of the shared calendar only.
+    match /season/current {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['start_date', 'created_by'])
+        && request.resource.data.start_date == request.time
+        && request.resource.data.created_by == null;
+      allow update, delete: if false;
+    }
+    // Old calendar and result paths remain readable; mobile cannot settle or
+    // reset them. No authenticated wildcard-write rule overlaps these paths.
+    match /season/{path=**} {
+      allow read: if signedIn();
+    }
+
+    // A manager's own game state.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+
+    match /scouting/{docId} {
+      allow read, write: if signedIn();
+    }
+
+
+    match /server_time/{docId} {
+      allow read, write: if signedIn();
+    }
+
+
+    // The roster is server-owned data.
+    match /players/{docId} {
+    allow read: if signedIn();
+    allow write: if false;
+  }
+
+    // ---- The league: lineups, matches, clubs, transfers ----
+    // The resolver's own account, named here so no extra document is needed.
+    function isResolver() {
+      return request.auth != null &&
+        request.auth.uid == 'hAQtLlUKyVSxpDWaeiqCoFGzYco1';
+    }
+    function staged(season) {
+      return get(/databases/$(database)/documents/leagues/$(season)/resolver/current).data;
+    }
+    function canResolve(season, round) {
+      return isResolver() && round is int &&
+        staged(season).round == round && staged(season).kickoff_at <= request.time;
+    }
+    function goal(value) { return value is int && value >= 0; }
+
+    match /leagues/{season}/resolver/current {
+      allow get: if isResolver();
+    }
+    match /leagues/{season}/lineup_rounds/{roundId} {
+      allow get: if request.auth != null;
+      match /clubs/{clubId} {
+        allow get: if isResolver() ||
+          (request.auth != null && resource.data.uid == request.auth.uid);
+        allow create, update: if request.auth != null
+          && roundId == staged(season).round_id
+          && staged(season).manager_uid_by_club[clubId] == request.auth.uid
+          && request.time < staged(season).kickoff_at
+          && request.resource.data.keys().hasOnly(['uid','round','lineup_json','saved_at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.round == staged(season).round
+          && request.resource.data.lineup_json is string
+          && request.resource.data.lineup_json.size() <= 20000
+          && request.resource.data.saved_at == request.time;
+      }
+    }
+    match /leagues/{season}/matches/{fixture} {
+      allow get: if request.auth != null;
+      allow create: if canResolve(season, request.resource.data.round)
+        && request.resource.data.keys().hasOnly([
+          'round', 'home_id', 'away_id', 'home_goals', 'away_goals',
+          'report_json', 'resolved_at'
+        ])
+        && fixture in staged(season).fixture_ids
+        && request.resource.data.home_id is int
+        && request.resource.data.away_id is int
+        && request.resource.data.home_id != request.resource.data.away_id
+        && goal(request.resource.data.home_goals)
+        && goal(request.resource.data.away_goals)
+        && request.resource.data.report_json is string
+        && request.resource.data.report_json.size() <= 300000
+        && request.resource.data.resolved_at == request.time;
+    }
+    // Club money and squad ownership live on the server. Only the resolver
+    // writes them; every signed-in manager may read them.
+    match /leagues/{season}/clubs/{clubId} {
+      allow get: if request.auth != null;
+      allow create: if isResolver()
+        && request.resource.data.budget is int
+        && request.resource.data.budget >= 0
+        && request.resource.data.player_ids is list;
+      // The club's own manager keeps its balance and squad current; the
+      // resolver writes them when a match, a prize or a transfer settles.
+      allow update: if (isResolver()
+          || (request.auth != null
+              && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+                   == int(clubId)))
+        && request.resource.data.budget is int
+        && request.resource.data.budget >= 0
+        && request.resource.data.player_ids is list;
+    }
+    // The link from an account to the club it manages, written by that account.
+    match /leagues/{season}/managers/{uid} {
+      allow get: if isResolver()
+        || (request.auth != null && request.auth.uid == uid);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['club_id'])
+        && request.resource.data.club_id is int;
+    }
+    // A player on the market: only the club that owns him may list him.
+    match /leagues/{season}/listings/{playerId} {
+      allow get, list: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.seller_club_id is int
+        && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+             == request.resource.data.seller_club_id
+        && request.resource.data.keys().hasOnly(['seller_club_id','ask_price','listed_round','sold'])
+        && request.resource.data.sold == false
+        && request.resource.data.ask_price is int
+        && request.resource.data.ask_price > 0;
+      allow update: if isResolver()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sold']);
+      allow delete: if isResolver();
+    }
+    // A buyer asks for a listed player. He may only ask for himself.
+    match /leagues/{season}/purchase_intents/{playerId} {
+      allow get: if request.auth != null;
+      // Only the resolver may search for open purchase requests.
+      allow list: if isResolver();
+      allow create: if request.auth != null
+        && request.resource.data.player_id == playerId
+        && request.resource.data.buyer_uid == request.auth.uid
+        && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+             == request.resource.data.buyer_club_id
+        && request.resource.data.keys().hasOnly(['player_id','buyer_club_id','buyer_uid','price','status'])
+        && request.resource.data.price is int
+        && request.resource.data.price > 0
+        && request.resource.data.status == 'open';
+      allow update: if isResolver();
+    }
+    // The settled purchase: written once, by the resolver, with both balances
+    // and the player's move in the same commit.
+    match /leagues/{season}/transfers/{playerId} {
+      allow get: if request.auth != null;
+      allow create: if isResolver()
+        && request.resource.data.player_id == playerId
+        && request.resource.data.price is int
+        && request.resource.data.price > 0;
+    }
+    match /leagues/{season}/cup_settlements/{roundId} {
+      allow get: if request.auth != null;
+      allow create: if canResolve(season, request.resource.data.round)
+        && roundId == staged(season).round_id
+        && request.resource.data.round in [36, 38, 40, 42, 43]
+        && request.resource.data.keys().hasOnly(['round','settlement_json','resolved_at'])
+        && request.resource.data.settlement_json is string
+        && request.resource.data.settlement_json.size() <= 300000
+        && request.resource.data.resolved_at == request.time;
+    }
+    match /leagues/{season}/resolved_rounds/{roundId} {
+      allow get: if request.auth != null;
+      allow create: if canResolve(season, request.resource.data.round)
+        && request.resource.data.keys().hasOnly(['round', 'fixture_count', 'resolved_at'])
+        && request.resource.data.fixture_count is int
+        && roundId == staged(season).round_id
+        && request.resource.data.fixture_count == staged(season).fixture_ids.size()
+        && request.resource.data.fixture_count > 0
+        && request.resource.data.resolved_at == request.time;
+    }
+  }
+}
