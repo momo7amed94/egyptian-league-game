@@ -871,6 +871,39 @@ class AppState extends ChangeNotifier {
   int seasonIncome = 0;
   int seasonWages = 0;
 
+  /// Money parked in the savings account. It earns a little every match and
+  /// pays nothing while it sits in the club account.
+  int savings = 0;
+  int savingsEarned = 0;
+
+  /// The savings account earns after every match.
+  void applySavingsInterest() {
+    final interest = (savings * Economy.savingsRate).round();
+    if (interest <= 0) return;
+    savings += interest;
+    savingsEarned += interest;
+  }
+
+  String? depositSavings(int amount) {
+    if (amount <= 0) return 'ZERO';
+    if (budget < amount) return 'MONEY';
+    budget -= amount;
+    savings += amount;
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  String? withdrawSavings(int amount) {
+    if (amount <= 0) return 'ZERO';
+    if (savings < amount) return 'SHORT';
+    savings -= amount;
+    budget += amount;
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
   /// Wages paid every round: a share of the squad's market value.
   // ---- Sponsorship: money every round, tied to the league position ----
   int get sponsorIncome {
@@ -2597,6 +2630,7 @@ class AppState extends ChangeNotifier {
     final sponsor = sponsorIncome;
     budget += sponsor;
     seasonSponsor += sponsor;
+    applySavingsInterest();
     _settleDebt();
     return results[mine.id];
   }
@@ -3439,6 +3473,8 @@ class AppState extends ChangeNotifier {
         lawyerUsed = 0;
         thirdYellowBan.clear();
         appealed.clear();
+        savings = 0;
+        savingsEarned = 0;
         results.clear();
         // The game always opens on round one, day one. A screenshot that needs
         // a season in progress asks for it with ?played=<rounds>.

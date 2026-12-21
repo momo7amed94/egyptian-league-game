@@ -58,6 +58,9 @@ class Economy {
   static const int playerUpkeepMin = 30000;
   static const int playerUpkeepMax = 250000;
 
+  /// Interest the savings account earns after every match (OSM S11/S17).
+  static const double savingsRate = 0.02;
+
   // ---- The coach's daily tools ----
   // Priced as a share of one round's income (about 1,250,000 a round for a
   // mid-table club): a tool has to be a real cost, not pocket change.
