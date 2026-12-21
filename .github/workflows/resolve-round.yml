@@ -46,7 +46,7 @@ jobs:
           diff -u <(awk '{print}' test_vectors/round_6.expected.json) <(awk '{print}' "$RUNNER_TEMP/round.json")
 
       - name: Is a round due?
-        if: github.event_name == 'schedule' && vars.RESOLVER_ENABLED == 'true'
+        if: vars.RESOLVER_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
         id: due
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
@@ -69,5 +69,5 @@ jobs:
         run: dart run bin/pending_round.dart --resolve
 
       - name: Nothing due
-        if: github.event_name == 'schedule' && steps.due.outputs.pending == 'false'
+        if: steps.due.outcome == 'success' && steps.due.outputs.pending == 'false'
         run: echo "No round is due; nothing written."
