@@ -90,3 +90,18 @@ Map<String, Object> clubRoundJson(ClubRoundInput club) {
     'bench': club.bench.map(player).toList(),
   };
 }
+
+/// The same round, written back out: what the phone sends to the server so the
+/// server can play the round exactly once for everyone.
+Map<String, Object> roundInputJson(RoundInput input) => {
+  'round': input.round,
+  'neutral': input.neutral,
+  'referee': input.refereeStrictness,
+  'fixtures': [
+    for (final f in input.fixtures)
+      {'round': f.round, 'home_id': f.homeId, 'away_id': f.awayId},
+  ],
+  'clubs': [
+    for (final c in input.clubs.values) clubRoundJson(c),
+  ],
+};
