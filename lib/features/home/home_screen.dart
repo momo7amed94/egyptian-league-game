@@ -133,7 +133,7 @@ class HomeScreen extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                   S.t(
-                                      'أول جولة ${_dayName(s.nextKickoff)} الساعة ٩ مساءً',
+                                      'أول جولة ${_dayName(s.nextKickoff)} الساعة 9 مساءً',
                                       'Round 1 ${_dayName(s.nextKickoff)} at 9 PM'),
                                   style: ts(
                                       size: 15,

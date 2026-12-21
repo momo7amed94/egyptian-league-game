@@ -486,9 +486,9 @@ class PlayerScreen extends StatelessWidget {
     final rating = s.ratingOf(p);
     final rows = <(String, int, int)>[
       (S.t('سجّل 3 أهداف', 'Score three'), goals, 3),
-      (S.t('شارك في ٥ ماتشات', 'Play five'), apps, 5),
-      (S.t('خلي لياقتك ٨٥٪', 'Keep fitness at 85%'), fit, 85),
-      (S.t('تقييمك يوصل ٨٠', 'Reach a rating of 80'), rating, 80),
+      (S.t('شارك في 5 ماتشات', 'Play five'), apps, 5),
+      (S.t('خلي لياقتك 85٪', 'Keep fitness at 85%'), fit, 85),
+      (S.t('تقييمك يوصل 80', 'Reach a rating of 80'), rating, 80),
     ];
     return CardBox(
       child: Column(

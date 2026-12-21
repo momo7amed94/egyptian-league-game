@@ -208,7 +208,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        S.t('الماتش النهاردة الساعة ٩ — ${_countdown(s.untilKickoff)}',
+                        S.t('الماتش النهاردة الساعة 9 — ${_countdown(s.untilKickoff)}',
                             "Today's match at 9 PM — in ${_countdown(s.untilKickoff)}"),
                         style: ts(size: 16, weight: FontWeight.w600),
                       ),

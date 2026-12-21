@@ -79,7 +79,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         title: S.t('معسكر تدريبي', 'Training camp'),
                         price: Economy.campPrice,
                         body: S.t(
-                          'الفريق كله في معسكر الجولة الجاية: +٢٧٪ قوة.',
+                          'الفريق كله في معسكر الجولة الجاية: +27٪ قوة.',
                           'The whole squad camps for the next round: +27% strength.',
                         ),
                         state: s.campActive

@@ -409,7 +409,7 @@ class FinanceScreen extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             S.t(
-                              'بيكسب ٢٪ بعد كل ماتش. فايدته الموسم ده: ${money(s.savingsEarned)}',
+                              'بيكسب 2٪ بعد كل ماتش. فايدته الموسم ده: ${money(s.savingsEarned)}',
                               'Earns 2% after every match. This season: ${money(s.savingsEarned)}',
                             ),
                             style: ts(
@@ -869,7 +869,7 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'training',
                           title: S.t('ملاعب التدريب', 'Training ground'),
                           effect: S.t(
-                            'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — ١٠٪ / ٢٥٪ / ٥٠٪ بالمستوى',
+                            'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — 10٪ / 25٪ / 50٪ بالمستوى',
                             'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — 10% / 25% / 50% by level',
                           ),
                           days: s.trainingBuildDays,

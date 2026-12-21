@@ -472,7 +472,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            S.t('آخر ٥ ماتشات', 'Last five'),
+            S.t('آخر 5 ماتشات', 'Last five'),
             style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
           ),
           const SizedBox(height: 6),
