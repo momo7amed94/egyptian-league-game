@@ -757,8 +757,8 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'training',
                           title: S.t('ملاعب التدريب', 'Training ground'),
                           effect: S.t(
-                            'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — كل مستوى \u2066+10%\u2069',
-                            'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — \u2066+10%\u2069 per level',
+                            'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — ١٠٪ / ٢٥٪ / ٥٠٪ بالمستوى',
+                            'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — 10% / 25% / 50% by level',
                           ),
                           days: s.trainingBuildDays,
                         ),

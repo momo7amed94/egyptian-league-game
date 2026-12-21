@@ -1671,7 +1671,10 @@ class AppState extends ChangeNotifier {
   double get pitchHomeBoost => pitchLevel * 0.02;
 
   /// Training quality multiplier from the training ground level.
-  double get trainingQuality => 1 + trainingLevel * 0.10;
+  /// The training ground lifts development: +10%, +25%, +50% by level, the
+  /// curve OSM publishes [S8].
+  double get trainingQuality =>
+      1 + Economy.trainingGroundBonus[trainingLevel.clamp(0, 3)];
 
   int levelOf(String kind) => switch (kind) {
     'capacity' => capacityLevel,

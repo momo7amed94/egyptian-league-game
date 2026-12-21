@@ -48,6 +48,9 @@ class Economy {
   static const int aiStartingBudget = 45000000;
   static const int aiStartingBudgetPerRating = 900000;
 
+  /// Training ground quality by level: 0 base, then +10%, +25%, +50% (OSM S8).
+  static const List<double> trainingGroundBonus = [0, 0.10, 0.25, 0.50];
+
   // ---- Building work: what each level of the stadium costs ----
   static const List<int> capacityCost = [1500000, 3000000, 5000000];
   static const List<int> pitchCost = [800000, 1600000, 2400000];
