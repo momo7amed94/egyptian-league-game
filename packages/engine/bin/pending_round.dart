@@ -9,6 +9,7 @@ import 'package:egypt_engine/round.dart';
 import 'package:egypt_engine/round_json.dart';
 import 'package:egypt_engine/round_schedule.dart';
 import 'package:egypt_engine/economy_day.dart';
+import 'package:egypt_engine/missions.dart';
 
 String requiredEnv(String name) {
   final v = Platform.environment[name];
@@ -350,7 +351,26 @@ Future<void> main(List<String> args) async {
             playedAtHome: atHome,
           ),
         );
-        final budget = intOf('budget') + day.net;
+        // Missions the round just completed pay their reward here, once.
+        final claimed = <String>{
+          for (final v in (fields['missions_claimed']?['arrayValue']?['values'] as List? ?? const []))
+            '${v['stringValue']}',
+        };
+        final stats = seasonStats(
+          clubId: id,
+          results: results,
+          rank: place[id] ?? ids.length,
+          points: table.firstWhere((r) => r.clubId == id).points,
+        );
+        final done = buildMissionViews(stats, claimed);
+        var reward = 0;
+        for (final m in done) {
+          if (m.done && !claimed.contains(m.def.id)) {
+            reward += m.def.reward;
+            claimed.add(m.def.id);
+          }
+        }
+        final budget = intOf('budget') + day.net + reward;
         final savings = intOf('savings') + day.interest;
         await request(
           http,
@@ -367,6 +387,13 @@ Future<void> main(List<String> args) async {
                     'savings': {'integerValue': '$savings'},
                     'last_economy': {'stringValue': jsonEncode(day.toJson())},
                     'economy_round': {'integerValue': '$played'},
+                    'missions_claimed': {
+                      'arrayValue': {
+                        'values': [
+                          for (final id in claimed) {'stringValue': id},
+                        ],
+                      },
+                    },
                   },
                 },
                 'updateMask': {
@@ -375,6 +402,7 @@ Future<void> main(List<String> args) async {
                     'savings',
                     'last_economy',
                     'economy_round',
+                    'missions_claimed',
                   ],
                 },
                 'currentDocument': {'exists': true},
