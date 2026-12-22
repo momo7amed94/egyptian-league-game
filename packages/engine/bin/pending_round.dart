@@ -82,9 +82,30 @@ Future<void> main(List<String> args) async {
       }
       final squad = squads[clubId];
       if (squad == null || squad.isEmpty) return null;
-      final men = [...squad]
-        ..sort((a, b) => (a['rating'] as num).compareTo(b['rating'] as num));
-      final xi = men.take(11).toList();
+      // The club's own default eleven: the usual shape, the best man in each
+      // position, and the plain tactic the side plays when nobody picks one.
+      const shape = {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2};
+      final byGroup = <String, List<Map<String, dynamic>>>{};
+      for (final p in squad) {
+        byGroup.putIfAbsent('${p['group']}', () => []).add(p);
+      }
+      for (final list in byGroup.values) {
+        list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
+      }
+      final xi = <Map<String, dynamic>>[];
+      for (final entry in shape.entries) {
+        final pool = byGroup[entry.key] ?? const <Map<String, dynamic>>[];
+        xi.addAll(pool.take(entry.value));
+      }
+      if (xi.length < 11) {
+        final rest = [...squad]..sort(
+          (a, b) => (b['rating'] as num).compareTo(a['rating'] as num),
+        );
+        for (final p in rest) {
+          if (xi.length >= 11) break;
+          if (!xi.contains(p)) xi.add(p);
+        }
+      }
       final rating =
           xi.fold<double>(0, (a, p) => a + (p['rating'] as num).toDouble()) /
           xi.length;
