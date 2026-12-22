@@ -335,6 +335,26 @@ void main() {
     );
   });
 
+  testWidgets('shot: squad empty on the first day', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    s0.lineup.clear();
+    t.view.physicalSize = const Size(1112, 834);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const SquadScreen()));
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(SquadScreen),
+      matchesGoldenFile('goldens/squad_empty.png'),
+    );
+  });
+
   for (final size in const [
     Size(844, 390),
     Size(1112, 834),
@@ -345,8 +365,8 @@ void main() {
       final s0 = AppState.I;
       final c = s0.clubById(57439);
       if (c != null) s0.club = c;
-      s0.dedupeLineup();
-      s0.fillEmptySlots();
+      s0.lineup.clear();
+      s0.fillLineupByPosition();
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1.0;
       await t.pumpWidget(_wrap(const SquadScreen()));

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
-import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/formations.dart';
 import '../../data/models.dart';
@@ -19,6 +18,15 @@ class SquadScreen extends StatefulWidget {
 
 class _SquadScreenState extends State<SquadScreen> {
   String _group = 'ALL';
+  final _list = ScrollController();
+  final _bench = ScrollController();
+
+  @override
+  void dispose() {
+    _list.dispose();
+    _bench.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +39,18 @@ class _SquadScreenState extends State<SquadScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              _header(context, club),
+              _topBar(context, club),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(flex: 5, child: _pitchPane(context, club)),
-                    Expanded(flex: 6, child: _tablePane(context, club)),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 11, child: _pitchPane(context, club)),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 12, child: _listPane(context, club)),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -48,43 +60,65 @@ class _SquadScreenState extends State<SquadScreen> {
     );
   }
 
-  // ------------------------------------------------------------- header
+  // ------------------------------------------------------------ top bar
 
-  Widget _header(BuildContext context, Club club) {
+  Widget _topBar(BuildContext context, Club club) {
     final s = AppState.I;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: C.barBorder)),
+      ),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back, size: 20, color: C.cream),
-            onPressed: () => Navigator.of(context).maybePop(),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Padding(
+              padding: EdgeInsets.all(6),
+              child: Icon(Icons.arrow_back, size: 20, color: C.cream),
+            ),
           ),
+          const SizedBox(width: 4),
           ClubBadge(club: club, size: 30),
           const SizedBox(width: 8),
           Text(club.name(s.arabic),
               style: ts(size: 17, weight: FontWeight.w700)),
           const SizedBox(width: 10),
-          Text(
-            S.t('${club.players.length} لاعب · التشكيل ${s.formationCode}',
-                '${club.players.length} players · ${s.formationCode}'),
-            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-          ),
-          const Spacer(),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: C.surface2,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: C.line),
             ),
-            child: Text(
-              S.t('${s.startingXI.length}/11', '${s.startingXI.length}/11'),
-              style: numStyle(
-                size: 15,
-                weight: FontWeight.w700,
-                color: s.startingXI.length < 11 ? C.accentSoft : C.green,
-              ),
+            child: Row(
+              children: [
+                const Icon(Icons.payments_outlined,
+                    size: 15, color: C.accentSoft),
+                const SizedBox(width: 5),
+                Text(_money(s.budget),
+                    style: numStyle(size: 15, weight: FontWeight.w700)),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            S.t('${club.players.length} لاعب', '${club.players.length}'),
+            style: numStyle(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '\u2066${s.formationCode}\u2069',
+            style: numStyle(size: 15, weight: FontWeight.w700, color: C.cream),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '\u2066${s.startingXI.length}/11\u2069',
+            style: numStyle(
+              size: 15,
+              weight: FontWeight.w700,
+              color: s.startingXI.length < 11 ? C.accentSoft : C.green,
             ),
           ),
         ],
@@ -92,44 +126,53 @@ class _SquadScreenState extends State<SquadScreen> {
     );
   }
 
-  // -------------------------------------------------------------- pitch
+  String _money(int v) {
+    if (v >= 1000000) {
+      final m = v / 1000000;
+      return '${m == m.roundToDouble() ? m.round() : m.toStringAsFixed(1)} مليون';
+    }
+    if (v >= 1000) return '${(v / 1000).round()} ألف';
+    return '$v';
+  }
+
+  // --------------------------------------------------------------- pitch
 
   Widget _pitchPane(BuildContext context, Club club) {
     final s = AppState.I;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 6, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (ctx, box) => AspectRatio(
-                aspectRatio: 0.72,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: C.accentDeep, width: 2),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: CustomPaint(painter: _Pitch())),
-                      for (final slot in s.slots) _slotCard(context, slot),
-                    ],
-                  ),
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (ctx, box) {
+              final compact = box.maxHeight < 430;
+              return Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: C.accentDeep, width: 1.5),
                 ),
-              ),
-            ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: CustomPaint(painter: _Pitch())),
+                    for (final slot in s.slots)
+                      _slotChip(context, slot, compact: compact),
+                  ],
+                ),
+              );
+            },
           ),
-          const SizedBox(width: 8),
-          SizedBox(width: 150, child: _bench(context, club)),
-        ],
-      ),
+        ),
+        const SizedBox(height: 8),
+        _benchRow(context, club),
+      ],
     );
   }
 
-  Widget _slotCard(BuildContext context, Slot slot) {
+  Widget _slotChip(BuildContext context, Slot slot, {required bool compact}) {
     final s = AppState.I;
     final p = s.playerIn(slot.key);
+    final col = p == null ? C.accentSoft : ratingColor(p.rating);
+    final avatar = compact ? 22.0 : 34.0;
     return Positioned(
       left: 0,
       right: 0,
@@ -138,113 +181,171 @@ class _SquadScreenState extends State<SquadScreen> {
       child: Align(
         alignment: Alignment(slot.x * 2 - 1, slot.y * 2 - 1),
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => _pick(context, slot),
-          child: Container(
-            width: 74,
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            decoration: BoxDecoration(
-              color: C.bg.withValues(alpha: 0.86),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: p == null ? C.accentSoft : ratingColor(p.rating),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (p == null)
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: C.surface2,
-                    ),
-                    child: const Icon(Icons.add, size: 18, color: C.muted),
-                  )
-                else
-                  PlayerAvatar(player: p, size: 38),
-                const SizedBox(height: 3),
-                Text(
-                  p == null ? S.t('فاضي', 'Empty') : takeChars(s.arabic ? p.ar : p.en, 10),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(size: 15, weight: FontWeight.w700, height: 1.05),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: C.bg.withValues(alpha: 0.55),
+                  border: Border.all(color: col, width: 1.5),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      S.t(slot.labelAr, slot.labelEn),
-                      style: ts(
-                          size: 15, weight: FontWeight.w400, color: C.muted),
+                child: p == null
+                    ? Container(
+                        width: avatar,
+                        height: avatar,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: C.surface2,
+                        ),
+                        child: Icon(Icons.add,
+                            size: avatar * 0.5, color: C.muted),
+                      )
+                    : PlayerAvatar(player: p, size: avatar),
+              ),
+              if (compact) ...[
+                if (p != null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 1),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: C.bg.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(7),
                     ),
-                    if (p != null) ...[
-                      const SizedBox(width: 3),
-                      Text('${p.rating}',
-                          style: numStyle(
-                              size: 15,
-                              weight: FontWeight.w700,
-                              color: ratingColor(p.rating))),
-                    ],
-                  ],
+                    child: Text('${p.rating}',
+                        style: numStyle(
+                            size: 15, weight: FontWeight.w700, color: col)),
+                  ),
+              ] else ...[
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: C.bg.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 132),
+                    child: Text(
+                      p == null
+                          ? S.t('اختر', 'Pick')
+                          : takeChars(s.arabic ? p.ar : p.en, 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: ts(size: 15, weight: FontWeight.w700, height: 1.2),
+                    ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(top: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: C.bg.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: Text(
+                      S.t(slot.labelAr, slot.labelEn),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w400,
+                          color: C.muted,
+                          height: 1.25),
+                    ),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _bench(BuildContext context, Club club) {
+  Widget _benchRow(BuildContext context, Club club) {
     final s = AppState.I;
+    final compact = MediaQuery.sizeOf(context).height < 460;
+    final chipW = compact ? 104.0 : 152.0;
     final bench = s.benchPlayersFor(club);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Text(S.t('البنش', 'Bench'),
-                style: ts(size: 16, weight: FontWeight.w700)),
-            const Spacer(),
-            Text('${bench.length}/7',
-                style: numStyle(size: 15, weight: FontWeight.w700, color: C.muted)),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final p in bench)
-                InkWell(
+    final slots = [...bench, for (var i = bench.length; i < 7; i++) null];
+    return Container(
+      height: 62,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      decoration: BoxDecoration(
+        color: C.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: C.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 6, right: 2),
+            child: Text(S.t('البنش', 'Bench'),
+                style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
+          ),
+          Expanded(
+            child: ListView.separated(
+              controller: _bench,
+              scrollDirection: Axis.horizontal,
+              itemCount: slots.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (ctx, i) {
+                final p = slots[i];
+                if (p == null) {
+                  return Container(
+                    width: chipW,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: C.surface2.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                          color: C.accentSoft.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(S.t('خانة', 'Slot'),
+                        style: ts(
+                            size: 15, weight: FontWeight.w400, color: C.faint)),
+                  );
+                }
+                return InkWell(
+                  borderRadius: BorderRadius.circular(9),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => PlayerScreen(player: p)),
                   ),
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.all(6),
+                    width: chipW,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
                     decoration: BoxDecoration(
-                      color: C.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      color: C.surface2,
+                      borderRadius: BorderRadius.circular(9),
                       border: Border.all(color: C.line),
                     ),
-                    child: Row(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        PlayerAvatar(player: p, size: 28),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                takeChars(s.arabic ? p.ar : p.en, 12),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: ts(size: 15, weight: FontWeight.w600),
-                              ),
-                              Text(
+                        Text(
+                          takeChars(s.arabic ? p.ar : p.en, 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 15, weight: FontWeight.w600),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
                                 S.t(p.posAr, p.pos),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -253,95 +354,81 @@ class _SquadScreenState extends State<SquadScreen> {
                                     weight: FontWeight.w400,
                                     color: C.muted),
                               ),
-                            ],
-                          ),
+                            ),
+                            Text('${p.rating}',
+                                style: numStyle(
+                                    size: 15,
+                                    weight: FontWeight.w700,
+                                    color: ratingColor(p.rating))),
+                          ],
                         ),
-                        Text('${p.rating}',
-                            style: numStyle(
-                                size: 15,
-                                weight: FontWeight.w700,
-                                color: ratingColor(p.rating))),
                       ],
                     ),
                   ),
-                ),
-              for (var i = bench.length; i < 7; i++)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: C.surface.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: C.accentSoft.withValues(alpha: 0.35)),
-                  ),
-                  child: Center(
-                    child: Text(S.t('فاضي', 'Empty'),
-                        style: ts(
-                            size: 15,
-                            weight: FontWeight.w400,
-                            color: C.muted)),
-                  ),
-                ),
-            ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // -------------------------------------------------------------- table
+  // ---------------------------------------------------------------- list
 
-  Widget _tablePane(BuildContext context, Club club) {
-    final s = AppState.I;
+  Widget _listPane(BuildContext context, Club club) {
     final rows = club.players
         .where((p) => _group == 'ALL' || p.grp == _group)
         .toList()
       ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 12, 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: C.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: C.cardBorder),
-        ),
-        child: Column(
-          children: [
-            _filters(),
-            _columns(),
-            const Divider(height: 1, color: C.rowDivider),
-            Expanded(
+    return Container(
+      decoration: BoxDecoration(
+        color: C.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: C.cardBorder),
+      ),
+      child: Column(
+        children: [
+          _filters(club),
+          _columns(),
+          const Divider(height: 1, color: C.rowDivider),
+          Expanded(
+            child: Scrollbar(
+              controller: _list,
+              thumbVisibility: true,
+              thickness: 3,
               child: ListView.builder(
+                controller: _list,
                 itemCount: rows.length,
                 itemBuilder: (ctx, i) => _playerRow(context, rows[i]),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _filters() {
+  Widget _filters(Club club) {
     const groups = ['ALL', 'GK', 'DEF', 'MID', 'FWD'];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
       child: Row(
         children: [
           for (final g in groups)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
               child: Material(
-                color: _group == g ? C.accent.withValues(alpha: 0.2) : C.surface2,
+                color:
+                    _group == g ? C.accent.withValues(alpha: 0.2) : C.surface2,
                 borderRadius: BorderRadius.circular(9),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(9),
                   onTap: () => setState(() => _group = g),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(
@@ -365,23 +452,31 @@ class _SquadScreenState extends State<SquadScreen> {
                 ),
               ),
             ),
+          const Spacer(),
         ],
       ),
     );
   }
 
+  int _count(Club club, String g) =>
+      g == 'ALL' ? club.players.length : club.players.where((p) => p.grp == g).length;
+
   Widget _columns() {
     TextStyle h() => ts(size: 15, weight: FontWeight.w400, color: C.faint);
+    Widget c(double w, String t) => SizedBox(
+          width: w,
+          child: Text(t, style: h(), textAlign: TextAlign.center),
+        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
       child: Row(
         children: [
           Expanded(child: Text(S.t('اللاعب', 'Player'), style: h())),
-          SizedBox(width: 42, child: Text(S.t('سن', 'Age'), style: h(), textAlign: TextAlign.center)),
-          SizedBox(width: 74, child: Text(S.t('مركز', 'Pos'), style: h(), textAlign: TextAlign.center)),
-          SizedBox(width: 44, child: Text(S.t('تقييم', 'Rating'), style: h(), textAlign: TextAlign.center)),
-          SizedBox(width: 70, child: Text(S.t('لياقة', 'Fit'), style: h(), textAlign: TextAlign.center)),
-          SizedBox(width: 70, child: Text(S.t('مزاج', 'Morale'), style: h(), textAlign: TextAlign.center)),
+          c(38, S.t('سن', 'Age')),
+          c(86, S.t('مركز', 'Pos')),
+          c(38, S.t('تقييم', 'Rt')),
+          c(58, S.t('لياقة', 'Fit')),
+          c(58, S.t('مزاج', 'Mor')),
         ],
       ),
     );
@@ -389,21 +484,23 @@ class _SquadScreenState extends State<SquadScreen> {
 
   Widget _playerRow(BuildContext context, Player p) {
     final s = AppState.I;
-    final starts = s.startingXI.any((e) => e.id == p.id);
+    final starts = s.isStarting(p);
+    Widget c(double w, Widget child) =>
+        SizedBox(width: w, child: Center(child: child));
     return InkWell(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => PlayerScreen(player: p)),
       ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
         decoration: BoxDecoration(
           color: starts ? C.accentDeep.withValues(alpha: 0.45) : null,
-          border: Border(bottom: BorderSide(color: C.rowDivider)),
+          border: const Border(bottom: BorderSide(color: C.rowDivider)),
         ),
         child: Row(
           children: [
-            PlayerAvatar(player: p, size: 28),
-            const SizedBox(width: 8),
+            PlayerAvatar(player: p, size: 26),
+            const SizedBox(width: 7),
             Expanded(
               child: Text(
                 takeChars(s.arabic ? p.ar : p.en, 18),
@@ -412,35 +509,31 @@ class _SquadScreenState extends State<SquadScreen> {
                 style: ts(size: 16, weight: FontWeight.w600),
               ),
             ),
-            SizedBox(
-              width: 42,
-              child: Text('${p.age ?? '—'}',
-                  textAlign: TextAlign.center,
+            c(
+              38,
+              Text('${p.age ?? '—'}',
                   style: numStyle(
                       size: 15, weight: FontWeight.w400, color: C.muted)),
             ),
-            SizedBox(
-              width: 74,
-              child: Text(
+            c(
+              86,
+              Text(
                 S.t(p.posAr, p.pos),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
               ),
             ),
-            SizedBox(
-              width: 44,
-              child: Text('${p.rating}',
-                  textAlign: TextAlign.center,
+            c(
+              38,
+              Text('${p.rating}',
                   style: numStyle(
-                    size: 16,
-                    weight: FontWeight.w700,
-                    color: ratingColor(p.rating),
-                  )),
+                      size: 16,
+                      weight: FontWeight.w700,
+                      color: ratingColor(p.rating))),
             ),
-            SizedBox(width: 70, child: _bar(s.fitnessPct(p.id), C.green)),
-            SizedBox(width: 70, child: _bar(s.moralePct(p.id), C.accentSoft)),
+            SizedBox(width: 58, child: _bar(s.fitnessPct(p.id), C.green)),
+            SizedBox(width: 58, child: _bar(s.moralePct(p.id), C.accentSoft)),
           ],
         ),
       ),
@@ -449,7 +542,7 @@ class _SquadScreenState extends State<SquadScreen> {
 
   Widget _bar(int pct, Color col) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -457,14 +550,15 @@ class _SquadScreenState extends State<SquadScreen> {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: (pct.clamp(0, 100)) / 100,
-              minHeight: 7,
+              minHeight: 6,
               backgroundColor: C.surface2,
               valueColor: AlwaysStoppedAnimation(col),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text('$pct%',
-              style: numStyle(size: 15, weight: FontWeight.w400, color: C.muted)),
+              style: numStyle(
+                  size: 15, weight: FontWeight.w400, color: C.muted)),
         ],
       ),
     );
@@ -551,7 +645,9 @@ class _SquadScreenState extends State<SquadScreen> {
                                 ),
                               ),
                               Text(
-                                fits ? S.t('مركزه صح', 'Fits') : S.t('مش مركزه', 'Out'),
+                                fits
+                                    ? S.t('مركزه صح', 'Fits')
+                                    : S.t('مش مركزه', 'Out'),
                                 style: ts(
                                   size: 15,
                                   weight: FontWeight.w700,
@@ -583,24 +679,63 @@ class _SquadScreenState extends State<SquadScreen> {
 class _Pitch extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final grass = Paint()..color = const Color(0xFF1E4A2A);
-    canvas.drawRect(Offset.zero & size, grass);
+    final r = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(16),
+    );
+    final bg = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF1C6B3A), Color(0xFF14502B)],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(r, bg);
+
+    final stripe = Paint()..color = const Color(0x0FFFFFFF);
+    for (var i = 0; i < 8; i += 2) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, size.height / 8 * i, size.width, size.height / 8),
+        stripe,
+      );
+    }
+
     final line = Paint()
-      ..color = Colors.white.withValues(alpha: 0.28)
+      ..color = const Color(0x8CFFFFFF)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawRect(Rect.fromLTWH(6, 6, size.width - 12, size.height - 12), line);
-    canvas.drawLine(Offset(6, size.height / 2),
-        Offset(size.width - 6, size.height / 2), line);
+      ..strokeWidth = 1.4;
+
+    canvas.drawRect(
+      Rect.fromLTWH(6, 6, size.width - 12, size.height - 12),
+      line,
+    );
+    canvas.drawLine(
+      Offset(6, size.height / 2),
+      Offset(size.width - 6, size.height / 2),
+      line,
+    );
     canvas.drawCircle(
-        Offset(size.width / 2, size.height / 2), size.width * 0.14, line);
-    final boxW = size.width * 0.5;
-    final boxH = size.height * 0.14;
+      Offset(size.width / 2, size.height / 2),
+      size.width * 0.13,
+      line,
+    );
+    final boxW = size.width * 0.56;
+    final boxH = size.height * 0.15;
     canvas.drawRect(
-        Rect.fromLTWH((size.width - boxW) / 2, 6, boxW, boxH), line);
+      Rect.fromLTWH((size.width - boxW) / 2, 6, boxW, boxH),
+      line,
+    );
     canvas.drawRect(
-        Rect.fromLTWH((size.width - boxW) / 2, size.height - boxH - 6, boxW, boxH),
-        line);
+      Rect.fromLTWH(
+          (size.width - boxW) / 2, size.height - 6 - boxH, boxW, boxH),
+      line,
+    );
+    final gW = size.width * 0.3;
+    final gH = size.height * 0.06;
+    canvas.drawRect(Rect.fromLTWH((size.width - gW) / 2, 6, gW, gH), line);
+    canvas.drawRect(
+      Rect.fromLTWH((size.width - gW) / 2, size.height - 6 - gH, gW, gH),
+      line,
+    );
   }
 
   @override
