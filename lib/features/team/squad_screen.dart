@@ -254,7 +254,9 @@ class _SquadScreenState extends State<SquadScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 96),
                     child: Text(
-                      S.t(slot.labelAr, slot.labelEn),
+                      p == null
+                          ? S.t(slot.labelAr, slot.labelEn)
+                          : S.t(p.posAr, p.pos),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
@@ -279,7 +281,8 @@ class _SquadScreenState extends State<SquadScreen> {
     final s = AppState.I;
     final compact = MediaQuery.sizeOf(context).height < 460;
     final chipW = compact ? 104.0 : 152.0;
-    final bench = s.benchPlayersFor(club);
+    final bench =
+        s.startingXI.isEmpty ? const <Player>[] : s.benchPlayersFor(club);
     final slots = [...bench, for (var i = bench.length; i < 7; i++) null];
     return Container(
       height: 62,
@@ -297,7 +300,25 @@ class _SquadScreenState extends State<SquadScreen> {
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
           Expanded(
-            child: ListView.separated(
+            child: bench.isEmpty
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 4),
+                      child: Text(
+                        S.t('فاضي · بيتحدد بعد التشكيلة',
+                            'Empty · set after the eleven'),
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w400,
+                            color: C.faint),
+                      ),
+                    ),
+                  )
+                : Stack(
+              children: [
+                ListView.separated(
+              padding: const EdgeInsetsDirectional.only(end: 18),
               controller: _bench,
               scrollDirection: Axis.horizontal,
               itemCount: slots.length,
@@ -367,6 +388,25 @@ class _SquadScreenState extends State<SquadScreen> {
                   ),
                 );
               },
+            ),
+                PositionedDirectional(
+                  end: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 22,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: AlignmentDirectional.centerStart,
+                          end: AlignmentDirectional.centerEnd,
+                          colors: [C.surface, C.surface.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
