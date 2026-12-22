@@ -19,8 +19,14 @@ class Scouting {
   static const int protectionPrice = Economy.protectionPrice;
   static const int campPrice = Economy.campPrice;
 
-  /// The camp adds this much to the squad strength.
-  static const double campBonus = 0.27;
+  /// المعسكر: +25٪ للماتش الجاي (مصدر OSM: Training Camp).
+  static const double campBonus = 0.25;
+
+  /// التدريب السري (الحماية): +2.5٪ أداء في الماتش الجاي (مصدر OSM).
+  static const double protectionBonus = 0.025;
+
+  /// ٦ مرات في الموسم لكل واحد من الاتنين (مصدر OSM).
+  static const int perSeasonLimit = 6;
 
   DocumentReference<Map<String, dynamic>> _scout(String scoutUid, int round) =>
       FirebaseFirestore.instance

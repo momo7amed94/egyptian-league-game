@@ -88,8 +88,8 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
           const Spacer(),
           Text(
             S.t(
-              '${s.friendlyOpponents.length} خصم متاح',
-              '${s.friendlyOpponents.length} available',
+              '${s.friendlyOpponents.length} خصم متاح · ناديك وخصم الجولة مستبعدين',
+              '${s.friendlyOpponents.length} open · own club and round opponent excluded',
             ),
             style: numStyle(size: 15, weight: FontWeight.w400, color: C.faint),
           ),
@@ -411,93 +411,124 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
+          flex: 3,
           child: card(
-            Scrollbar(
-              controller: _side,
-              thumbVisibility: true,
-              thickness: 3,
-              child: SingleChildScrollView(
-                controller: _side,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 6),
-                      child: Text(
-                        S.t('وديات الجولة', "This round's friendlies"),
-                        style: ts(size: 16, weight: FontWeight.w700),
-                      ),
-                    ),
-                    const Divider(height: 1, color: C.rowDivider),
-                    if (today.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                        child: Text(
-                          S.t('مفيش وديات في الجولة دي', 'No friendlies this round yet'),
-                          style: ts(
-                            size: 15,
-                            weight: FontWeight.w700,
-                            color: C.muted,
-                          ),
-                        ),
-                      )
-                    else
-                      for (final e in today) row(e),
-                    const SizedBox(height: 8),
-                    const Divider(height: 1, color: C.rowDivider),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            Stack(
+              children: [
+                Positioned.fill(
+                  child: Scrollbar(
+                    controller: _side,
+                    thumbVisibility: true,
+                    thickness: 3,
+                    child: SingleChildScrollView(
+                      controller: _side,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (s.myFixture != null)
-                            _fact(
-                              Icons.block_outlined,
-                              S.t(
-                                'خصم الجولة مش متاح كخصم',
-                                "The round's opponent is out",
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 9, 12, 6),
+                            child: Text(
+                              S.t('وديات الجولة', "This round's friendlies"),
+                              style: ts(size: 16, weight: FontWeight.w700),
+                            ),
+                          ),
+                          const Divider(height: 1, color: C.rowDivider),
+                          if (today.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                              child: Text(
+                                S.t(
+                                  'مفيش وديات في الجولة دي',
+                                  'No friendlies this round yet',
+                                ),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  color: C.muted,
+                                ),
                               ),
-                            ),
-                          _fact(
-                            Icons.verified_user_outlined,
-                            S.t(
-                              'بلا مخاطر: مفيش إصابات ولا كروت ولا نقاط',
-                              'No risk: no injuries, no cards, no points',
-                            ),
-                          ),
-                          _fact(
-                            Icons.trending_up,
-                            S.t(
-                              'بتطوّر ٤ أو ٥ لاعبين من التشكيلة',
-                              'Develops 4 or 5 squad players',
-                            ),
-                          ),
-                          _fact(
-                            Icons.payments_outlined,
-                            S.t(
-                              '10,000 عملة لكل ودية',
-                              '10,000 coins a friendly',
-                            ),
-                          ),
-                          _fact(
-                            Icons.trending_down,
-                            S.t(
-                              'العائد بيقل مع كل ودية في نفس الجولة',
-                              'The return drops with each friendly in a round',
+                            )
+                          else
+                            for (final e in today) row(e),
+                          const SizedBox(height: 8),
+                          const Divider(height: 1, color: C.rowDivider),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (s.myFixture != null)
+                                  _fact(
+                                    Icons.block_outlined,
+                                    S.t(
+                                      'خصم الجولة متاح تاني الجولة الجاية',
+                                      "The round's opponent is out",
+                                    ),
+                                  ),
+                                _fact(
+                                  Icons.verified_user_outlined,
+                                  S.t(
+                                    'بلا مخاطر: مفيش إصابات ولا كروت ولا نقاط',
+                                    'No risk: no injuries, no cards, no points',
+                                  ),
+                                ),
+                                _fact(
+                                  Icons.trending_up,
+                                  S.t(
+                                    'بتطوّر ٤ أو ٥ لاعبين من التشكيلة',
+                                    'Develops 4 or 5 squad players',
+                                  ),
+                                ),
+                                _fact(
+                                  Icons.payments_outlined,
+                                  S.t(
+                                    '10,000 عملة لكل ودية',
+                                    '10,000 coins a friendly',
+                                  ),
+                                ),
+                                _fact(
+                                  Icons.trending_down,
+                                  S.t(
+                                    'العائد بيقل مع كل ودية في نفس الجولة',
+                                    'The return drops with each friendly in a round',
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 26,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(16),
+                        ),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [C.surface.withValues(alpha: 0), C.surface],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Flexible(
+        Expanded(
+          flex: 2,
           child: card(
             SingleChildScrollView(
               child: Padding(

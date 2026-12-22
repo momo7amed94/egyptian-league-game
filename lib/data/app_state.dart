@@ -2209,6 +2209,10 @@ class AppState extends ChangeNotifier {
 
   void startNewSeason() {
     lastOfficialRound = 0;
+    protectionUsed = 0;
+    campUsed = 0;
+    protectionRound = null;
+    campRound = null;
     // No promotion and no relegation: the same clubs start again (owner's
     // decision, 18 Dec, D150). The season that ended only pays its bonuses.
     _rollSeasonOver();
@@ -2643,9 +2647,11 @@ class AppState extends ChangeNotifier {
       nameAr: c.ar,
       nameEn: c.en,
       squadRating: c.rating ?? 50,
-      xiRating:
-          (avg == 0 ? (c.rating ?? 50) : avg) *
-          (human && campActive ? 1 + Scouting.campBonus : 1),
+      // تشكيلة فاضية = تقييم 0 (قرار محمد ٢٢ ديسمبر: الناقص بيضعّف الفريق).
+      // الأندية اللي مالهاش مدير بتاخد تقييم النادي.
+      xiRating: (avg == 0 ? (human ? 0.0 : (c.rating ?? 50).toDouble()) : avg) *
+          (human && campActive ? 1 + Scouting.campBonus : 1) *
+          (human && protectionActive ? 1 + Scouting.protectionBonus : 1),
       defRating: lines.def,
       midRating: lines.mid,
       attRating: lines.att,
@@ -4104,13 +4110,19 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// عدد مرات الحماية والمعسكر في الموسم (٦ لكل واحد — مصدر OSM).
+  int protectionUsed = 0;
+  int campUsed = 0;
+
   /// The round the manager paid for protection in.
   int? protectionRound;
 
   bool get protectionActive => protectionRound == currentRound;
 
   void applyProtection(int round) {
+    if (protectionUsed >= Scouting.perSeasonLimit) return;
     protectionRound = round;
+    protectionUsed++;
     notifyListeners();
     _persist();
   }
@@ -4121,6 +4133,7 @@ class AppState extends ChangeNotifier {
   /// Sends the squad to camp for this round, paid from the club account.
   String? startCamp() {
     if (campActive) return 'ON';
+    if (campUsed >= Scouting.perSeasonLimit) return 'LIMIT';
     if (budget < Economy.campPrice) return 'MONEY';
     budget -= Economy.campPrice;
     applyCamp(currentRound);
@@ -4129,6 +4142,7 @@ class AppState extends ChangeNotifier {
 
   void applyCamp(int round) {
     campRound = round;
+    campUsed++;
     notifyListeners();
     _persist();
   }
