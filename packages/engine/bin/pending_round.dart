@@ -87,6 +87,10 @@ Future<void> main(List<String> args) async {
       return raw is String ? DateTime.parse(raw).toLocal() : null;
     }
 
+    /// Who holds which club, read from the clubs the phones claimed. A club
+    /// nobody claimed still plays: its own default eleven, run by the server.
+    var managerUids = <int, String>{};
+
     /// One round, built from what the server already holds: its fixtures from
     /// the engine's own schedule and its elevens from what the managers saved.
     var buildWhy = '';
@@ -144,7 +148,7 @@ Future<void> main(List<String> args) async {
         'press': 'mid',
         'style_bonus': 0,
         'tackling': 1,
-        'human': true,
+        'human': managerUids.containsKey(clubId),
         'position_penalty': 0,
         'pitch_boost': 0,
         'squad': xi,
@@ -225,7 +229,12 @@ Future<void> main(List<String> args) async {
           },
           'input_json': {'stringValue': jsonEncode(manifest)},
           'manager_uid_by_club': {
-            'mapValue': {'fields': <String, dynamic>{}},
+            'mapValue': {
+              'fields': {
+                for (final e in managerUids.entries)
+                  '${e.key}': {'stringValue': e.value},
+              },
+            },
           },
         },
       };
@@ -239,6 +248,22 @@ Future<void> main(List<String> args) async {
         buildWhy = 'the season has no start date';
         return null;
       }
+      // Every club in the league plays, claimed or not: the schedule comes
+      // from the roster file the phones ship with, not from who signed up.
+      final roster = <int>[];
+      for (final candidate in [
+        '../../assets/data/league.json',
+        'assets/data/league.json',
+        '../assets/data/league.json',
+      ]) {
+        final file = File(candidate);
+        if (!file.existsSync()) continue;
+        final league = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        for (final club in (league['clubs'] as List)) {
+          roster.add(((club as Map)['id'] as num).toInt());
+        }
+        break;
+      }
       final clubsDoc = await request(
         http,
         'GET',
@@ -247,14 +272,20 @@ Future<void> main(List<String> args) async {
         missingOK: true,
         label: 'Read clubs',
       );
-      final ids = <int>[];
+      managerUids = <int, String>{};
       for (final doc in (clubsDoc?['documents'] as List? ?? const [])) {
-        final name = (doc['name'] as String).split('/').last;
-        final id = int.tryParse(name);
-        if (id != null) ids.add(id);
+        final fields = (doc['fields'] as Map?)?.cast<String, dynamic>();
+        final id = int.tryParse((doc['name'] as String).split('/').last);
+        final uid = fields?['uid']?['stringValue'];
+        if (id != null && uid is String && uid.isNotEmpty) {
+          managerUids[id] = uid;
+        }
       }
+      final ids = roster.isEmpty
+          ? (managerUids.keys.toList()..sort())
+          : (roster..sort());
       if (ids.length < 2) {
-        buildWhy = 'only ${ids.length} clubs on the server';
+        buildWhy = 'only ${ids.length} clubs in the league';
         return null;
       }
       ids.sort();
@@ -357,9 +388,15 @@ Future<void> main(List<String> args) async {
       ) as Map<String, dynamic>;
       final now = DateTime.now().toUtc().toIso8601String();
       final writes = <Map<String, dynamic>>[];
+      final only = (Platform.environment['SEED_CLUB_IDS'] ?? '')
+          .split(',')
+          .map((v) => int.tryParse(v.trim()))
+          .whereType<int>()
+          .toSet();
       for (final club in (league['clubs'] as List)) {
         final m = club as Map;
         final id = (m['id'] as num).toInt();
+        if (only.isNotEmpty && !only.contains(id)) continue;
         writes.add({
           'update': {
             'name': '$db/clubs/$id',

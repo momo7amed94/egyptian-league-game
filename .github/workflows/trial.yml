@@ -13,6 +13,10 @@ on:
         description: 'seed-clubs | resolve | economy | market | check | wipe'
         required: true
         default: 'check'
+      clubs:
+        description: 'club ids to claim for the trial, comma separated (empty = all)'
+        required: false
+        default: ''
       start:
         description: 'season start date for the trial (YYYY-MM-DD), in the past so round 1 is due'
         required: true
@@ -43,5 +47,6 @@ jobs:
           BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
           SEASON_ID: ${{ inputs.season }}
           SEASON_START: ${{ inputs.start }}
+          SEED_CLUB_IDS: ${{ inputs.clubs }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         run: dart run bin/pending_round.dart --${{ inputs.stage }}
