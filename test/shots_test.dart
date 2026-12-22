@@ -334,13 +334,83 @@ void main() {
     );
   });
 
+  for (final size in const [
+    Size(844, 390),
+    Size(1112, 834),
+    Size(1280, 900),
+  ]) {
+    testWidgets('shot: home at ${size.width.toInt()}x${size.height.toInt()}',
+        (t) async {
+      final s0 = AppState.I;
+      final c = s0.clubById(57439);
+      if (c != null) s0.club = c;
+      s0.lineup.clear();
+      s0.fillEmptySlots();
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1.0;
+      await t.pumpWidget(_wrap(const HomeScreen()));
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      });
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      await expectLater(
+        find.byType(HomeScreen),
+        matchesGoldenFile(
+          'goldens/home_${size.width.toInt()}x${size.height.toInt()}.png',
+        ),
+      );
+    });
+  }
+
+  testWidgets('shot: market filter sheet', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    t.view.physicalSize = const Size(420, 1000);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const MarketScreen()));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.text('فلاتر'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('80+'));
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/market_filters.png'),
+    );
+  });
+
+  testWidgets('shot: line instructions and pressing', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const TacticsScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await t.scrollUntilVisible(
+      find.text('تعليمات الخطوط'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pump(const Duration(milliseconds: 200));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/line_instructions.png'),
+    );
+  });
+
   testWidgets('shot: home page says what to do now', (t) async {
     final s0 = AppState.I;
     final c = s0.clubById(57439);
     if (c != null) s0.club = c;
     s0.lineup.clear();
     s0.fillEmptySlots();
-    t.view.physicalSize = const Size(420, 1180);
+    t.view.physicalSize = const Size(844, 390);
     t.view.devicePixelRatio = 1.0;
     await t.pumpWidget(_wrap(const HomeScreen()));
     await t.runAsync(() async {

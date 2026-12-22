@@ -30,161 +30,135 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
             children: [
               _topBar(context, club),
-              if (s.roundAwaitingFirstOpen)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  child: CardBox(
-                    child: Row(
-                      children: [
-                        const Icon(Icons.hourglass_bottom,
-                            size: 20, color: C.accentSoft),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            S.t('نتيجة الجولة لسه ماوصلتش',
-                                'The round result has not arrived'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                color: C.cream),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: _hero(context, club),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    _action(
-                      context,
-                      icon: Icons.groups_outlined,
-                      title: S.t('التشكيلة', 'Line-up'),
-                      state: s.startingXI.length < 11
-                          ? S.t('ناقصة ${11 - s.startingXI.length} لاعب',
-                              '${11 - s.startingXI.length} short')
-                          : S.t('كاملة 11 لاعب', 'Eleven set'),
-                      warn: s.startingXI.length < 11,
-                      screen: const FormationScreen(),
-                    ),
-                    const SizedBox(height: 8),
-                    _action(
-                      context,
-                      icon: Icons.fitness_center,
-                      title: S.t('التدريب', 'Training'),
-                      state: s.readyTrainingCount > 0
-                          ? S.t('${s.readyTrainingCount} جلسة مستنية',
-                              '${s.readyTrainingCount} sessions ready')
-                          : s.trainingBusy
-                              ? S.t('المدرب شغال', 'Coaches working')
-                              : S.t('المدرب جاهز', 'Coaches ready'),
-                      warn: s.readyTrainingCount > 0,
-                      screen: const TrainingScreen(),
-                    ),
-                    const SizedBox(height: 8),
-                    _action(
-                      context,
-                      icon: Icons.swap_horiz,
-                      title: S.t('السوق', 'Market'),
-                      state: s.claimableRewards > 0
-                          ? S.t('${s.claimableRewards} مكافأة مستنية',
-                              '${s.claimableRewards} rewards waiting')
-                          : s.scoutReady
-                              ? S.t('تقرير السكاوت وصل', 'Scout report is in')
-                              : S.t('${s.clubs.length} نادي · ${_players(s)} لاعب',
-                                  '${s.clubs.length} clubs · ${_players(s)} players'),
-                      warn: s.claimableRewards > 0 || s.scoutReady,
-                      screen: const MarketScreen(),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+              Expanded(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      S.t('الدوري المصري', 'Egyptian Premier League'),
-                      style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-                    ),
-                    const Spacer(),
-                    Text(
-                      s.playedRounds == 0
-                          ? S.t('لسه ما بدأش', 'Not started')
-                          : S.t(
-                              'المركز ${s.rankOf(club.id)} من ${s.clubs.length} · ${_points(s)} نقطة',
-                              '${s.rankOf(club.id)} of ${s.clubs.length} · ${_points(s)} pts',
+                    // The match is the page's centre of gravity.
+                    Expanded(
+                      flex: 6,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+                        children: [
+                          if (s.roundAwaitingFirstOpen)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: CardBox(
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.hourglass_bottom,
+                                        size: 20, color: C.accentSoft),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        S.t('نتيجة الجولة لسه ماوصلتش',
+                                            'The round result has not arrived'),
+                                        style: ts(
+                                            size: 15,
+                                            weight: FontWeight.w400,
+                                            color: C.cream),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                      style: numStyle(size: 15, weight: FontWeight.w700),
+                          _hero(context, club),
+                          const SizedBox(height: 14),
+                          _tableBlock(context, club),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
+                        children: [
+                          _action(
+                            context,
+                            icon: Icons.groups_outlined,
+                            title: S.t('التشكيلة', 'Line-up'),
+                            state: s.startingXI.length < 11
+                                ? S.t('ناقصة ${11 - s.startingXI.length} لاعب',
+                                    '${11 - s.startingXI.length} short')
+                                : S.t('كاملة 11 لاعب', 'Eleven set'),
+                            warn: s.startingXI.length < 11,
+                            screen: const FormationScreen(),
+                          ),
+                          const SizedBox(height: 8),
+                          _action(
+                            context,
+                            icon: Icons.fitness_center,
+                            title: S.t('التدريب', 'Training'),
+                            state: s.readyTrainingCount > 0
+                                ? S.t('${s.readyTrainingCount} جلسة مستنية',
+                                    '${s.readyTrainingCount} sessions ready')
+                                : s.trainingBusy
+                                    ? S.t('المدرب شغال', 'Coaches working')
+                                    : S.t('المدرب جاهز', 'Coaches ready'),
+                            warn: s.readyTrainingCount > 0,
+                            screen: const TrainingScreen(),
+                          ),
+                          const SizedBox(height: 8),
+                          _action(
+                            context,
+                            icon: Icons.swap_horiz,
+                            title: S.t('السوق', 'Market'),
+                            state: s.claimableRewards > 0
+                                ? S.t('${s.claimableRewards} مكافأة مستنية',
+                                    '${s.claimableRewards} rewards waiting')
+                                : s.scoutReady
+                                    ? S.t('تقرير السكاوت وصل', 'Scout report is in')
+                                    : S.t('${s.clubs.length} نادي · ${_players(s)} لاعب',
+                                        '${s.clubs.length} clubs · ${_players(s)} players'),
+                            warn: s.claimableRewards > 0 || s.scoutReady,
+                            screen: const MarketScreen(),
+                          ),
+                          const SizedBox(height: 14),
+                          _statusBlock(club),
+                          const SizedBox(height: 14),
+                          _resultsBlock(context),
+                          if (s.seasonOver) ...[
+                            const SizedBox(height: 14),
+                            CardBox(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(S.t('الموسم خلص', 'Season over'),
+                                      style: ts(size: 18, weight: FontWeight.w700)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                      S.t('مركزك ${s.rankOf(club.id)} من ${s.clubs.length}',
+                                          'You finished ${s.rankOf(club.id)} of ${s.clubs.length}'),
+                                      style: ts(
+                                          size: 15,
+                                          weight: FontWeight.w400,
+                                          color: C.muted)),
+                                  const SizedBox(height: 10),
+                                  GoldButton(
+                                    label: S.t('ابدأ موسم جديد', 'Start a new season'),
+                                    onTap: () => s.startNewSeason(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                child: _tableBlock(context, club),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: _statusBlock(club),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: _resultsBlock(context),
-              ),
-              if (s.seasonOver)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  child: CardBox(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(S.t('الموسم خلص', 'Season over'),
-                            style: ts(size: 18, weight: FontWeight.w700)),
-                        const SizedBox(height: 4),
-                        Text(
-                            S.t('مركزك ${s.rankOf(club.id)} من ${s.clubs.length}',
-                                'You finished ${s.rankOf(club.id)} of ${s.clubs.length}'),
-                            style: ts(
-                                size: 15,
-                                weight: FontWeight.w400,
-                                color: C.muted)),
-                        const SizedBox(height: 10),
-                        GoldButton(
-                          label: S.t('ابدأ موسم جديد', 'Start a new season'),
-                          onTap: () => s.startNewSeason(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  int _points(AppState s) {
-    final id = s.club?.id;
-    if (id == null) return 0;
-    for (final row in s.table) {
-      if (row.clubId == id) return row.points;
-    }
-    return 0;
   }
 
   int _players(AppState s) =>
@@ -433,13 +407,13 @@ class HomeScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _side(home, ar, s)),
+              Expanded(child: _side(context, home, ar, s)),
               Padding(
                 padding: const EdgeInsets.only(top: 18),
                 child: Text('VS',
                     style: ts(size: 22, weight: FontWeight.w900, color: C.muted)),
               ),
-              Expanded(child: _side(away, ar, s)),
+              Expanded(child: _side(context, away, ar, s)),
             ],
           ),
         ],
@@ -447,12 +421,13 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _side(Club? c, bool ar, AppState s) {
+  Widget _side(BuildContext context, Club? c, bool ar, AppState s) {
     final mine = c != null && c.id == s.club?.id;
     final form = _form(s, c?.id);
+    final wide = MediaQuery.sizeOf(context).width >= 1100;
     return Column(
       children: [
-        ClubBadge(club: c, size: 64),
+        ClubBadge(club: c, size: wide ? 92 : 64),
         const SizedBox(height: 8),
         Text(
           c?.name(ar) ?? '',
@@ -786,7 +761,10 @@ class HomeScreen extends StatelessWidget {
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => screen)),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: MediaQuery.sizeOf(context).width >= 1100 ? 20 : 14,
+        ),
         decoration: BoxDecoration(
           color: C.surface.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(16),
