@@ -3083,12 +3083,35 @@ class AppState extends ChangeNotifier {
     if (schedule.isEmpty) return const [];
     _maybeSplit();
     if (!splitDone) {
-      return buildTable(
-        clubs.map((c) => c.id).toList(),
-        results.values.toList(),
+      return _byName(
+        buildTable(
+          clubs.map((c) => c.id).toList(),
+          results.values.toList(),
+        ),
       );
     }
-    return [...groupTable(champGroup), ...groupTable(relGroup)];
+    return _byName([...groupTable(champGroup), ...groupTable(relGroup)]);
+  }
+
+  /// The engine breaks a full tie (same points, goal difference and goals
+  /// scored) by club id, which means nothing to a manager. On screen the last
+  /// word goes to the club's name, so a new season starts in a readable order
+  /// instead of an id order.
+  List<LeagueRow> _byName(List<LeagueRow> rows) {
+    final named = [
+      for (final r in rows)
+        (row: r, name: clubById(r.clubId)?.name(true) ?? ''),
+    ];
+    named.sort((a, b) {
+      final p = b.row.points.compareTo(a.row.points);
+      if (p != 0) return p;
+      final d = b.row.gd.compareTo(a.row.gd);
+      if (d != 0) return d;
+      final g = b.row.gf.compareTo(a.row.gf);
+      if (g != 0) return g;
+      return a.name.compareTo(b.name);
+    });
+    return named.map((e) => e.row).toList();
   }
 
   /// The board's target for a club, read from where the club stands in the

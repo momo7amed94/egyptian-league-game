@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:egypt_engine/engine.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
@@ -125,6 +126,18 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                child: _tableBlock(context, club),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: _statusBlock(club),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: _resultsBlock(context),
+              ),
               if (s.seasonOver)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -183,10 +196,10 @@ class HomeScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ClubBadge(club: club, size: 38),
-          const SizedBox(width: 8),
+          ClubBadge(club: club, size: 32),
+          const SizedBox(width: 6),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
               color: C.surface2,
               borderRadius: BorderRadius.circular(20),
@@ -204,58 +217,86 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _iconButton(Icons.storefront_outlined, () {
-            Navigator.of(context).push(
+          _iconButton(
+            Icons.storefront_outlined,
+            S.t('السوق', 'Market'),
+            () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MarketScreen()),
-            );
-          }),
-          _iconButton(Icons.emoji_events_outlined, () {
-            Navigator.of(context).push(
+            ),
+          ),
+          _iconButton(
+            Icons.notifications_none,
+            S.t('الإشعارات', 'Alerts'),
+            () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MissionsScreen()),
-            );
-          }, badge: s.claimableRewards > 0),
-          _iconButton(Icons.search, () {
-            Navigator.of(context).push(
+            ),
+            badge: s.claimableRewards > 0,
+          ),
+          _iconButton(
+            Icons.search,
+            S.t('السكاوت', 'Scout'),
+            () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ScoutScreen()),
-            );
-          }),
-          _iconButton(Icons.menu, () => _menu(context)),
+            ),
+          ),
+          _iconButton(
+            Icons.menu,
+            S.t('القائمة', 'Menu'),
+            () => _menu(context),
+          ),
         ],
       ),
     );
   }
 
-  Widget _iconButton(IconData icon, VoidCallback onTap, {bool badge = false}) {
+  Widget _iconButton(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    bool badge = false,
+  }) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Stack(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
           clipBehavior: Clip.none,
           children: [
             Icon(icon, size: 22, color: C.cream),
-            if (badge)
-              Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: C.accentSoft,
-                    shape: BoxShape.circle,
+              if (badge)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: C.accentSoft,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
+          Text(
+            label,
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
+        ],
         ),
       ),
     );
   }
 
   String _money(int v) {
-    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)} مليون';
+    if (v >= 1000000) {
+      final m = v / 1000000;
+      return '${m == m.roundToDouble() ? m.round() : m.toStringAsFixed(1)} مليون';
+    }
     if (v >= 1000) return '${(v / 1000).round()} ألف';
     return '$v';
   }
@@ -335,7 +376,7 @@ class HomeScreen extends StatelessWidget {
               Text(
                 left.isNegative
                     ? S.t('بدأت', 'Kicked off')
-                    : S.t('فاضل ${_clock(left)}', '${_clock(left)} to go'),
+                    : _clock(left),
                 style: numStyle(size: 15, weight: FontWeight.w700, color: C.accentSoft),
               ),
             ],
@@ -431,13 +472,258 @@ class HomeScreen extends StatelessWidget {
   }
 
   String _clock(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes % 60;
-    if (h > 0) return '$h س $m د';
-    return '$m د';
+    final days = d.inDays;
+    final hours = d.inHours % 24;
+    final mins = d.inMinutes % 60;
+    if (days > 0) {
+      return S.t('بعد $days يوم و$hours ساعة', 'in $days d $hours h');
+    }
+    if (hours > 0) {
+      return S.t('بعد $hours ساعة و$mins دقيقة', 'in $hours h $mins m');
+    }
+    return S.t('بعد $mins دقيقة', 'in $mins m');
   }
 
   // --------------------------------------------------------- action cards
+
+  // ------------------------------------------------------- the table block
+
+  Widget _tableBlock(BuildContext context, Club club) {
+    final s = AppState.I;
+    final t = s.table;
+    if (t.isEmpty) return const SizedBox.shrink();
+    final me = s.rankOf(club.id);
+    final from = (me - 3).clamp(0, t.length - 1);
+    final to = (me + 2).clamp(0, t.length - 1);
+    final rows = t.sublist(from, to + 1);
+
+    return _block(
+      title: S.t('الترتيب', 'The table'),
+      trailing: S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
+            child: Row(
+              children: [
+                const SizedBox(width: 26),
+                const SizedBox(width: 24),
+                const SizedBox(width: 8),
+                const Spacer(),
+                Text(S.t('لعب', 'P'),
+                    style: ts(size: 15, weight: FontWeight.w400, color: C.faint)),
+                const SizedBox(width: 14),
+                Text(S.t('+/-', '+/-'),
+                    style: ts(size: 15, weight: FontWeight.w400, color: C.faint)),
+                const SizedBox(width: 14),
+                Text(S.t('نقاط', 'Pts'),
+                    style: ts(size: 15, weight: FontWeight.w400, color: C.faint)),
+              ],
+            ),
+          ),
+          for (var i = 0; i < rows.length; i++)
+            _tableRow(
+              context,
+              rank: from + i + 1,
+              row: rows[i],
+              mine: rows[i].clubId == club.id,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tableRow(
+    BuildContext context, {
+    required int rank,
+    required LeagueRow row,
+    required bool mine,
+  }) {
+    final s = AppState.I;
+    final c = s.clubById(row.clubId);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: mine ? C.accentDeep.withValues(alpha: 0.6) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 26,
+            child: Text('$rank',
+                style: numStyle(size: 15, weight: FontWeight.w700, color: C.muted)),
+          ),
+          ClubBadge(club: c, size: 24),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              c?.name(s.arabic) ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(size: 16, weight: mine ? FontWeight.w700 : FontWeight.w600),
+            ),
+          ),
+          Text('${row.played}',
+              style: numStyle(size: 15, weight: FontWeight.w400, color: C.muted)),
+          const SizedBox(width: 14),
+          Text('${row.gd}',
+              style: numStyle(size: 15, weight: FontWeight.w400, color: C.muted)),
+          const SizedBox(width: 14),
+          Text('${row.points}',
+              style: numStyle(size: 16, weight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------ the squad status
+
+  Widget _statusBlock(Club club) {
+    final s = AppState.I;
+    final hurt = club.players.where((p) => s.injured(p.id)).length;
+    final banned = club.players.where((p) => s.suspended(p.id)).length;
+    final tired = club.players.where((p) => s.fitnessPct(p.id) < 70).length;
+    final fit = club.players.isEmpty
+        ? 100
+        : (club.players.map((p) => s.fitnessPct(p.id)).reduce((a, b) => a + b) /
+                club.players.length)
+            .round();
+
+    return _block(
+      title: S.t('حالة الفريق', 'Squad'),
+      trailing: S.t('${club.players.length} لاعب', '${club.players.length} players'),
+      child: Row(
+        children: [
+          _pill(S.t('مصاب', 'Injured'), '$hurt', hurt > 0),
+          const SizedBox(width: 8),
+          _pill(S.t('موقوف', 'Banned'), '$banned', banned > 0),
+          const SizedBox(width: 8),
+          _pill(S.t('مرهق', 'Tired'), '$tired', tired > 0),
+          const SizedBox(width: 8),
+          _pill(S.t('اللياقة', 'Fitness'), '$fit%', fit < 85),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(String label, String value, bool warn) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: C.surface2.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: warn ? C.accent : C.line),
+        ),
+        child: Column(
+          children: [
+            Text(value,
+                style: numStyle(
+                  size: 17,
+                  weight: FontWeight.w700,
+                  color: warn ? C.accentSoft : C.cream,
+                )),
+            Text(label,
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------- the round's results
+
+  Widget _resultsBlock(BuildContext context) {
+    final s = AppState.I;
+    final round = s.currentRound > 1 ? s.currentRound - 1 : s.currentRound;
+    final rows = s.schedule.where((f) => f.round == round).toList();
+    final played = rows.where((f) => s.resultFor(f) != null).toList();
+    final shown = played.isEmpty ? rows : played;
+    if (shown.isEmpty) return const SizedBox.shrink();
+    final ar = s.arabic;
+    final mine = s.club;
+
+    return _block(
+      title: played.isEmpty
+          ? S.t('ماتشات الجولة ${s.currentRound}', 'Matchday ${s.currentRound}')
+          : S.t('نتايج الجولة $round', 'Matchday $round results'),
+      trailing: S.t('${shown.length} ماتشات', '${shown.length} matches'),
+      child: Column(
+        children: [
+          for (final f in shown.take(4))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.clubById(f.homeId)?.name(ar) ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: ts(
+                        size: 15,
+                        weight: mine?.id == f.homeId
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      s.resultFor(f) == null
+                          ? S.t('×', 'vs')
+                          : '${s.resultFor(f)!.homeGoals} - ${s.resultFor(f)!.awayGoals}',
+                      style: numStyle(size: 15, weight: FontWeight.w700),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      s.clubById(f.awayId)?.name(ar) ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        size: 15,
+                        weight: mine?.id == f.awayId
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _block({
+    required String title,
+    required String trailing,
+    required Widget child,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(title, style: ts(size: 18, weight: FontWeight.w700)),
+            const Spacer(),
+            Text(trailing,
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        CardBox(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+          child: child,
+        ),
+      ],
+    );
+  }
 
   Widget _action(
     BuildContext context, {
