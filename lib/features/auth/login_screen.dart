@@ -216,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return SizedBox(
       height: 54,
       child: Material(
-        color: Colors.white,
+        color: C.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),

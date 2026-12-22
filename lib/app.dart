@@ -29,7 +29,9 @@ import 'features/team/detailed_tactics_screen.dart';
 import 'features/team/specialists_screen.dart';
 import 'features/matches/match_result_screen.dart';
 import 'features/matches/live_match_screen.dart';
+import 'features/matches/match_studio_screen.dart';
 import 'features/extra/sponsors_screen.dart';
+import 'features/extra/board_screen.dart';
 import 'features/extra/store_screen.dart';
 import 'features/extra/messages_screen.dart';
 import 'features/extra/notifications_screen.dart';
@@ -136,8 +138,12 @@ Widget _demoHome(AppState s) {
       return const SpecialistsScreen();
     case 'result':
       return const MatchResultScreen();
+    case 'studio':
+      return const MatchStudioScreen();
     case 'live':
       return const LiveMatchScreen();
+    case 'board':
+      return const BoardScreen();
     case 'sponsors':
       return const SponsorsScreen();
     case 'store':

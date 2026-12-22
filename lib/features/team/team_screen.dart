@@ -157,7 +157,7 @@ class _TeamScreenState extends State<TeamScreen> {
                 ),
                 child: Text('$badge',
                     style: numStyle(
-                        size: 15, weight: FontWeight.w700, color: Colors.white)),
+                        size: 15, weight: FontWeight.w700, color: C.cream)),
               ),
             ],
           ],

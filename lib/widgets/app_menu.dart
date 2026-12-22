@@ -27,6 +27,7 @@ import '../features/extra/store_screen.dart';
 import '../features/extra/messages_screen.dart';
 import '../features/league/league_tabs.dart';
 import '../features/extra/cup_screen.dart';
+import '../features/extra/board_screen.dart';
 import '../features/extra/missions_screen.dart';
 import '../features/settings/settings_screen.dart';
 
@@ -102,6 +103,8 @@ List<MenuSection> menuSections() => [
             () => const TransfersScreen()),
       ]),
       MenuSection('النادي', 'Club', [
+        MenuEntry('board', Icons.gavel_outlined, 'البورد', 'The board',
+            () => const BoardScreen()),
         MenuEntry('finance', Icons.account_balance_wallet_outlined, 'المالية',
             'Finances', () => const FinanceScreen()),
         MenuEntry('sponsors', Icons.handshake, 'الرعاة', 'Sponsors',
@@ -195,7 +198,7 @@ class AppMenuPanel extends StatelessWidget {
                   shaderCallback: (rect) => const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    colors: [C.cream, C.cream, Colors.transparent],
                     stops: [0.0, 0.94, 1.0],
                   ).createShader(rect),
                   blendMode: BlendMode.dstIn,
