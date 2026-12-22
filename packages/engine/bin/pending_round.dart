@@ -675,10 +675,26 @@ Future<void> main(List<String> args) async {
           ));
         }
       }
+      // عدد اللاعبين القابعين على القائمة دلوقتي، ومنهم اللي اتباع في الجولة.
+      final marketList = await request(
+        http,
+        'GET',
+        url('$db/$root/market'),
+        token: token,
+        missingOK: true,
+        label: 'Read the market list',
+      );
+      final listed =
+          (marketList?['documents'] as List?)?.length ?? 0;
+      final soldThisRound = (marketList?['soldThisRound'] as num?)?.toInt() ?? 0;
+      final refresh = marketRoundRefresh(
+        listed: listed,
+        sold: soldThisRound,
+      );
       final wave = marketWave(
         round: played,
-        sequenceStart: played * 2,
-        count: 2,
+        sequenceStart: played * refresh.total,
+        count: refresh.total,
         squad: squad,
       );
       final writes = <Map<String, dynamic>>[];
