@@ -14,12 +14,18 @@ class FriendliesScreen extends StatefulWidget {
   State<FriendliesScreen> createState() => _FriendliesScreenState();
 }
 
+/// تكلفة الودية ومقدار التطوير لسه مستنيين قرار محمد (٢٢ ديسمبر ١١:٠٠).
+/// لحد ما يوصلوا: مفيش لعب، والشاشة بتعرض حالة القاعدة بس.
+const bool friendlyNumbersPending = true;
+
 class _FriendliesScreenState extends State<FriendliesScreen> {
   final _list = ScrollController();
+  final _side = ScrollController();
 
   @override
   void dispose() {
     _list.dispose();
+    _side.dispose();
     super.dispose();
   }
 
@@ -41,9 +47,22 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(flex: 16, child: _opponents(context)),
+                      Expanded(flex: 2, child: _opponents(context)),
                       const SizedBox(width: 10),
-                      Expanded(flex: 9, child: _results(context)),
+                      Expanded(
+                        flex: 1,
+                        child: LayoutBuilder(
+                          builder: (ctx, box) => Align(
+                            alignment: AlignmentDirectional.topCenter,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxHeight: box.maxHeight,
+                                  maxWidth: box.maxWidth),
+                              child: _results(context),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -79,8 +98,7 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
               style: ts(size: 17, weight: FontWeight.w700)),
           const SizedBox(width: 10),
           Text(
-            S.t('فاضل ${s.friendliesLeft} من ٣ النهاردة',
-                '${s.friendliesLeft} of 3 left today'),
+            S.t('الوديات', 'Friendlies'),
             style: numStyle(
               size: 15,
               weight: FontWeight.w700,
@@ -154,7 +172,8 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
   Widget _row(BuildContext context, Club opponent, bool lineupReady) {
     final s = AppState.I;
     final played = s.friendlyPlayedToday(opponent.id);
-    final canPlay = lineupReady && !played && s.friendliesLeft > 0;
+    final canPlay =
+        !friendlyNumbersPending && lineupReady && !played && s.friendliesLeft > 0;
     final score = played ? _scoreAgainst(opponent.id) : null;
 
     return Padding(
@@ -283,13 +302,82 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
     );
   }
 
+  List<Club> _closest(AppState s) {
+    final mine = s.club?.rating ?? 0;
+    final list = [...s.friendlyOpponents]
+      ..sort((a, b) => ((a.rating ?? 0) - mine)
+          .abs()
+          .compareTo(((b.rating ?? 0) - mine).abs()));
+    return list.take(4).toList();
+  }
+
+  String _byRating(List<Club> clubs, {required bool top}) {
+    final s = AppState.I;
+    final sorted = [...clubs]
+      ..sort((a, b) => (a.rating ?? 0).compareTo(b.rating ?? 0));
+    final c = top ? sorted.last : sorted.first;
+    final r = c.rating == null ? '' : ' · ${c.rating!.toStringAsFixed(1)}';
+    return '${c.name(s.arabic)}$r';
+  }
+
+  Widget _fact(IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: C.accentSoft),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: ts(size: 15, weight: FontWeight.w400, color: C.cream),
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _results(BuildContext context) {
     final s = AppState.I;
     final today = s.friendlyLog
         .where((e) => e.split('|').first == s.todayKey)
         .toList();
-    final shown = today.isNotEmpty ? today : s.friendlyLog.take(6).toList();
-    final showingHistory = today.isEmpty && shown.isNotEmpty;
+    final earlier = s.friendlyLog
+        .where((e) => e.split('|').first != s.todayKey)
+        .take(5)
+        .toList();
+
+    Widget row(String entry, {bool withDay = false}) {
+      final p = entry.split('|');
+      final opp = s.clubById(int.tryParse(p[1]) ?? -1);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+        child: Row(
+          children: [
+            if (opp != null) ClubBadge(club: opp, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                opp?.name(s.arabic) ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(size: 15, weight: FontWeight.w600),
+              ),
+            ),
+            if (withDay)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text(p[0],
+                    style: numStyle(
+                        size: 15, weight: FontWeight.w400, color: C.faint)),
+              ),
+            Text('${p[2]} - ${p[3]}',
+                style:
+                    numStyle(size: 15, weight: FontWeight.w700, color: C.cream)),
+          ],
+        ),
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -297,68 +385,132 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: C.cardBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 12, 6),
-            child: Row(
-              children: [
-                Text(
-                    showingHistory
-                        ? S.t('آخر الوديات', 'Recent friendlies')
-                        : S.t('وديات النهاردة', "Today's friendlies"),
-                    style: ts(size: 16, weight: FontWeight.w700)),
-                const Spacer(),
-                Text('${today.length}/${AppState.friendliesPerDay}',
-                    style: numStyle(
-                        size: 15, weight: FontWeight.w700, color: C.muted)),
-              ],
+      clipBehavior: Clip.antiAlias,
+      child: Scrollbar(
+        controller: _side,
+        thumbVisibility: true,
+        thickness: 3,
+        child: SingleChildScrollView(
+        controller: _side,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 6),
+              child: Row(
+                children: [
+                  Text(S.t('وديات النهاردة', "Today's friendlies"),
+                      style: ts(size: 16, weight: FontWeight.w700)),
+                  const Spacer(),
+                  Text('${today.length}/${AppState.friendliesPerDay}',
+                      style: numStyle(
+                          size: 15, weight: FontWeight.w700, color: C.muted)),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1, color: C.rowDivider),
-          Expanded(
-            child: shown.isEmpty
-                ? Center(
-                    child: Text(
-                      S.t('مفيش وديات النهاردة', 'No friendlies yet today'),
-                      style: ts(
-                          size: 15, weight: FontWeight.w400, color: C.faint),
-                    ),
-                  )
-                : ListView.separated(
-                    itemCount: shown.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, color: C.rowDivider),
-                    itemBuilder: (ctx, i) {
-                      final p = shown[i].split('|');
-                      final opp = s.clubById(int.tryParse(p[1]) ?? -1);
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            const Divider(height: 1, color: C.rowDivider),
+            if (today.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Text(
+                  S.t('مفيش وديات النهاردة', 'No friendlies yet today'),
+                  style: ts(
+                      size: 15, weight: FontWeight.w700, color: C.muted),
+                ),
+              )
+            else
+              for (final e in today) row(e),
+            const SizedBox(height: 8),
+            const Divider(height: 1, color: C.rowDivider),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (s.myFixture != null)
+                    _fact(Icons.block_outlined,
+                        S.t('خصم الجولة مش متاح كخصم', "The round's opponent is out")),
+                  _fact(
+                      Icons.verified_user_outlined,
+                      S.t('بلا مخاطر: مفيش إصابات ولا كروت ولا نقاط',
+                          'No risk: no injuries, no cards, no points')),
+                  _fact(
+                      Icons.trending_up,
+                      S.t('بتطوّر ٤ أو ٥ لاعبين من التشكيلة',
+                          'Develops 4 or 5 squad players')),
+                  _fact(
+                      Icons.payments_outlined,
+                      S.t('بتتكلف نسبة من دخل اليوم',
+                          'Costs a share of the day income')),
+                  _fact(
+                      Icons.hourglass_empty,
+                      S.t('النسبة ومقدار التطوير لسه بيتحددوا',
+                          'The share and the gain are not set yet')),
+                  if (_closest(s).isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(S.t('خصوم قريبين من قوتك', 'Closest to your rating'),
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w700,
+                            color: C.muted)),
+                    const SizedBox(height: 6),
+                    for (final c in _closest(s))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Row(
                           children: [
-                            if (opp != null) ClubBadge(club: opp, size: 24),
-                            const SizedBox(width: 8),
+                            ClubBadge(club: c, size: 20),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                opp?.name(s.arabic) ?? '',
+                                c.name(s.arabic),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: ts(size: 16, weight: FontWeight.w600),
+                                style: ts(size: 15, weight: FontWeight.w600),
                               ),
                             ),
-                            Text('${p[2]} - ${p[3]}',
-                                style: numStyle(
-                                    size: 16,
-                                    weight: FontWeight.w700,
-                                    color: C.cream)),
+                            Text(
+                              c.rating?.toStringAsFixed(1) ?? '',
+                              style: numStyle(
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  color: ratingColor((c.rating ?? 0).round())),
+                            ),
                           ],
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                      ),
+                    const SizedBox(height: 4),
+                  ],
+                  if (s.friendlyOpponents.isNotEmpty) ...[
+                    _fact(
+                      Icons.trending_up,
+                      S.t('أقوى خصم متاح: ${_byRating(s.friendlyOpponents, top: true)}',
+                          'Strongest open: ${_byRating(s.friendlyOpponents, top: true)}'),
+                    ),
+                    _fact(
+                      Icons.trending_down,
+                      S.t('أضعف خصم متاح: ${_byRating(s.friendlyOpponents, top: false)}',
+                          'Weakest open: ${_byRating(s.friendlyOpponents, top: false)}'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (earlier.isNotEmpty) ...[
+              const Divider(height: 1, color: C.rowDivider),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 4),
+                child: Text(S.t('آخر الوديات', 'Recent friendlies'),
+                    style: ts(
+                        size: 15, weight: FontWeight.w700, color: C.muted)),
+              ),
+              for (final e in earlier) row(e, withDay: true),
+              const SizedBox(height: 6),
+            ],
+          ],
+        ),
+        ),
       ),
     );
   }

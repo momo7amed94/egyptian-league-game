@@ -131,51 +131,10 @@ Future<void> main(List<String> args) async {
         final raw = (doc['fields'] as Map)['lineup_json']?['stringValue'];
         if (raw is String) return jsonDecode(raw) as Map<String, dynamic>;
       }
-      final squad = squads[clubId];
-      if (squad == null || squad.isEmpty) return null;
-      // The club's own default eleven: the usual shape, the best man in each
-      // position, and the plain tactic the side plays when nobody picks one.
-      const shape = {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2};
-      final byGroup = <String, List<Map<String, dynamic>>>{};
-      for (final p in squad) {
-        byGroup.putIfAbsent('${p['group']}', () => []).add(p);
-      }
-      for (final list in byGroup.values) {
-        list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
-      }
-      final xi = <Map<String, dynamic>>[];
-      for (final entry in shape.entries) {
-        final pool = byGroup[entry.key] ?? const <Map<String, dynamic>>[];
-        xi.addAll(pool.take(entry.value));
-      }
-      if (xi.length < 11) {
-        final rest = [...squad]..sort(
-          (a, b) => (b['rating'] as num).compareTo(a['rating'] as num),
-        );
-        for (final p in rest) {
-          if (xi.length >= 11) break;
-          if (!xi.contains(p)) xi.add(p);
-        }
-      }
-      final rating =
-          xi.fold<double>(0, (a, p) => a + (p['rating'] as num).toDouble()) /
-          xi.length;
-      return {
-        'club_id': clubId,
-        'name_ar': '',
-        'name_en': '',
-        'squad_rating': rating,
-        'xi_rating': rating,
-        'tactic': 'balanced',
-        'press': 'mid',
-        'style_bonus': 0,
-        'tackling': 1,
-        'human': managerUids.containsKey(clubId),
-        'position_penalty': 0,
-        'pitch_boost': 0,
-        'squad': xi,
-        'bench': const [],
-      };
+      // قرار محمد (٢٢ ديسمبر ٢٠٢٦، ١١:٠٠): «التطبيق عمره ما يملّي تشكيلة،
+      // والسيرفر كمان ما يملّيش وقت الجولة». النادي اللي مالوش تشكيلة محفوظة
+      // ما السيرفر بيصنعلهاش: الماتش بيتبني من التشكيلة اللي المدير حفظها بس.
+      return null;
     }
 
     Future<Map<String, dynamic>?> _buildFor(
