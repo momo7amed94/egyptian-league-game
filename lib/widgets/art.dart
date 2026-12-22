@@ -200,7 +200,7 @@ class _StadiumPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF04182B), Color(0xFF0B2F4C)],
+          colors: [Color(0xFF04182B), Color(0xFF0A2A4A)],
         ).createShader(rect),
     );
     canvas.drawRect(
@@ -210,7 +210,7 @@ class _StadiumPainter extends CustomPainter {
           center: const Alignment(0, -0.85),
           radius: 1.1,
           colors: [
-            const Color(0xFF7FC8FF).withValues(alpha: dark ? 0.18 : 0.30),
+            const Color(0xFF7FC8FF).withValues(alpha: dark ? 0.10 : 0.12),
             Colors.transparent,
           ],
         ).createShader(rect),
@@ -221,14 +221,14 @@ class _StadiumPainter extends CustomPainter {
     final standBottom = h * 0.42;
     canvas.drawRect(
       Rect.fromLTRB(0, standTop, w, standBottom),
-      Paint()..color = const Color(0xFF0A2237),
+      Paint()..color = const Color(0xFF0A2A4A),
     );
     for (var i = 0; i < 5; i++) {
       final y = standTop + (standBottom - standTop) * (i / 5);
       canvas.drawRect(
         Rect.fromLTRB(0, y, w, y + (standBottom - standTop) / 5),
         Paint()
-          ..color = Color.lerp(const Color(0xFF0C2942), const Color(0xFF12395A),
+          ..color = Color.lerp(const Color(0xFF0A2A4A), const Color(0xFF14446B),
               i / 5)!,
       );
       canvas.drawLine(
@@ -265,7 +265,7 @@ class _StadiumPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1F7A3C), Color(0xFF2E9B4C)],
+          colors: [Color(0xFF1E7A3A), Color(0xFF2E9E4F)],
         ).createShader(pitch),
     );
     // mowing stripes that widen towards the camera

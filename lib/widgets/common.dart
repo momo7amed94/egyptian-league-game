@@ -420,12 +420,19 @@ class CardBox extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? C.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: C.cardBorder),
+        gradient: color == null
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFFFFF), Color(0xFFF2F6FA)],
+              )
+            : null,
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE1E8F0)),
         boxShadow: const [
-          BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6)),
-          BoxShadow(color: Color(0x1AFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+          BoxShadow(color: Color(0x2E000000), blurRadius: 18, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
         ],
       ),
       child: child,
@@ -451,16 +458,16 @@ class GoldButton extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF43D36A), Color(0xFF22A344)],
+                  colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
                 )
               : null,
           color: enabled ? null : C.surface2,
           border: Border.all(
-              color: enabled ? const Color(0xFF1C8F3B) : C.inputBorder),
+              color: enabled ? const Color(0xFF146B31) : C.inputBorder),
           boxShadow: enabled
               ? const [
                   BoxShadow(
-                      color: Color(0x5522A344), blurRadius: 10, offset: Offset(0, 4)),
+                      color: Color(0x591FA34A), blurRadius: 12, offset: Offset(0, 4)),
                 ]
               : null,
         ),

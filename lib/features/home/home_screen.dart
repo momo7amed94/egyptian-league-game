@@ -16,6 +16,7 @@ import '../team/training_screen.dart';
 import '../extra/more_screens.dart';
 import '../extra/missions_screen.dart';
 import '../extra/notifications_screen.dart';
+import '../extra/cup_screen.dart';
 import '../league/league_tabs.dart';
 
 /// The manager's home, built the way the reference screens are: a navy bar,
@@ -70,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       flex: 7,
                       child: _fade(ListView(
                         controller: _left,
-                        padding: const EdgeInsets.fromLTRB(12, 10, 6, 24),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
                         children: [
                           _roundButtons(context, s),
                           const SizedBox(height: 10),
@@ -84,13 +85,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       flex: 5,
                       child: _fade(ListView(
                         controller: _right,
-                        padding: const EdgeInsets.fromLTRB(6, 10, 12, 24),
+                        padding: const EdgeInsets.fromLTRB(6, 10, 12, 8),
                         children: [
                           _missionsCard(context, s),
                           const SizedBox(height: 12),
                           _tableCard(context, s, club),
                           const SizedBox(height: 12),
                           _lastResultCard(context, s, club),
+                          const SizedBox(height: 12),
+                          _nextRoundCard(context, s, club),
+                          const SizedBox(height: 12),
+                          _quickStatsCard(context, s, club),
                         ],
                       )),
                     ),
@@ -152,7 +157,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      color: C.topBar,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0B3355), Color(0xFF052239)],
+        ),
+      ),
       child: Row(
         children: [
           const MenuButton(current: 'home'),
@@ -237,11 +248,11 @@ class _HomeScreenState extends State<HomeScreen> {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF43D36A), Color(0xFF1FA34A)],
+            colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
           ),
           borderRadius: BorderRadius.circular(10),
           boxShadow: const [
-            BoxShadow(color: Color(0x441FA34A), blurRadius: 10, offset: Offset(0, 4)),
+            BoxShadow(color: Color(0x591FA34A), blurRadius: 12, offset: Offset(0, 4)),
           ],
         ),
         child: InkWell(
@@ -249,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: onTap,
           child: Container(
             height: 44,
-            constraints: const BoxConstraints(minWidth: 150),
+            constraints: const BoxConstraints(minWidth: 190),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
@@ -303,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: wide ? 720 : 520),
       child: Container(
-        height: wide ? 290 : 176,
+        height: wide ? 250 : 176,
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -318,7 +329,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(S.t('مفيش ماتش مجدول ليك في الجولة دي',
                     'No fixture for you in this round'),
                     style: ts(size: 16, weight: FontWeight.w700)))
-            : Column(
+            : Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: (wide ? 250 : 176) * (wide ? 0.80 : 0.90),
+                    child: ClipRRect(
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(16)),
+                      child: const StadiumBackdrop(),
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: (wide ? 250 : 176) * (wide ? 0.80 : 0.90),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius:
+                            const BorderRadius.vertical(top: Radius.circular(16)),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.92),
+                            Colors.white,
+                          ],
+                          stops: const [0.0, 0.88, 0.98, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Column(
                 children: [
                   Container(
                     height: 26,
@@ -352,16 +399,16 @@ class _HomeScreenState extends State<HomeScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                _ratingCircle(home),
+                                _ratingCircle(home, wideRatings: wide ? 48 : 40),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 10),
                                   child: Text('VS',
                                       style: ts(
-                                          size: wide ? 24 : 20,
+                                          size: wide ? 32 : 22,
                                           weight: FontWeight.w900,
                                           color: C.accent)),
                                 ),
-                                _ratingCircle(away),
+                                _ratingCircle(away, wideRatings: wide ? 48 : 40),
                               ],
                             ),
                           ],
@@ -371,7 +418,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   SizedBox(height: wide ? 4 : 2),
-                  Row(
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
                     children: [
                       Container(
                         width: wide ? 24 : 20,
@@ -417,6 +470,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: color)),
                     ],
                   ),
+                  ),
+                ],
+              ),
                 ],
               ),
       ),
@@ -429,32 +485,43 @@ class _HomeScreenState extends State<HomeScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClubBadge(club: c, size: compact ? 44 : 56),
-        SizedBox(height: compact ? 2 : 4),
+        ClubBadge(club: c, size: compact ? 44 : 64),
+        SizedBox(height: compact ? 3 : 6),
         Text(c?.name(s.arabic) ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ts(size: compact ? 15 : 16, weight: FontWeight.w800)),
+            style: ts(
+                size: compact ? 14 : 16,
+                weight: FontWeight.w800,
+                color: Colors.white).copyWith(shadows: const [
+              Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1)),
+            ])),
         Text(mine ? S.t('أنت', 'You') : S.t('مدير آلي', 'CPU manager'),
             maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: ts(
-                size: compact ? 12 : 15,
-                weight: FontWeight.w400,
-                color: C.muted)),
+                size: compact ? 11 : 13,
+                weight: FontWeight.w600,
+                color: const Color(0xE6FFFFFF)).copyWith(shadows: const [
+              Shadow(color: Color(0xB3000000), blurRadius: 3, offset: Offset(0, 1)),
+            ])),
       ],
     );
   }
 
-  Widget _ratingCircle(Club? c) {
+  Widget _ratingCircle(Club? c, {double wideRatings = 48}) {
     final v = c?.rating ?? 0;
     return Container(
-      width: 44,
-      height: 44,
+      width: wideRatings,
+      height: wideRatings,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Colors.white,
-        border: Border.all(color: C.tabActive, width: 2),
+        border: Border.all(color: C.tabActive, width: 3),
+        boxShadow: const [
+          BoxShadow(color: Color(0x26000000), blurRadius: 6, offset: Offset(0, 2)),
+        ],
       ),
       child: Text(v == 0 ? '—' : v.toStringAsFixed(0),
           style: numStyle(size: 16, weight: FontWeight.w800, color: C.tabActive)),
@@ -508,9 +575,21 @@ class _HomeScreenState extends State<HomeScreen> {
         icon: Icons.swap_horiz,
         iconColor: const Color(0xFFE0A21B),
         title: S.t('لستة الانتقالات', 'Transfer list'),
-        line: S.t('${s.myAsks.length} من ٤ في القايمة', '${s.myAsks.length} of 4 listed'),
+        line: S.t('${s.myAsks.length} من ٤', '${s.myAsks.length} of 4'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const TransfersScreen()),
+        ),
+      ),
+      _infoCard(
+        context,
+        icon: Icons.emoji_events,
+        iconColor: const Color(0xFFC9A227),
+        title: S.t('الكأس', 'The cup'),
+        line: s.cupChampionId != null
+            ? S.t('خلصت — البطل اتحدد', 'Finished')
+            : S.t('دور ${s.cupRound}', 'Round ${s.cupRound}'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CupScreen()),
         ),
       ),
       _infoCard(
@@ -518,8 +597,8 @@ class _HomeScreenState extends State<HomeScreen> {
         icon: Icons.rule,
         iconColor: const Color(0xFF7A5CF0),
         title: S.t('قواعد الانتقالات', 'Transfer rules'),
-        line: S.t('${club.players.length} من ${AppState.maxSquad} لاعب',
-            '${club.players.length} of ${AppState.maxSquad} players'),
+        line: S.t('${club.players.length}/${AppState.maxSquad} لاعب',
+            '${club.players.length}/${AppState.maxSquad} players'),
       ),
     ];
 
@@ -545,28 +624,42 @@ class _HomeScreenState extends State<HomeScreen> {
     String? action,
     VoidCallback? onTap,
   }) {
+    final compact = MediaQuery.sizeOf(context).width < 1000;
     final body = Container(
-      height: MediaQuery.sizeOf(context).width >= 1000 ? 150 : 96,
+      height: compact ? 110 : 128,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFF2F6FA)],
+        ),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE1E8F0)),
         boxShadow: const [
-          BoxShadow(color: Color(0x26000000), blurRadius: 8, offset: Offset(0, 3)),
+          BoxShadow(color: Color(0x2E000000), blurRadius: 18, offset: Offset(0, 6)),
         ],
       ),
-      child: Row(
+      child: compact
+          ? Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(11),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  iconColor.withValues(alpha: 0.26),
+                  iconColor.withValues(alpha: 0.12),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: iconColor.withValues(alpha: 0.22)),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
+            child: Icon(icon, size: compact ? 22 : 30, color: iconColor),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -577,27 +670,99 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(size: 16, weight: FontWeight.w800)),
-                const SizedBox(height: 2),
+                    style: ts(size: compact ? 15 : 18, weight: FontWeight.w800)
+                        .copyWith(shadows: const [
+                      Shadow(color: Color(0x26000000), blurRadius: 2),
+                    ])),
+                const SizedBox(height: 3),
                 Text(line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(size: 15, weight: FontWeight.w600, color: lineColor ?? C.muted)),
+                    style: ts(
+                        size: compact ? 12 : 13,
+                        weight: FontWeight.w600,
+                        color: compact && action != null
+                            ? C.green
+                            : (lineColor ?? C.muted))),
               ],
             ),
           ),
-          if (action != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: C.green,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(action,
-                  style: ts(size: 15, weight: FontWeight.w800, color: Colors.white)),
-            ),
         ],
-      ),
+      )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            iconColor.withValues(alpha: 0.26),
+                            iconColor.withValues(alpha: 0.12),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: iconColor.withValues(alpha: 0.22)),
+                      ),
+                      child: Icon(icon, size: 30, color: iconColor),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(size: 18, weight: FontWeight.w800)
+                                  .copyWith(shadows: const [
+                                Shadow(color: Color(0x26000000), blurRadius: 2),
+                              ])),
+                          const SizedBox(height: 3),
+                          Text(line,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(
+                                  size: 13,
+                                  weight: FontWeight.w600,
+                                  color: lineColor ?? C.muted)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                if (action != null)
+                  Container(
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x591FA34A),
+                            blurRadius: 10,
+                            offset: Offset(0, 3)),
+                      ],
+                    ),
+                    child: Text(action,
+                        style: ts(
+                            size: 14, weight: FontWeight.w800, color: Colors.white)),
+                  ),
+              ],
+            ),
     );
     if (onTap == null) return body;
     return InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: body);
@@ -698,7 +863,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(S.t('الترتيب', 'The table'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(size: 17, weight: FontWeight.w800)),
+                    style: ts(size: 18, weight: FontWeight.w800)),
               ),
               Text(S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
                   style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
@@ -742,7 +907,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(S.t('آخر نتيجة', 'Last result'),
-              style: ts(size: 17, weight: FontWeight.w800)),
+              style: ts(size: 18, weight: FontWeight.w800)),
           const SizedBox(height: 8),
           if (last == null)
             Text(S.t('مفيش ماتش خلص', 'Nothing played yet'),
@@ -770,6 +935,94 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _quickStatsCard(BuildContext context, AppState s, Club club) {
+    final rank = s.rankOf(club.id);
+    final row = s.table.where((r) => r.clubId == club.id).firstOrNull;
+    final fit = s.squadFitness.round();
+    Widget line(String k, String v, Color c) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            children: [
+              Expanded(
+                  child: Text(k,
+                      style: ts(size: 13, weight: FontWeight.w600, color: C.muted))),
+              Text(v, style: numStyle(size: 16, weight: FontWeight.w800, color: c)),
+            ],
+          ),
+        );
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.t('إحصائيات سريعة', 'Quick stats'),
+              style: ts(size: 18, weight: FontWeight.w800).copyWith(
+                  shadows: const [
+                    Shadow(color: Color(0x26000000), blurRadius: 2),
+                  ])),
+          const SizedBox(height: 2),
+          line(S.t('الترتيب', 'Rank'), '$rank', C.tabActive),
+          line(S.t('النقاط', 'Points'), '${row?.points ?? 0}', C.topBar),
+          line(S.t('اللياقة', 'Fitness'), '$fit%',
+              fit >= 80 ? C.green : (fit >= 55 ? C.warning : const Color(0xFFD93A3A))),
+        ],
+      ),
+    );
+  }
+
+  Widget _nextRoundCard(BuildContext context, AppState s, Club club) {
+    final round = s.currentRound + 1;
+    final list =
+        s.schedule.where((f) => f.round == round).take(3).toList();
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(S.t('الجولة الجاية', 'Next round'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(size: 18, weight: FontWeight.w800).copyWith(
+                        shadows: const [
+                          Shadow(color: Color(0x26000000), blurRadius: 2),
+                        ])),
+              ),
+              Text(S.t('الجولة $round', 'Round $round'),
+                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (list.isEmpty)
+            Text(S.t('مفيش جولات باقية', 'No rounds left'),
+                style: ts(size: 13, weight: FontWeight.w400, color: C.muted))
+          else
+            for (final f in list)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    ClubBadge(club: s.clubById(f.homeId), size: 22),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                          '${s.clubById(f.homeId)?.name(s.arabic) ?? ''} × ${s.clubById(f.awayId)?.name(s.arabic) ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 13, weight: FontWeight.w600)),
+                    ),
+                    const SizedBox(width: 6),
+                    ClubBadge(club: s.clubById(f.awayId), size: 22),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   Widget _tableRow(BuildContext context, AppState s,
       {required int rank, required LeagueRow row, required bool mine}) {
     final c = s.clubById(row.clubId);
@@ -780,17 +1033,19 @@ class _HomeScreenState extends State<HomeScreen> {
       _ => null,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      margin: const EdgeInsets.only(bottom: 3),
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: mine ? C.selected : Colors.transparent,
+        color: mine
+            ? C.selected
+            : (rank.isEven ? const Color(0xFFF4F8FC) : Colors.white),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
         children: [
           Container(
-            width: 22,
-            height: 22,
+            width: 24,
+            height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: medal ?? C.surface2,
@@ -812,7 +1067,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: ts(size: 15, weight: FontWeight.w700)),
           ),
-          Text('${row.points}', style: numStyle(size: 15, weight: FontWeight.w800)),
+          Text('${row.points}',
+              style: numStyle(size: 16, weight: FontWeight.w800)),
         ],
       ),
     );
