@@ -1517,6 +1517,9 @@ class AppState extends ChangeNotifier {
   int devPoints = 3;
   final Map<String, int> boosts = {}; // playerId -> rating boost
 
+  /// رصيد نقاط التقدّم اللي لسه ما اتحولش لتقييم.
+  int devProgress = 0;
+
   /// تطوير الودية المتراكم لكل لاعب (بيتقرب لأقرب نقطة في التقييم).
   final Map<String, double> friendlyGain = {};
   final Map<String, int> progress = {}; // playerId -> 0..9 toward next +1
@@ -1621,10 +1624,22 @@ class AppState extends ChangeNotifier {
     _persist();
   }
 
+  /// نقطة التطوير اليومية (قرار ٢٢ ديسمبر): +١٠ نقاط تقدّم، وسقف تقييم
+  /// اللاعب +٦ من التطوير. الرقمين في مكان واحد عشان يتغيروا في سطر.
+  static const int devProgressPerDay = 10;
+  static const int devProgressPerBoost = 10; // ١٠ تقدّم = +١ تقييم
+  static const int devBoostCap = 6; // أقصى +٦ تقييم من التطوير
+
   bool spendDevPoint(Player p) {
     if (devPoints <= 0) return false;
+    if ((boosts[p.id] ?? 0) >= devBoostCap) return false;
     devPoints--;
-    boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+    devProgress += devProgressPerDay;
+    while (devProgress >= devProgressPerBoost &&
+        (boosts[p.id] ?? 0) < devBoostCap) {
+      devProgress -= devProgressPerBoost;
+      boosts[p.id] = (boosts[p.id] ?? 0) + 1;
+    }
     notifyListeners();
     _persist();
     return true;
