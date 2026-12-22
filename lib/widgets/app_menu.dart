@@ -22,6 +22,7 @@ import '../features/matches/matches_screen.dart';
 import '../features/matches/live_match_screen.dart';
 import '../features/matches/match_result_screen.dart';
 import '../features/extra/more_screens.dart';
+import '../features/extra/club_log_screen.dart';
 import '../features/extra/sponsors_screen.dart';
 import '../features/extra/store_screen.dart';
 import '../features/extra/messages_screen.dart';
@@ -109,6 +110,8 @@ List<MenuSection> menuSections() => [
             'Finances', () => const FinanceScreen()),
         MenuEntry('sponsors', Icons.handshake, 'الرعاة', 'Sponsors',
             () => const SponsorsScreen()),
+        MenuEntry('clublog', Icons.history, 'سجل النادي', 'Club log',
+            () => const ClubLogScreen()),
       ]),
     ];
 
