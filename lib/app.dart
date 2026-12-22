@@ -24,20 +24,7 @@ import 'features/team/formation_screen.dart';
 import 'features/matches/match_view_screen.dart';
 import 'features/team/player_screen.dart';
 import 'features/team/tactics_screen.dart';
-import 'features/team/game_plan_screen.dart';
-import 'features/team/detailed_tactics_screen.dart';
-import 'features/team/specialists_screen.dart';
-import 'features/matches/match_result_screen.dart';
-import 'features/matches/live_match_screen.dart';
-import 'features/extra/sponsors_screen.dart';
-import 'features/extra/store_screen.dart';
-import 'features/extra/messages_screen.dart';
-import 'widgets/app_menu.dart';
 import 'features/team/team_screen.dart';
-import 'features/team/squad_screen.dart';
-import 'features/extra/coach_tools_screen.dart';
-import 'features/extra/scouting_screen.dart';
-import 'features/matches/friendlies_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/matches/matches_screen.dart';
 import 'features/league/league_screen.dart';
@@ -127,40 +114,6 @@ Widget _demoHome(AppState s) {
       return PlayerScreen(player: sorted.first);
     case 'tactics':
       return const TacticsScreen();
-    case 'plan':
-      return const GamePlanScreen();
-    case 'details':
-      return const DetailedTacticsScreen();
-    case 'specialists':
-      return const SpecialistsScreen();
-    case 'result':
-      return const MatchResultScreen();
-    case 'live':
-      return const LiveMatchScreen();
-    case 'sponsors':
-      return const SponsorsScreen();
-    case 'store':
-      return const StoreScreen();
-    case 'squad':
-      return const SquadScreen();
-    case 'club':
-      return const TeamScreen();
-    case 'camp':
-      return const CoachToolsScreen(focus: 'camp');
-    case 'protection':
-      return const ScoutingScreen(focus: 'protection');
-    case 'analyst':
-      return const ScoutingScreen(focus: 'analyst');
-    case 'doctor':
-      return const CoachToolsScreen(focus: 'doctor');
-    case 'lawyer':
-      return const CoachToolsScreen(focus: 'lawyer');
-    case 'friendlies':
-      return const FriendliesScreen();
-    case 'messages':
-      return const MessagesScreen();
-    case 'menu':
-      return const _MenuDemo();
     case 'matches':
       return const AppShell(initialTab: 1);
     case 'league':
@@ -218,26 +171,6 @@ Widget _demoHome(AppState s) {
 
 /// The navigator the notification router pushes on.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
-
-/// Opens the menu on top of the home screen, for the screen inventory.
-class _MenuDemo extends StatefulWidget {
-  const _MenuDemo();
-  @override
-  State<_MenuDemo> createState() => _MenuDemoState();
-}
-
-class _MenuDemoState extends State<_MenuDemo> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) openAppMenu(context, current: 'home');
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const AppShell();
-}
 
 /// The screen a tapped notification opens.
 Widget? screenForRoute(String route) {
