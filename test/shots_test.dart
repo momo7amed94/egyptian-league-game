@@ -128,6 +128,11 @@ void main() {
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
     await t.pumpWidget(_wrap(const ClubPickScreen()));
+    // The crests are real asset images; give the bundle a real moment to
+    // decode them, otherwise the frame shows empty circles.
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+    });
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
