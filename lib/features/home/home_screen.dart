@@ -73,17 +73,11 @@ class HomeScreen extends StatelessWidget {
                           _hero(context, club),
                           const SizedBox(height: 14),
                           Expanded(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                children: [
-                                  _tableBlock(context, club),
-                                  if (tall) ...[
-                                    const SizedBox(height: 14),
-                                    _newsBlock(),
-                                  ],
-                                ],
-                              ),
-                            ),
+                            child: tall
+                                ? _tableBlock(context, club, fill: true)
+                                : SingleChildScrollView(
+                                    child: _tableBlock(context, club),
+                                  ),
                           ),
                         ],
                         ),
@@ -555,6 +549,7 @@ class HomeScreen extends StatelessWidget {
     final rows = t.sublist(from, to + 1);
 
     return _block(
+      fill: fill,
       title: S.t('الترتيب', 'The table'),
       trailing: S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
       child: Column(
@@ -715,10 +710,12 @@ class HomeScreen extends StatelessWidget {
       title: played.isEmpty
           ? S.t('ماتشات الجولة ${s.currentRound}', 'Matchday ${s.currentRound}')
           : S.t('نتايج الجولة $round', 'Matchday $round results'),
-      trailing: S.t('${shown.length} ماتشات', '${shown.length} matches'),
+      trailing: played.isEmpty
+          ? S.t('${shown.length} ماتشات', '${shown.length} matches')
+          : S.t('${played.length} ماتشات', '${played.length} matches'),
       child: Column(
         children: [
-          for (final f in shown.take(4))
+          for (final f in shown)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
@@ -818,6 +815,7 @@ class HomeScreen extends StatelessWidget {
     required String title,
     required String trailing,
     required Widget child,
+    bool fill = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -831,10 +829,18 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        CardBox(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-          child: child,
-        ),
+        if (fill)
+          Expanded(
+            child: CardBox(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              child: child,
+            ),
+          )
+        else
+          CardBox(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            child: child,
+          ),
       ],
     );
   }
