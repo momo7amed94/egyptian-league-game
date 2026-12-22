@@ -20,6 +20,12 @@ class _MarketScreenState extends State<MarketScreen> {
   String _g = 'ALL';
   String _sort = 'rating';
   String _q = '';
+  int _minRating = 0;
+  int _maxValue = 0; // in millions, 0 = no cap
+  int _maxAge = 0; // 0 = no cap
+
+  int get _activeFilters =>
+      (_minRating > 0 ? 1 : 0) + (_maxValue > 0 ? 1 : 0) + (_maxAge > 0 ? 1 : 0);
 
   List<MapEntry<Player, Club>> _rows() {
     final s = AppState.I;
@@ -30,6 +36,9 @@ class _MarketScreenState extends State<MarketScreen> {
         if (_q.isNotEmpty && !p.ar.contains(_q) && !p.en.toLowerCase().contains(_q.toLowerCase())) {
           continue;
         }
+        if (_minRating > 0 && (p.rating ?? 0) < _minRating) continue;
+        if (_maxValue > 0 && (p.value ?? 0) > _maxValue) continue;
+        if (_maxAge > 0 && (p.age ?? 99) > _maxAge) continue;
         out.add(MapEntry(p, c));
       }
     }
@@ -37,6 +46,10 @@ class _MarketScreenState extends State<MarketScreen> {
       out.sort((a, b) => (b.key.rating ?? 0).compareTo(a.key.rating ?? 0));
     } else if (_sort == 'value') {
       out.sort((a, b) => (b.key.value ?? 0).compareTo(a.key.value ?? 0));
+    } else if (_sort == 'age') {
+      out.sort((a, b) => (a.key.age ?? 99).compareTo(b.key.age ?? 99));
+    } else if (_sort == 'name') {
+      out.sort((a, b) => (a.key.ar).compareTo(b.key.ar));
     } else {
       out.sort((a, b) => (a.key.rating ?? 0).compareTo(b.key.rating ?? 0));
     }
@@ -60,14 +73,19 @@ class _MarketScreenState extends State<MarketScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                 child: Row(
                   children: [
-                    GoldChip(label: S.t('${rows.length} لاعب', '${rows.length} players')),
+                    GoldChip(
+                      label: S.t(
+                        '${rows.length} لاعب',
+                        '${rows.length} players',
+                      ),
+                    ),
                     const Spacer(),
                     GestureDetector(behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ScoutScreen()),
                       ),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           color: C.surface2,
                           borderRadius: BorderRadius.circular(20),
@@ -83,7 +101,7 @@ class _MarketScreenState extends State<MarketScreen> {
                         MaterialPageRoute(builder: (_) => const TransfersScreen()),
                       ),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           color: C.surface2,
                           borderRadius: BorderRadius.circular(20),
@@ -137,6 +155,10 @@ class _MarketScreenState extends State<MarketScreen> {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: _filterChip(context),
+                        ),
                         _chip('ALL', S.t('الكل', 'All')),
                         _chip('GK', S.t('حراس', 'GK')),
                         _chip('DEF', S.t('دفاع', 'DEF')),
@@ -145,6 +167,8 @@ class _MarketScreenState extends State<MarketScreen> {
                         const SizedBox(width: 6),
                         _chipSort('rating', S.t('تقييم', 'Rating')),
                         _chipSort('value', S.t('سعر', 'Price')),
+                        _chipSort('age', S.t('سن', 'Age')),
+                        _chipSort('name', S.t('اسم', 'Name')),
                         const SizedBox(width: 12),
                       ],
                     ),
@@ -241,6 +265,154 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _filterChip(BuildContext context) {
+    final on = _activeFilters > 0;
+    return Material(
+      color: on ? C.accent.withValues(alpha: 0.16) : C.surface.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => _openFilters(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: on ? C.accentDeep : C.line),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.tune, size: 16, color: on ? C.accent : C.muted),
+              const SizedBox(width: 4),
+              Text(
+                on
+                    ? S.t('فلاتر ($_activeFilters)', 'Filters ($_activeFilters)')
+                    : S.t('فلاتر', 'Filters'),
+                style: ts(
+                  size: 15,
+                  weight: on ? FontWeight.w700 : FontWeight.w400,
+                  color: on ? C.accentSoft : C.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFilters(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          Widget group(String title, List<(String, int)> opts, int cur, void Function(int) set) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                Text(title, style: ts(size: 16, weight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final o in opts)
+                      Material(
+                        color: cur == o.$2
+                            ? C.accent.withValues(alpha: 0.2)
+                            : C.surface2,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            set(o.$2);
+                            setSheet(() {});
+                            setState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: cur == o.$2 ? C.accent : C.line,
+                              ),
+                            ),
+                            child: Text(
+                              o.$1,
+                              style: ts(
+                                size: 15,
+                                weight: cur == o.$2
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                                color: cur == o.$2 ? C.accentSoft : C.cream,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: C.line,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(S.t('فلاتر السوق', 'Market filters'),
+                      style: ts(size: 19, weight: FontWeight.w700)),
+                  group(S.t('أقل تقييم', 'Minimum rating'),
+                      [(S.t('الكل', 'Any'), 0), ('70+', 70), ('75+', 75), ('80+', 80)],
+                      _minRating, (v) => _minRating = v),
+                  group(S.t('أقصى سعر', 'Maximum price'),
+                      [
+                        (S.t('الكل', 'Any'), 0),
+                        ('≤ 5M', 5),
+                        ('≤ 10M', 10),
+                        ('≤ 20M', 20),
+                        ('≤ 40M', 40),
+                      ],
+                      _maxValue, (v) => _maxValue = v),
+                  group(S.t('أقصى سن', 'Maximum age'),
+                      [(S.t('الكل', 'Any'), 0), ('≤ 23', 23), ('≤ 27', 27), ('≤ 30', 30)],
+                      _maxAge, (v) => _maxAge = v),
+                  const SizedBox(height: 14),
+                  GoldButton(
+                    label: S.t('تم', 'Done'),
+                    onTap: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

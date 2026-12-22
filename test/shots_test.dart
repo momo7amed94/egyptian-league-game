@@ -17,6 +17,7 @@ import 'package:egyptleague/features/team/tactics_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/widgets/common.dart';
 import 'package:egyptleague/features/shell/app_shell.dart';
+import 'package:egyptleague/features/market/market_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -287,6 +288,46 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/bottom_nav.png'),
+    );
+  });
+
+  testWidgets('shot: market filter sheet', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    t.view.physicalSize = const Size(420, 1000);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const MarketScreen()));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.text('فلاتر'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('80+'));
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/market_filters.png'),
+    );
+  });
+
+  testWidgets('shot: line instructions and pressing', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const TacticsScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await t.scrollUntilVisible(
+      find.text('تعليمات الخطوط'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pump(const Duration(milliseconds: 200));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/line_instructions.png'),
     );
   });
 }
