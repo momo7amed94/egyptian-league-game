@@ -13,6 +13,7 @@ import 'features/profile/profile_screen.dart';
 import 'features/extra/extra_screens.dart';
 import 'features/market/scout_screen.dart';
 import 'features/team/training_screen.dart';
+import 'features/extra/club_log_screen.dart';
 import 'features/extra/cup_screen.dart';
 import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
@@ -141,6 +142,8 @@ Widget _demoHome(AppState s) {
       return const MatchResultScreen();
     case 'stats':
       return const MatchStatsScreen();
+    case 'clublog':
+      return const ClubLogScreen();
     case 'studio':
       return const MatchStudioScreen();
     case 'live':
