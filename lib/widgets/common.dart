@@ -4,6 +4,7 @@ import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/app_state.dart';
 import '../data/media_store.dart';
+import 'app_menu.dart';
 
 String takeChars(String s, int n) => s.length <= n ? s : s.substring(0, n);
 
@@ -15,16 +16,37 @@ class AppBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -1.0),
-          radius: 1.15,
-          colors: [C.bgTop, C.bg],
-          stops: [0.0, 0.72],
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF006DCF), Color(0xFF005BB4)],
         ),
       ),
       child: child,
     );
   }
+}
+
+/// The blurred pitch the cards sit on: soft centre circle and halfway line,
+/// drawn faint so it reads as a background, not as a picture.
+class _PitchGlow extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: 0.045)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final c = Offset(size.width / 2, size.height / 2);
+    canvas.drawLine(Offset(0, c.dy), Offset(size.width, c.dy), line);
+    canvas.drawCircle(c, size.height * 0.34, line);
+    canvas.drawCircle(c, 3, Paint()..color = Colors.white.withValues(alpha: 0.06));
+    final box = Rect.fromCenter(
+        center: c, width: size.height * 0.9, height: size.height * 0.75);
+    canvas.drawRect(box, line);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class RoundIconButton extends StatelessWidget {
@@ -98,6 +120,8 @@ class BrandHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const MenuButton(),
+          const SizedBox(width: 6),
           if (showBack && Navigator.of(context).canPop())
             RoundIconButton(
               icon: Directionality.of(context) == TextDirection.rtl
@@ -397,8 +421,12 @@ class CardBox extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? C.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: C.cardBorder),
+        boxShadow: const [
+          BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x1AFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+        ],
       ),
       child: child,
     );
@@ -418,9 +446,23 @@ class GoldButton extends StatelessWidget {
       width: double.infinity,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          color: enabled ? C.accent : C.surface2,
-          border: Border.all(color: enabled ? C.accent : C.inputBorder),
+          borderRadius: BorderRadius.circular(10),
+          gradient: enabled
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF43D36A), Color(0xFF22A344)],
+                )
+              : null,
+          color: enabled ? null : C.surface2,
+          border: Border.all(
+              color: enabled ? const Color(0xFF1C8F3B) : C.inputBorder),
+          boxShadow: enabled
+              ? const [
+                  BoxShadow(
+                      color: Color(0x5522A344), blurRadius: 10, offset: Offset(0, 4)),
+                ]
+              : null,
         ),
         child: Material(
           color: Colors.transparent,

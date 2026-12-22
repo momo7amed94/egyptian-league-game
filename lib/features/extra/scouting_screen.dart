@@ -13,7 +13,9 @@ import '../../widgets/opponent_analysis.dart';
 
 /// Analyst, protection and the training camp for the round being played.
 class ScoutingScreen extends StatefulWidget {
-  const ScoutingScreen({super.key});
+  /// 'analyst' shows only the analyst, 'protection' only the secret training.
+  final String? focus;
+  const ScoutingScreen({super.key, this.focus});
   @override
   State<ScoutingScreen> createState() => _ScoutingScreenState();
 }
@@ -136,7 +138,9 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
           child: Column(
             children: [
               ScreenHeader(
-                title: S.t('محلل الأداء', 'Performance analyst'),
+                title: widget.focus == 'protection'
+                    ? S.t('التدريب السري', 'Secret training')
+                    : S.t('محلل الأداء', 'Performance analyst'),
                 subtitle: S.t(
                   'الجولة ${s.currentRound}',
                   'Round ${s.currentRound}',
@@ -166,18 +170,17 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
-                    _opponentCard(s),
-                    const SizedBox(height: 14),
+                    if (widget.focus != 'protection') _opponentCard(s),
+                    if (widget.focus != 'protection') const SizedBox(height: 14),
                     CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (widget.focus == null || widget.focus == 'analyst')
                           _action(
                             S.t('ابعت محلل على الخصم', 'Send an analyst'),
                             money(Scouting.analystPrice),
-                            _busy || s.budget < Scouting.analystPrice
-                                ? null
-                                : _sendAnalyst,
+                            _busy ? null : _sendAnalyst,
                             note: s.budget < Scouting.analystPrice
                                 ? S.t(
                                     'الرصيد أقل من السعر',
@@ -185,13 +188,13 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                   )
                                 : null,
                           ),
+                          if (widget.focus == null || widget.focus == 'protection')
                           const SizedBox(height: 10),
+                          if (widget.focus == null || widget.focus == 'protection')
                           _action(
                             S.t('فعّل الحماية', 'Turn on protection'),
                             money(Scouting.protectionPrice),
-                            _busy || s.budget < Scouting.protectionPrice
-                                ? null
-                                : _protect,
+                            _busy ? null : _protect,
                             note: s.budget < Scouting.protectionPrice
                                 ? S.t(
                                     'الرصيد أقل من السعر',
@@ -204,13 +207,12 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                         )
                                       : null),
                           ),
+                          if (widget.focus == null) ...[
                           const SizedBox(height: 10),
                           _action(
                             S.t('معسكر تدريبي', 'Training camp'),
                             money(Scouting.campPrice),
-                            _busy || s.budget < Scouting.campPrice
-                                ? null
-                                : _camp,
+                            _busy ? null : _camp,
                             note: s.budget < Scouting.campPrice
                                 ? S.t(
                                     'الرصيد أقل من السعر',
@@ -223,6 +225,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                                         )
                                       : null),
                           ),
+                          ],
                         ],
                       ),
                     ),

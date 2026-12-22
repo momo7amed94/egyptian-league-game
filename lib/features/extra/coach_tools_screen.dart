@@ -10,7 +10,9 @@ import '../../widgets/common.dart';
 /// The coach's daily tools: the camp, the doctor and the lawyer. Each one has
 /// a price, a limit for the season and a visible effect on the squad.
 class CoachToolsScreen extends StatefulWidget {
-  const CoachToolsScreen({super.key});
+  /// Which of the three tools this screen opens on. Null shows all three.
+  final String? focus;
+  const CoachToolsScreen({super.key, this.focus});
   @override
   State<CoachToolsScreen> createState() => _CoachToolsScreenState();
 }
@@ -47,11 +49,19 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
               children: [
                 ScreenHeader(
                   trailing: const LangToggle(),
-                  title: S.t('أدوات المدرب', "The coach's tools"),
-                  subtitle: S.t(
-                    'المعسكر · الطبيب · المحامي',
-                    'Camp · doctor · lawyer',
-                  ),
+                  title: widget.focus == null
+                      ? S.t('أدوات المدرب', "The coach's tools")
+                      : widget.focus == 'camp'
+                          ? S.t('معسكر تدريبي', 'Training camp')
+                          : widget.focus == 'doctor'
+                              ? S.t('الطبيب', 'The doctor')
+                              : S.t('المحامي', 'The lawyer'),
+                  subtitle: widget.focus == null
+                      ? S.t(
+                          'المعسكر · الطبيب · المحامي',
+                          'Camp · doctor · lawyer',
+                        )
+                      : null,
                 ),
                 Expanded(
                   child: ListView(
@@ -75,6 +85,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      if (widget.focus == null || widget.focus == 'camp')
                       _card(
                         title: S.t('معسكر تدريبي', 'Training camp'),
                         price: AppState.I.campPriceNow,
@@ -96,6 +107,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                               },
                       ),
                       const SizedBox(height: 12),
+                      if (widget.focus == null || widget.focus == 'doctor')
                       _card(
                         title: S.t('الطبيب', 'The doctor'),
                         price: Economy.doctorPrice,
@@ -133,6 +145,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      if (widget.focus == null || widget.focus == 'lawyer')
                       _card(
                         title: S.t('المحامي', 'The lawyer'),
                         price: Economy.lawyerPrice,
