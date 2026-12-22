@@ -680,7 +680,6 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
 
     Widget pitch(Club? club, String code, Map<String, String>? lineup) {
       final slots = formationFor(code).slots;
-      final placed = lineup?.length ?? 0;
       return Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -733,13 +732,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                 );
               }),
             ),
-            const SizedBox(height: 3),
-            Text(
-                lineup == null
-                    ? S.t('قالب ستاندر', 'Standard template')
-                    : S.t('$placed لاعب في التشكيلة', '$placed in the XI'),
-                textAlign: TextAlign.center,
-                style: ts(size: 10, weight: FontWeight.w600, color: C.muted)),
+
           ],
         ),
       );

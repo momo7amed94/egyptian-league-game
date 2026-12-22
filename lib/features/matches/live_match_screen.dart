@@ -306,32 +306,6 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                   token(homeMen, i, const Color(0xFFF2C230), true),
                 for (var i = 0; i < awayMen.length; i++)
                   token(awayMen, i, const Color(0xFFB071E8), false),
-                // a side with no saved line-up gets a short note, never a
-                // made-up formation
-                if (awayMen.isEmpty && homeMen.isEmpty)
-                  Positioned(
-                    left: 8,
-                    right: 8,
-                    bottom: h * 0.06,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xCC12101A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: C.cardBorder),
-                        ),
-                        child: Text(
-                            S.t('مفيش تشكيلة محفوظة للفريقين',
-                                'No saved line-up for either side'),
-                            style: ts(
-                                size: 11,
-                                weight: FontWeight.w600,
-                                color: C.muted)),
-                      ),
-                    ),
-                  ),
               ],
             );
           }),
