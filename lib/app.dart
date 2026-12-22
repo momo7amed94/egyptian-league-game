@@ -17,6 +17,8 @@ import 'features/extra/club_log_screen.dart';
 import 'features/extra/cup_screen.dart';
 import 'features/extra/missions_screen.dart';
 import 'features/extra/more_screens.dart';
+import 'features/market/offers_screen.dart';
+import 'features/extra/my_transfers_screen.dart';
 import 'features/extra/numbers_screens.dart';
 import 'features/extra/managers_screen.dart';
 import 'features/extra/scouting_screen.dart';
@@ -225,6 +227,10 @@ Widget _demoHome(AppState s) {
     case 'cup':
       return CupScreen(
           initialTab: int.tryParse(Uri.base.queryParameters['tab'] ?? '0') ?? 0);
+    case 'offers':
+      return const OffersScreen();
+    case 'mytransfers':
+      return const MyTransfersScreen();
     case 'home':
     default:
       return const AppShell(initialTab: 0);

@@ -108,6 +108,7 @@ class TopBar extends StatelessWidget {
   final bool showBack;
   final bool showMoney;
   final String? current;
+  final int? money;
 
   const TopBar({
     super.key,
@@ -117,6 +118,7 @@ class TopBar extends StatelessWidget {
     this.showBack = true,
     this.showMoney = true,
     this.current,
+    this.money,
   });
 
   @override
@@ -134,7 +136,7 @@ class TopBar extends StatelessWidget {
           MenuButton(current: current),
           if (showMoney) ...[
             const SizedBox(width: 8),
-            MoneyPill(amount: s.budget),
+            MoneyPill(amount: money ?? s.budget),
           ],
           Expanded(
             child: Column(
@@ -180,14 +182,10 @@ class MoneyPill extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFF2C230), Color(0xFFF2C230)],
+          colors: [Color(0xFF2A1B3E), Color(0xFF1A1821)],
         ),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0x33FFFFFF)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x40FFFFFF), blurRadius: 1, offset: Offset(0, -1)),
-        ],
+        border: Border.all(color: C.line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -196,8 +194,8 @@ class MoneyPill extends StatelessWidget {
             width: 22,
             height: 22,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0x33FFFFFF),
+            decoration: BoxDecoration(
+              color: C.accent.withValues(alpha: 0.35),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.payments, size: 13, color: C.cream),
@@ -221,6 +219,7 @@ class PageShell extends StatelessWidget {
   final bool showBack;
   final bool showMoney;
   final String? current;
+  final int? money;
 
   const PageShell({
     super.key,
@@ -232,6 +231,7 @@ class PageShell extends StatelessWidget {
     this.showBack = true,
     this.showMoney = true,
     this.current,
+    this.money,
   });
 
   @override
@@ -250,6 +250,7 @@ class PageShell extends StatelessWidget {
                   showBack: showBack,
                   showMoney: showMoney,
                   current: current,
+                  money: money,
                 ),
                 Expanded(
                   child: body ?? CardColumns(cards: cards),

@@ -24,6 +24,8 @@ import '../features/matches/match_result_screen.dart';
 import '../features/extra/more_screens.dart';
 import '../features/extra/club_log_screen.dart';
 import '../features/extra/sponsors_screen.dart';
+import '../features/market/offers_screen.dart';
+import '../features/extra/my_transfers_screen.dart';
 import '../features/extra/store_screen.dart';
 import '../features/extra/messages_screen.dart';
 import '../features/league/league_tabs.dart';
@@ -110,8 +112,12 @@ List<MenuSection> menuSections() => [
             'Finances', () => const FinanceScreen()),
         MenuEntry('sponsors', Icons.handshake, 'الرعاة', 'Sponsors',
             () => const SponsorsScreen()),
+        MenuEntry('offers', Icons.swap_vert, 'العروض', 'Offers',
+            () => const OffersScreen()),
         MenuEntry('clublog', Icons.history, 'سجل النادي', 'Club log',
             () => const ClubLogScreen()),
+        MenuEntry('mytransfers', Icons.swap_horiz, 'انتقالاتي', 'My transfers',
+            () => const MyTransfersScreen()),
       ]),
     ];
 

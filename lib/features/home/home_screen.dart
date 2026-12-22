@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(child: Center(child: MoneyPill(amount: s.budget))),
           Icon3D(
             icon: Icons.notifications,
-            color: const Color(0xFFF2C230),
+            color: C.tabActive,
             count: s.claimableRewards,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotificationsScreen()),
@@ -357,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         style: ts(
                                             size: wide ? 38 : 28,
                                             weight: FontWeight.w900,
-                                            color: C.warning)),
+                                            color: C.cream)),
                                   ),
                                   _ratingCircle(away, wideRatings: wide ? 50 : 42),
                                 ],
@@ -511,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.swap_horiz,
-        iconColor: const Color(0xFFF2C230),
+        iconColor: const Color(0xFF68299E),
         title: S.t('لستة الانتقالات', 'Transfer list'),
         line: S.t('${s.myAsks.length} من ٤', '${s.myAsks.length} of 4'),
         onTap: () => Navigator.of(context).push(
@@ -770,14 +770,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: C.warning.withValues(alpha: 0.16),
+                      color: C.accent.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(9),
                       border:
-                          Border.all(color: C.warning.withValues(alpha: 0.45)),
+                          Border.all(color: C.accent.withValues(alpha: 0.55)),
                     ),
                     child: Text(egpShort(m.def.reward),
                         style: numStyle(
-                            size: 13, weight: FontWeight.w800, color: C.warning)),
+                            size: 13, weight: FontWeight.w800, color: C.cream)),
                   ),
                 ],
               ),
@@ -1009,7 +1009,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ])),
           const SizedBox(height: 2),
           line(S.t('الترتيب', 'Rank'), '$rank', C.tabActive),
-          line(S.t('النقاط', 'Points'), '${row?.points ?? 0}', C.topBar),
+          line(S.t('النقاط', 'Points'), '${row?.points ?? 0}', C.cream),
           line(S.t('اللياقة', 'Fitness'), '$fit%',
               fit >= 80 ? C.green : (fit >= 55 ? C.warning : const Color(0xFFF0A6A6))),
         ],

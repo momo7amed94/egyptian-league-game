@@ -301,11 +301,11 @@ class PlayerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = player;
     Widget fallback() => Container(
-          color: C.surface2,
+          color: C.accent.withValues(alpha: 0.38),
           alignment: Alignment.center,
           child: Text(
             takeChars(p?.ar ?? '?', 1),
-            style: ts(size: size * 0.38, weight: FontWeight.w700, color: C.muted),
+            style: ts(size: size * 0.40, weight: FontWeight.w800, color: C.cream),
           ),
         );
     return Container(
