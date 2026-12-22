@@ -12,6 +12,7 @@ import 'scouting.dart';
 import 'board.dart';
 import 'news.dart';
 import 'records.dart';
+import 'league_chat.dart';
 import 'dart:math';
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_draw.dart';
@@ -5144,6 +5145,67 @@ class AppState extends ChangeNotifier {
   /// The marks of the season: biggest win, wildest match, longest run without
   /// conceding, and the man on top of the scorers.
   List<LeagueMark> get leagueMarks => leagueMarksOf(leagueMatches);
+
+  // ---- the league chat ----
+
+  /// What managers have said to each other, oldest first. Only real messages:
+  /// the game never writes in here.
+  final List<LeagueMessage> leagueChat = [];
+  bool chatLoading = false;
+  String? chatError;
+
+  /// Reads the room. Nothing is invented to fill it.
+  Future<void> loadLeagueChat() async {
+    if (!firebaseReady) return;
+    final uid = _offerUid();
+    if (uid == null) return;
+    chatLoading = true;
+    notifyListeners();
+    try {
+      final rows = await gameRepo.leagueChat(seasonId: seasonId);
+      final loaded = <LeagueMessage>[];
+      for (final row in rows) {
+        final id = '${row['id'] ?? ''}';
+        if (id.isEmpty) continue;
+        final msg = LeagueMessage.fromJson(id, {
+          ...row,
+          'at': row['at_ms'],
+        });
+        if (msg != null) loaded.add(msg);
+      }
+      leagueChat
+        ..clear()
+        ..addAll(loaded.reversed);
+      chatError = null;
+    } catch (_) {
+      chatError = 'CHAT_UNREADABLE';
+    }
+    chatLoading = false;
+    notifyListeners();
+  }
+
+  /// Says one line in the league chat. Empty and over-long messages are
+  /// refused before anything is written.
+  Future<String?> sendLeagueMessage(String text) async {
+    final refusal = chatRefusal(text);
+    if (refusal != null) return refusal;
+    final me = club;
+    if (me == null) return 'GONE';
+    final trimmed = text.trim();
+    final uid = _offerUid();
+    if (!firebaseReady || uid == null) return 'OFFLINE';
+    final ok = await gameRepo.sendLeagueMessage(
+      seasonId: seasonId,
+      uid: uid,
+      clubId: me.id,
+      managerAr: managerTitle(true),
+      managerEn: managerTitle(false),
+      text: trimmed,
+    );
+    if (!ok) return 'FAILED';
+    await loadLeagueChat();
+    return null;
+  }
 
   /// The league paper, built from the season's own numbers.
   List<NewsItem> get leagueNews {

@@ -567,6 +567,59 @@ class GameRepository {
     }
   }
 
+  /// One line in the league chat. The phone writes only its own messages.
+  Future<bool> sendLeagueMessage({
+    required String seasonId,
+    required String uid,
+    required int clubId,
+    required String managerAr,
+    required String managerEn,
+    required String text,
+  }) async {
+    try {
+      await registerManager(seasonId, uid, clubId);
+      await _db.collection('leagues').doc(seasonId).collection('chat').add({
+        'uid': uid,
+        'club_id': clubId,
+        'manager_ar': managerAr,
+        'manager_en': managerEn,
+        'text': text,
+        'at': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The last [limit] lines of the league chat, oldest first.
+  Future<List<Map<String, dynamic>>> leagueChat({
+    required String seasonId,
+    int limit = 50,
+  }) async {
+    try {
+      final snap = await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('chat')
+          .orderBy('at', descending: true)
+          .limit(limit)
+          .get(const GetOptions(source: Source.server));
+      return [
+        for (final d in snap.docs)
+          {'id': d.id, ...d.data(), 'at_ms': _millis(d.data()['at'])},
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  int _millis(Object? v) {
+    if (v is Timestamp) return v.millisecondsSinceEpoch;
+    if (v is int) return v;
+    return 0;
+  }
+
   Future<String?> submitRoundLineup({
     required String seasonId,
     required int round,

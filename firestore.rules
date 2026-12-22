@@ -207,6 +207,21 @@ service cloud.firestore {
              || (request.resource.data.amount is int && request.resource.data.amount > 0));
       allow update, delete: if isResolver();
     }
+    // The league chat: managers talking to each other. A manager writes only
+    // his own lines, and nobody edits or deletes one afterwards.
+    match /leagues/{season}/chat/{messageId} {
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','club_id','manager_ar','manager_en','text','at'])
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+             == request.resource.data.club_id
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 240
+        && request.resource.data.at == request.time;
+      allow update, delete: if isResolver();
+    }
     // The settled purchase: written once, by the resolver, with both balances
     // and the player's move in the same commit.
     match /leagues/{season}/transfers/{playerId} {
