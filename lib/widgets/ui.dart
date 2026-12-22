@@ -177,17 +177,9 @@ class MoneyPill extends StatelessWidget {
       height: 34,
       padding: const EdgeInsetsDirectional.only(start: 6, end: 12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFE15C), Color(0xFFE3B341)],
-        ),
+        color: C.warning,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0x33FFFFFF)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x40FFFFFF), blurRadius: 1, offset: Offset(0, -1)),
-        ],
+        border: Border.all(color: const Color(0x55FFFFFF)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
