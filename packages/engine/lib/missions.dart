@@ -26,6 +26,8 @@ class MissionStats {
   final int superWon;
   final int rank;
   final int points;
+  /// عدد الجولات المتصلة اللي الفريق قضاها على القمة (قرار ٢٢ ديسمبر).
+  final int topStreak;
 
   const MissionStats({
     this.played = 0,
@@ -43,6 +45,7 @@ class MissionStats {
     this.cupWon = 0,
     this.superWon = 0,
     this.rank = 0,
+    this.topStreak = 0,
     this.points = 0,
   });
 }
@@ -155,10 +158,10 @@ const List<MissionDef> missionDefs = [
     id: 'top1',
     titleAr: 'قمة الجدول',
     titleEn: 'Top of the table',
-    descAr: 'وصل لأول الجدول',
-    descEn: 'Reach first place',
+    descAr: 'فضل على قمة الجدول ٣ جولات متصلة',
+    descEn: 'Stay top for three rounds running',
     group: MissionGroup.mission,
-    target: 1,
+    target: 3,
     reward: Economy.missionTop1,
     value: _top,
   ),
@@ -280,7 +283,7 @@ int _goalsFor(MissionStats s) => s.goalsFor;
 int _unbeaten(MissionStats s) => s.bestUnbeaten;
 // First place only counts once a match has actually been played: at
 // kick-off every club sits on zero points and the table order is arbitrary.
-int _top(MissionStats s) => (s.rank == 1 && s.played > 0) ? 1 : 0;
+int _top(MissionStats s) => s.topStreak;
 int _bought(MissionStats s) => s.bought;
 int _sold(MissionStats s) => s.sold;
 int _dev(MissionStats s) => s.devSpent;

@@ -2430,6 +2430,11 @@ class AppState extends ChangeNotifier {
       }
     }
     _simulateRound();
+    // جولات متصلة على القمة (مهمة «قمة الجدول» ٣ متصلة — قرار ٢٢ ديسمبر).
+    final meNow = club;
+    if (meNow != null) {
+      topStreak = rankOf(meNow.id) == 1 ? topStreak + 1 : 0;
+    }
     _maybeSplit();
     matchWatched = false;
     if (currentRound < maxRoundNo) currentRound++;
@@ -3385,6 +3390,7 @@ class AppState extends ChangeNotifier {
       superWon: (me != null && superWinnerId == me) ? 1 : 0,
       rank: me == null ? 0 : rankOf(me),
       points: points,
+      topStreak: topStreak,
     );
   }
 
@@ -4172,6 +4178,9 @@ class AppState extends ChangeNotifier {
     _persist();
     return true;
   }
+
+  /// جولات متصلة على قمة الجدول (قرار ٢٢ ديسمبر: مهمة «قمة الجدول» = ٣ متصلة).
+  int topStreak = 0;
 
   /// عدد مرات الحماية والمعسكر في الموسم (٦ لكل واحد — مصدر OSM).
   int protectionUsed = 0;

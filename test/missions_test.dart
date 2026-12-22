@@ -28,6 +28,7 @@ void main() {
       devSpent: 5,
       cupRound: 3,
       rank: 1,
+      topStreak: 3, // قمة الجدول بقت ٣ جولات متصلة (قرار ٢٢ ديسمبر)
     );
     final views = buildMissionViews(stats, <String>{});
     final byId = {for (final v in views) v.def.id: v};
