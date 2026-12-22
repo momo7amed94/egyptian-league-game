@@ -1315,6 +1315,8 @@ class AppState extends ChangeNotifier {
     // him through the server; the game never invents a buyer or money.
     _refillMarket();
     _addForeignPlayers(r);
+    // A number on a man who already moved somewhere else is dead weight.
+    pruneOffers();
   }
 
   /// Sends an offer for a listed player. The selling club may accept or say no.
@@ -1377,6 +1379,353 @@ class AppState extends ChangeNotifier {
       price: l.price,
     );
     return sent ? 'ASKED' : 'FAILED';
+  }
+
+
+  // ---- Offers (OSM): negotiate with the club that owns the player ----
+  //
+  // A listed player can be bought outright at his listed price (that is
+  // requestBuy above) or reached with a number of your own. Either road stays
+  // open until one of them closes, and closing one closes the other.
+
+  /// Every number on the table, mine and the ones sent to me.
+  final List<Offer> offers = [];
+
+  /// Money already promised to open offers: still in the account, but it
+  /// cannot be offered a second time.
+  int get reservedMoney => reservedBy(club?.id ?? -1, offers);
+
+  /// What is really free to offer.
+  int get availableMoney => budget - reservedMoney;
+
+  List<Offer> get outgoingOffers => [
+    for (final o in offers)
+      if (o.status == OfferStatus.open && o.fromClubId == (club?.id ?? -1)) o,
+  ];
+
+  List<Offer> get incomingOffers => [
+    for (final o in offers)
+      if (o.status == OfferStatus.open && o.toClubId == (club?.id ?? -1)) o,
+  ];
+
+  /// The last number on the table for one player, whichever side proposed it.
+  Offer? liveOfferFor(String playerId) {
+    for (final o in offers) {
+      if (o.status != OfferStatus.open) continue;
+      if (o.playerId != playerId) continue;
+      return o;
+    }
+    return null;
+  }
+
+  void _replaceOffer(Offer o) {
+    final at = offers.indexWhere((x) => x.id == o.id);
+    if (at < 0) {
+      offers.add(o);
+    } else {
+      offers[at] = o;
+    }
+  }
+
+  /// Closes every open number on a player, the moment he moves.
+  void _closeOffersFor(String playerId, {String? except}) {
+    for (var i = 0; i < offers.length; i++) {
+      final o = offers[i];
+      if (o.status != OfferStatus.open) continue;
+      if (o.playerId != playerId) continue;
+      if (o.id == except) continue;
+      offers[i] = o.copyWith(status: OfferStatus.withdrawn);
+    }
+  }
+
+  String? _offerUid() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _offerCode(OfferRejection r) => switch (r) {
+    OfferRejection.overAvailable => 'MONEY',
+    OfferRejection.squadFull => 'FULL',
+    OfferRejection.ownPlayer => 'OWN',
+    OfferRejection.alreadyClosed => 'CLOSED',
+    OfferRejection.playerGone => 'GONE',
+    _ => 'BAD',
+  };
+
+  /// Puts a number on another club's player. Nothing leaves the account: the
+  /// amount is held until the club answers.
+  Future<String> placeOffer(Player p, int amount) async {
+    final me = club;
+    if (me == null) return 'GONE';
+    final owner = clubOfPlayer(p.id);
+    if (owner == null) return 'GONE';
+    final check = canPlaceOffer(
+      fromClubId: me.id,
+      toClubId: owner.id,
+      amount: amount,
+      budget: budget,
+      offers: offers,
+      buyerSquadSize: me.players.length,
+      maxSquad: maxSquad,
+    );
+    if (!check.ok) return _offerCode(check.rejection);
+    final id = 'o${DateTime.now().millisecondsSinceEpoch}${offers.length}';
+    final offer = Offer(
+      id: id,
+      playerId: p.id,
+      fromClubId: me.id,
+      toClubId: owner.id,
+      amount: amount,
+      proposedByClubId: me.id,
+      round: currentRound,
+    );
+    offers.add(offer);
+    final uid = _offerUid();
+    if (firebaseReady && uid != null) {
+      unawaited(
+        gameRepo.placeOffer(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: me.id,
+          playerId: p.id,
+          sellerClubId: owner.id,
+          amount: amount,
+          offerId: id,
+          round: currentRound,
+        ),
+      );
+      notifyListeners();
+      _persist();
+      return 'SENT';
+    }
+    // No server in the demo: the club at the other end answers from its own
+    // valuation of the man, the same way the server would.
+    final answer = aiAnswersOffer(amount: amount, value: marketValue(p));
+    notifyListeners();
+    _persist();
+    if (answer == AiAnswer.accept) {
+      final done = acceptOffer(offer);
+      return done == 'DONE' ? 'DONE' : done;
+    }
+    if (answer == AiAnswer.reject) {
+      _replaceOffer(offer.copyWith(status: OfferStatus.rejected));
+      notifyListeners();
+      _persist();
+      return 'REJECT';
+    }
+    return 'SENT';
+  }
+
+  /// Says yes to a number that is on the table. The buying side pays, the
+  /// selling side is paid after the agent's cut, and the player moves.
+  String acceptOffer(Offer offer) {
+    final me = club;
+    if (me == null) return 'GONE';
+    if (offer.status != OfferStatus.open) return 'CLOSED';
+    if (offer.fromClubId != me.id && offer.toClubId != me.id) return 'GONE';
+    final buyer = clubById(offer.fromClubId);
+    final seller = clubById(offer.toClubId);
+    final p = playerById(offer.playerId);
+    if (buyer == null || seller == null || p == null) {
+      _replaceOffer(offer.copyWith(status: OfferStatus.withdrawn));
+      notifyListeners();
+      _persist();
+      return 'GONE';
+    }
+    final iAmBuyer = offer.fromClubId == me.id;
+    final owns = seller.players.any((x) => x.id == offer.playerId);
+    // When this club is the one saying yes, the same guards the server runs
+    // apply here. When the other club already said yes (the demo has no
+    // server), only the settlement is left.
+    if (offer.answererClubId == me.id) {
+      final check = canAnswerOffer(
+        offer: offer,
+        clubId: me.id,
+        budget: budget,
+        offers: offers,
+        answererSquadSize: me.players.length,
+        sellerOwnsPlayer: owns,
+        maxSquad: maxSquad,
+      );
+      if (!check.ok) return _offerCode(check.rejection);
+    }
+    final out = settleOffer(
+      offer: offer,
+      buyerBudget: iAmBuyer ? budget : offer.amount,
+      sellerBudget: iAmBuyer ? 0 : budget,
+      buyerSquadSize: buyer.players.length,
+      sellerSquadSize: seller.players.length,
+      sellerOwnsPlayer: owns,
+      maxSquad: maxSquad,
+    );
+    if (out.receipt == null) return 'REFUSED';
+    final r = out.receipt!;
+    seller.players.removeWhere((x) => x.id == offer.playerId);
+    buyer.players.add(p);
+    if (iAmBuyer) {
+      budget = r.buyerBudgetAfter;
+      bought.add(p.id);
+      sold.remove(p.id);
+      logClubEvent(
+        'transfer',
+        'شراء ${p.ar} بـ${_money(r.price)}',
+        'Bought ${p.en} for ${_money(r.price)}',
+      );
+    } else {
+      budget = r.sellerBudgetAfter;
+      bought.remove(p.id);
+      sold.add(p.id);
+      lineup.removeWhere((k, v) => v == p.id);
+      logClubEvent(
+        'transfer',
+        'بيع ${p.ar} بـ${_money(r.price)}',
+        'Sold ${p.en} for ${_money(r.price)}',
+      );
+    }
+    _replaceOffer(offer.copyWith(status: OfferStatus.accepted));
+    _closeOffersFor(offer.playerId, except: offer.id);
+    market.removeWhere((l) => l.playerId == offer.playerId);
+    myAsks.remove(offer.playerId);
+    notifyListeners();
+    _persist();
+    return 'DONE';
+  }
+
+  /// Says no. The player stays where he is and the money is free again.
+  String rejectOffer(Offer offer) {
+    final me = club;
+    if (me == null) return 'GONE';
+    if (offer.status != OfferStatus.open) return 'CLOSED';
+    if (offer.fromClubId != me.id && offer.toClubId != me.id) return 'GONE';
+    _replaceOffer(offer.copyWith(status: OfferStatus.rejected));
+    final uid = _offerUid();
+    if (firebaseReady && uid != null) {
+      unawaited(
+        gameRepo.answerOffer(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: me.id,
+          offerId: offer.id,
+          decision: 'reject',
+        ),
+      );
+    }
+    notifyListeners();
+    _persist();
+    return 'REJECT';
+  }
+
+  /// Answers with a number of your own. The other club then has to answer it,
+  /// and so on until one of the two says yes.
+  String counterOfferWith(Offer offer, int amount) {
+    final me = club;
+    if (me == null) return 'GONE';
+    if (offer.status != OfferStatus.open) return 'CLOSED';
+    if (amount <= 0) return 'BAD';
+    if (amount == offer.amount) return 'BAD';
+    if (offer.fromClubId != me.id && offer.toClubId != me.id) return 'GONE';
+    if (offer.fromClubId == me.id) {
+      final check = canAnswerOffer(
+        offer: offer.copyWith(amount: amount),
+        clubId: me.id,
+        budget: budget,
+        offers: offers,
+        answererSquadSize: me.players.length,
+        sellerOwnsPlayer: true,
+        maxSquad: maxSquad,
+      );
+      if (!check.ok) return _offerCode(check.rejection);
+    }
+    final next = counterOffer(
+      from: offer,
+      clubId: me.id,
+      amount: amount,
+      id: '${offer.id}c${offers.length}',
+      round: currentRound,
+    );
+    _replaceOffer(offer.copyWith(status: OfferStatus.countered));
+    offers.add(next);
+    final uid = _offerUid();
+    if (firebaseReady && uid != null) {
+      unawaited(
+        gameRepo.answerOffer(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: me.id,
+          offerId: offer.id,
+          decision: 'counter',
+          amount: amount,
+        ),
+      );
+      notifyListeners();
+      _persist();
+      return 'SENT';
+    }
+    // Demo: the club that proposed the last number answers the new one.
+    final p = playerById(next.playerId);
+    final answer = p == null
+        ? AiAnswer.none
+        : aiAnswersOffer(amount: next.amount, value: marketValue(p));
+    if (answer == AiAnswer.accept) {
+      final done = acceptOffer(next);
+      return done == 'DONE' ? 'DONE' : done;
+    }
+    if (answer == AiAnswer.reject) {
+      _replaceOffer(next.copyWith(status: OfferStatus.rejected));
+    }
+    notifyListeners();
+    _persist();
+    return 'SENT';
+  }
+
+  /// Pulls back a number you put on the table. The money is free at once.
+  String withdrawOffer(Offer offer) {
+    final me = club;
+    if (me == null) return 'GONE';
+    if (offer.status != OfferStatus.open) return 'CLOSED';
+    if (offer.proposedByClubId != me.id) return 'BAD';
+    _replaceOffer(offer.copyWith(status: OfferStatus.withdrawn));
+    final uid = _offerUid();
+    if (firebaseReady && uid != null) {
+      unawaited(
+        gameRepo.answerOffer(
+          seasonId: seasonId,
+          uid: uid,
+          clubId: me.id,
+          offerId: offer.id,
+          decision: 'withdraw',
+        ),
+      );
+    }
+    notifyListeners();
+    _persist();
+    return 'WITHDRAWN';
+  }
+
+  /// Drops numbers on men who are no longer where the offer says they are.
+  void pruneOffers() {
+    var changed = false;
+    for (var i = 0; i < offers.length; i++) {
+      final o = offers[i];
+      if (o.status != OfferStatus.open) continue;
+      final seller = clubById(o.toClubId);
+      final buyer = clubById(o.fromClubId);
+      final gone =
+          seller == null ||
+          buyer == null ||
+          !seller.players.any((x) => x.id == o.playerId) ||
+          buyer.players.any((x) => x.id == o.playerId);
+      if (!gone) continue;
+      offers[i] = o.copyWith(status: OfferStatus.withdrawn);
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      _persist();
+    }
   }
 
   String? lastSaleNote;
@@ -3656,6 +4005,7 @@ class AppState extends ChangeNotifier {
       seasonSponsor: seasonSponsor,
       market: market.map((l) => l.encode()).toList(),
       asks: Map<String, int>.from(myAsks),
+      offers: offers.map((o) => o.encode()).toList(),
       specialists: Map<String, String>.from(specialists),
       cup: cupTies
           .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
@@ -3791,6 +4141,9 @@ class AppState extends ChangeNotifier {
     myAsks
       ..clear()
       ..addAll(g.asks);
+    offers
+      ..clear()
+      ..addAll(g.offers.map(Offer.decode).whereType<Offer>());
     specialists
       ..clear()
       ..addAll(g.specialists);

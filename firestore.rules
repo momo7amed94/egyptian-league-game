@@ -169,6 +169,44 @@ service cloud.firestore {
         && request.resource.data.status == 'open';
       allow update: if isResolver();
     }
+    // An offer on another club's player. The buying club writes the first
+    // number and nothing else: every later move on it is the server's.
+    match /leagues/{season}/offers/{offerId} {
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['player_id','from_club_id','to_club_id','from_uid','amount','proposed_by_club_id','round','status'])
+        && request.resource.data.from_uid == request.auth.uid
+        && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+             == request.resource.data.from_club_id
+        && request.resource.data.proposed_by_club_id == request.resource.data.from_club_id
+        && request.resource.data.from_club_id != request.resource.data.to_club_id
+        && request.resource.data.player_id is string
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.status == 'open';
+      allow update, delete: if isResolver();
+    }
+    // The answer to an offer: accept, reject, counter or withdraw. Written by
+    // one of the two clubs, applied by the server, and never by the club that
+    // put the current number on the table.
+    match /leagues/{season}/offer_answers/{offerId} {
+      allow get: if signedIn();
+      allow list: if isResolver();
+      allow create: if signedIn()
+        && request.resource.data.offer_id == offerId
+        && request.resource.data.keys().hasOnly(['offer_id','club_id','decision','amount'])
+        && request.resource.data.decision in ['accept','reject','counter','withdraw']
+        && request.resource.data.club_id is int
+        && get(/databases/$(database)/documents/leagues/$(season)/managers/$(request.auth.uid)).data.club_id
+             == request.resource.data.club_id
+        && request.resource.data.club_id in [
+             get(/databases/$(database)/documents/leagues/$(season)/offers/$(offerId)).data.from_club_id,
+             get(/databases/$(database)/documents/leagues/$(season)/offers/$(offerId)).data.to_club_id
+           ]
+        && (request.resource.data.decision != 'counter'
+             || (request.resource.data.amount is int && request.resource.data.amount > 0));
+      allow update, delete: if isResolver();
+    }
     // The settled purchase: written once, by the resolver, with both balances
     // and the player's move in the same commit.
     match /leagues/{season}/transfers/{playerId} {

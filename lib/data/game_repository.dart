@@ -60,6 +60,10 @@ class GameState {
   final int seasonSponsor;
   final List<String> market;
   final Map<String, int> asks;
+
+  /// Every offer on the table, encoded one per entry. Nothing is reserved
+  /// here: the reservation is worked out from the open ones.
+  final List<String> offers;
   final List<String> bought;
   final List<String> sold;
   final String? seasonStart;
@@ -138,6 +142,7 @@ class GameState {
     this.seasonSponsor = 0,
     this.market = const [],
     this.asks = const {},
+    this.offers = const [],
     this.bought = const [],
     this.sold = const [],
     this.seasonStart,
@@ -480,6 +485,70 @@ class GameRepository {
     }
   }
 
+  /// Puts a number on another club's player. The phone only asks; the server
+  /// decides, and no money moves here.
+  Future<bool> placeOffer({
+    required String seasonId,
+    required String uid,
+    required int clubId,
+    required String playerId,
+    required int sellerClubId,
+    required int amount,
+    required String offerId,
+    required int round,
+  }) async {
+    try {
+      await registerManager(seasonId, uid, clubId);
+      await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('offers')
+          .doc(offerId)
+          .set({
+            'player_id': playerId,
+            'from_club_id': clubId,
+            'to_club_id': sellerClubId,
+            'from_uid': uid,
+            'amount': amount,
+            'proposed_by_club_id': clubId,
+            'round': round,
+            'status': 'open',
+          });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// accept | reject | counter | withdraw on a number that is on the table.
+  /// The answer is a request the server applies; the phone never settles it.
+  Future<bool> answerOffer({
+    required String seasonId,
+    required String uid,
+    required int clubId,
+    required String offerId,
+    required String decision,
+    int? amount,
+  }) async {
+    try {
+      await registerManager(seasonId, uid, clubId);
+      await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('offer_answers')
+          .doc(offerId)
+          .set({
+            'offer_id': offerId,
+            'club_id': clubId,
+            'decision': decision,
+            if (amount != null) 'amount': amount,
+          });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<String?> submitRoundLineup({
     required String seasonId,
     required int round,
@@ -593,6 +662,7 @@ class GameRepository {
               ) ??
               const {},
         ),
+        offers: (d['offers'] as List?)?.map((e) => '$e').toList() ?? const [],
         bought: (d['bought'] as List?)?.map((e) => '$e').toList() ?? const [],
         sold: (d['sold'] as List?)?.map((e) => '$e').toList() ?? const [],
         schemaVersion: (d['schema_version'] as num?)?.toInt() ?? 1,
@@ -720,6 +790,7 @@ class GameRepository {
         'season_sponsor': s.seasonSponsor,
         'market': s.market,
         'asks': s.asks,
+        'offers': s.offers,
         'bought': s.bought,
         'sold': s.sold,
         'dev_points': s.devPoints,
