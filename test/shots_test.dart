@@ -345,7 +345,6 @@ void main() {
       final c = s0.clubById(57439);
       if (c != null) s0.club = c;
       s0.lineup.clear();
-      s0.fillEmptySlots();
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1.0;
       await t.pumpWidget(_wrap(const HomeScreen()));

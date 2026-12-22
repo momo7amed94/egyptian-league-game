@@ -26,6 +26,8 @@ class HomeScreen extends StatelessWidget {
     final s = AppState.I;
     final club = s.club;
     if (club == null) return const SizedBox.shrink();
+    // A phone held sideways has no room for the round's matches as well.
+    final tall = MediaQuery.sizeOf(context).height > 560;
 
     return Scaffold(
       body: AppBackground(
@@ -40,8 +42,10 @@ class HomeScreen extends StatelessWidget {
                     // The match is the page's centre of gravity.
                     Expanded(
                       flex: 6,
-                      child: ListView(
+                      child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+                        child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (s.roundAwaitingFirstOpen)
                             Padding(
@@ -68,15 +72,50 @@ class HomeScreen extends StatelessWidget {
                             ),
                           _hero(context, club),
                           const SizedBox(height: 14),
-                          _tableBlock(context, club),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  _tableBlock(context, club),
+                                  if (tall) ...[
+                                    const SizedBox(height: 14),
+                                    _newsBlock(),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
+                        ),
                       ),
                     ),
                     Expanded(
                       flex: 5,
-                      child: ListView(
+                      child: Padding(
                         padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
-                        children: [
+                        child: tall
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _rightColumn(context, club, tall),
+                              )
+                            : ListView(
+                                children: _rightColumn(context, club, tall),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _rightColumn(BuildContext context, Club club, bool tall) {
+    final s = AppState.I;
+    return [
                           _action(
                             context,
                             icon: Icons.groups_outlined,
@@ -120,7 +159,12 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           _statusBlock(club),
                           const SizedBox(height: 14),
-                          _resultsBlock(context),
+                          if (tall)
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: _resultsBlock(context),
+                              ),
+                            ),
                           if (s.seasonOver) ...[
                             const SizedBox(height: 14),
                             CardBox(
@@ -148,17 +192,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    ];
   }
 
   int _players(AppState s) =>
@@ -511,7 +545,7 @@ class HomeScreen extends StatelessWidget {
 
   // ------------------------------------------------------- the table block
 
-  Widget _tableBlock(BuildContext context, Club club) {
+  Widget _tableBlock(BuildContext context, Club club, {bool fill = false}) {
     final s = AppState.I;
     final t = s.table;
     if (t.isEmpty) return const SizedBox.shrink();
@@ -545,12 +579,22 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           for (var i = 0; i < rows.length; i++)
-            _tableRow(
-              context,
-              rank: from + i + 1,
-              row: rows[i],
-              mine: rows[i].clubId == club.id,
-            ),
+            if (fill)
+              Expanded(
+                child: _tableRow(
+                  context,
+                  rank: from + i + 1,
+                  row: rows[i],
+                  mine: rows[i].clubId == club.id,
+                ),
+              )
+            else
+              _tableRow(
+                context,
+                rank: from + i + 1,
+                row: rows[i],
+                mine: rows[i].clubId == club.id,
+              ),
         ],
       ),
     );
@@ -716,6 +760,53 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _newsBlock() {
+    final s = AppState.I;
+    final ar = s.arabic;
+    final items = <String>[];
+    if (s.results.isNotEmpty) {
+      final last = s.results.entries.toList()
+        ..sort((a, b) => a.key.compareTo(b.key));
+      final r = last.last.value;
+      final h = s.clubById(r.homeId)?.name(ar) ?? '';
+      final a = s.clubById(r.awayId)?.name(ar) ?? '';
+      items.add(S.t('آخر نتيجة: $h ${r.homeGoals} - ${r.awayGoals} $a',
+          'Latest: $h ${r.homeGoals} - ${r.awayGoals} $a'));
+    }
+    final top = [...s.clubs]..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    if (top.isNotEmpty) {
+      items.add(S.t('أقوى قايمة: ${top.first.name(ar)} · ${(top.first.rating ?? 0).toStringAsFixed(1)}',
+          'Strongest squad: ${top.first.name(ar)} · ${(top.first.rating ?? 0).toStringAsFixed(1)}'));
+    }
+    final me = s.club;
+    if (me != null) {
+      final avg = me.players.isEmpty
+          ? 0
+          : (me.players.map((p) => p.rating ?? 0).reduce((a, b) => a + b) /
+                  me.players.length)
+              .round();
+      items.add(S.t('قايمتك: ${me.players.length} لاعب · متوسط $avg',
+          'Your squad: ${me.players.length} players · avg $avg'));
+    }
+    return _block(
+      title: S.t('أخبار', 'News'),
+      trailing: S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+              child: Text(
+                line,
+                style: ts(size: 15, weight: FontWeight.w400, color: C.cream),
               ),
             ),
         ],
