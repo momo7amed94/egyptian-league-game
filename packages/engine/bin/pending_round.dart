@@ -334,10 +334,19 @@ Future<void> main(List<String> args) async {
         // the round itself, then plays it when the hour comes.
         await request(
           http,
-          'PATCH',
-          url('$db/$root/resolver/current'),
+          'POST',
+          url('$db:commit'),
           token: token,
-          body: (built['fields'] as Map).cast<String, Object>(),
+          body: {
+            'writes': [
+              {
+                'update': {
+                  'name': '$db/$root/resolver/current',
+                  'fields': (built['fields'] as Map).cast<String, Object>(),
+                },
+              },
+            ],
+          },
           label: 'Stage round',
         );
         final kickoff = kickoffFor(start, r);
