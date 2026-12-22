@@ -182,7 +182,6 @@ Future<void> main(List<String> args) async {
       DateTime start,
       DateTime now,
     ) async {
-      if (now.isBefore(kickoffFor(start, roundNo))) return null;
       final fixtures = schedule.where((f) => f.round == roundNo).toList();
       if (fixtures.isEmpty) {
         buildWhy = 'round $roundNo has no fixtures';
@@ -243,9 +242,18 @@ Future<void> main(List<String> args) async {
       return {
         'fields': {
           'round': {'integerValue': '$roundNo'},
+          'round_id': {'stringValue': '$roundNo'},
           'kickoff_at': {
             'timestampValue':
                 kickoffFor(start, roundNo).toUtc().toIso8601String(),
+          },
+          'staged_at': {'timestampValue': now.toUtc().toIso8601String()},
+          'fixture_ids': {
+            'arrayValue': {
+              'values': [
+                for (final f in played) {'stringValue': '${f.id}'},
+              ],
+            },
           },
           'input_json': {'stringValue': jsonEncode(manifest)},
           'manager_uid_by_club': {
@@ -315,14 +323,27 @@ Future<void> main(List<String> args) async {
           ? 0
           : schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
       for (var r = 1; r <= rounds; r++) {
-        if (now.isBefore(kickoffFor(start, r))) {
-          buildWhy = 'round $r kicks off at ${kickoffFor(start, r)}';
-          return null;
-        }
         if (await read('$root/resolved_rounds/$r') != null) continue;
         final built = await _buildFor(schedule, r, start, now);
-        if (built == null && buildWhy.isEmpty) {
+        if (built == null) {
           buildWhy = 'round $r could not be built';
+          return null;
+        }
+        // The rules only let the server write a round's results once the
+        // round is staged and its kick-off has passed. So the server stages
+        // the round itself, then plays it when the hour comes.
+        await request(
+          http,
+          'PATCH',
+          url('$db/$root/resolver/current'),
+          token: token,
+          body: (built['fields'] as Map).cast<String, Object>(),
+          label: 'Stage round',
+        );
+        final kickoff = kickoffFor(start, r);
+        if (now.isBefore(kickoff)) {
+          buildWhy = 'round $r staged, kicks off at $kickoff';
+          return null;
         }
         return built;
       }
