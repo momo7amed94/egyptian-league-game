@@ -42,7 +42,7 @@ void main() {
     expect(s.lineup.length, 11);
   });
 
-  test('a short eleven does not play the round', () async {
+  test('a short eleven still plays the round and loses ground', () async {
     final s = AppState.I;
     await s.loadDemo();
     s.lineup.clear();
@@ -51,11 +51,11 @@ void main() {
     s.lastPlayedDay = null;
     s.seasonStart = DateTime.now().subtract(const Duration(days: 10));
     final before = s.currentRound;
-    expect(s.syncToNow(), 0);
-    expect(s.currentRound, before);
-    expect(s.results, isEmpty);
-    // with eleven men the round plays
-    s.fillLineupByPosition();
+    // الجولة بتتحسب عادي بالتشكيلة الفاضية (قرار ٢٢ ديسمبر ١١:٠٢)
     expect(s.syncToNow(), 1);
+    expect(s.currentRound, before + 1);
+    expect(s.results, isNotEmpty);
+    // والتشكيلة الفاضية بتخسر: بتلعب من غير أي لاعب فبتتضعّف
+    expect(s.startingXI, isEmpty);
   });
 }

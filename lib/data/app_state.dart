@@ -2348,9 +2348,10 @@ class AppState extends ChangeNotifier {
     _maybeSplit();
     if (!matchDue) return 0;
     if (lastPlayedDay == todayKey) return 0;
+    // قرار محمد (٢٢ ديسمبر ٢٠٢٦، ١١:٠٢): الجولة بتتحسب بالتشكيلة اللي موجودة
+    // والناقص بيضعّف الفريق. مفيش ملء ومفيش وقف للدوري عشان مدير ما ظبطش.
     if (!lineupComplete) {
       Notifications.I.push(GameNotices.missingPlayers(11 - startingXI.length));
-      return 0;
     }
     final due = myFixture;
     if (due != null) {
