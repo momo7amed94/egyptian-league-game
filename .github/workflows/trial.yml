@@ -1,0 +1,42 @@
+name: trial
+
+# A trial season, run by hand: the same resolver, on a throwaway season id,
+# so the real season is never touched.
+on:
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'season id for the trial'
+        required: true
+        default: 'trial-1'
+      stage:
+        description: 'seed | resolve | economy | market | check | wipe'
+        required: true
+        default: 'check'
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.3
+      - name: Install the engine package
+        working-directory: packages/engine
+        run: dart pub get
+      - name: Run the stage
+        working-directory: packages/engine
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          SEASON_ID: ${{ inputs.season }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: dart run bin/pending_round.dart --${{ inputs.stage }}

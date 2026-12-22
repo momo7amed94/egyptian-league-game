@@ -20,7 +20,17 @@ String requiredEnv(String name) {
 
 Future<void> main(List<String> args) async {
   if (args.length != 1 ||
-      !['--check', '--resolve', '--transfers', '--economy', '--market', '--count', '--wipe'].contains(args.single)) {
+      ![
+        '--check',
+        '--resolve',
+        '--transfers',
+        '--economy',
+        '--market',
+        '--count',
+        '--wipe',
+        '--seed',
+        '--clear-start',
+      ].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
     return;
@@ -290,6 +300,37 @@ Future<void> main(List<String> args) async {
           if (row is Map && row['document'] is Map)
             (row['document'] as Map).cast<String, dynamic>(),
       ];
+    }
+
+    if (args.single == '--seed' || args.single == '--clear-start') {
+      // A trial season needs a start date in the past; the real one starts
+      // when the first manager takes a club.
+      if (args.single == '--clear-start') {
+        await request(
+          http,
+          'DELETE',
+          url('$db/season/current'),
+          token: token,
+          missingOK: true,
+          label: 'Clear season start',
+        );
+        return report(false, 'Season start cleared');
+      }
+      final days = int.tryParse(Platform.environment['SEED_DAYS'] ?? '4') ?? 4;
+      final start = DateTime.now().toUtc().subtract(Duration(days: days));
+      await request(
+        http,
+        'PATCH',
+        url('$db/season/current?updateMask.fieldPaths=start_date'),
+        token: token,
+        body: {
+          'fields': {
+            'start_date': {'timestampValue': start.toIso8601String()},
+          },
+        },
+        label: 'Seed season start',
+      );
+      return report(false, 'Season start set to $start');
     }
 
     if (args.single == '--count' || args.single == '--wipe') {
