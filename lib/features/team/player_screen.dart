@@ -27,6 +27,7 @@ class PlayerScreen extends StatelessWidget {
         final yellows = s.playerYellows[player.id] ?? 0;
         final reds = s.playerReds[player.id] ?? 0;
         final listed = s.myAsks.containsKey(player.id);
+        final mine = s.isMine(player.id);
         return Scaffold(
           body: AppBackground(
             child: SafeArea(
@@ -123,6 +124,10 @@ class PlayerScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (!mine) ...[
+                          const SizedBox(height: 12),
+                          _transferCard(context, s, player),
+                        ],
                         const SizedBox(height: 12),
                         CardBox(
                           child: Column(
@@ -279,6 +284,139 @@ class PlayerScreen extends StatelessWidget {
             ),
           ),
         );
+      },
+    );
+  }
+
+  /// Buying and bidding: a player on the list has a price to pay, any other
+  /// club's player is reached with a number of your own. The buttons always
+  /// work; a thin account answers with «الفلوس مش كفاية» instead of a lock.
+  Widget _transferCard(BuildContext context, AppState s, Player p) {
+    final l = s.listingFor(p.id);
+    final owner = s.clubOfPlayer(p.id);
+    final listed = l != null;
+    // A listed player has a price to pay. A player of another club can also be
+    // reached with a number of your own. A player with no club has neither a
+    // club to answer nor a listing to sit on: he is bought outright only.
+    final canBuy = listed;
+    final canOffer = owner != null;
+    if (!canBuy && !canOffer) return const SizedBox.shrink();
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.swap_horiz, size: 20, color: C.accentSoft),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  S.t('الانتقالات', 'Transfer'),
+                  style: ts(size: 17, weight: FontWeight.w700),
+                ),
+              ),
+              if (listed)
+                Text(
+                  egp(l.price),
+                  style: numStyle(
+                    size: 16,
+                    weight: FontWeight.w700,
+                    color: C.accentSoft,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (canBuy) ...[
+                Expanded(
+                  child: _action(
+                    S.t('شراء بالسعر المعروض', 'Buy at asking price'),
+                    onTap: () => _buy(context, s, p),
+                  ),
+                ),
+                if (canOffer) const SizedBox(width: 10),
+              ],
+              if (canOffer)
+                Expanded(
+                  child: _action(
+                    S.t('عرض', 'Make an offer'),
+                    onTap: () => _offer(context, s, p),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _action(String label, {required VoidCallback onTap}) =>
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: C.selected,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: C.accent),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
+          ),
+        ),
+      );
+
+  void _note(BuildContext context, String msg) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: C.surface2));
+  }
+
+  Future<void> _buy(BuildContext context, AppState s, Player p) async {
+    final res = await s.buyListed(p);
+    if (!context.mounted) return;
+    _note(
+      context,
+      switch (res) {
+        'DONE' => S.t('تم الشراء — اللاعب في فريقك', 'Bought — he is yours'),
+        'ASKED' => S.t(
+          'طلبك راح للسيرفر — هيتم لما يتحسم',
+          'Your request is with the server',
+        ),
+        'FAILED' => S.t('الطلب مابعتش، جرّب تاني', 'The request did not go'),
+        'MONEY' => S.t('الفلوس مش كفاية', 'Not enough money'),
+        'FULL' => S.t('القايمة مليانة', 'Your squad is full'),
+        'MINE' => S.t('اللاعب بتاعك', 'He is already yours'),
+        'NOT_LISTED' => S.t('اللاعب مش على القايمة', 'He is not listed'),
+        _ => S.t('اللاعب مش موجود', 'That player is gone'),
+      },
+    );
+  }
+
+  Future<void> _offer(BuildContext context, AppState s, Player p) async {
+    final amount = await showDialog<int>(
+      context: context,
+      builder: (_) => _OfferBox(initial: s.marketValue(p), squad: s),
+    );
+    if (amount == null || !context.mounted) return;
+    final res = await s.placeOffer(p, amount);
+    if (!context.mounted) return;
+    _note(
+      context,
+      switch (res) {
+        'DONE' => S.t('العرض اتبعت للنادي', 'The offer is with the club'),
+        'MONEY' => S.t('الفلوس مش كفاية', 'Not enough money'),
+        'FULL' => S.t('القايمة مليانة', 'Your squad is full'),
+        'CLOSED' => S.t('العرض اتقفل', 'That deal is closed'),
+        'OWN' => S.t('اللاعب بتاعك', 'He is already yours'),
+        'GONE' => S.t('اللاعب مش موجود', 'That player is gone'),
+        _ => S.t('الرقم مش مظبوط', 'That number is not right'),
       },
     );
   }
@@ -634,4 +772,114 @@ class PlayerScreen extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The number to put on another club's player, typed in one box and sent.
+class _OfferBox extends StatefulWidget {
+  final int initial;
+  final AppState squad;
+  const _OfferBox({required this.initial, required this.squad});
+
+  @override
+  State<_OfferBox> createState() => _OfferBoxState();
+}
+
+class _OfferBoxState extends State<_OfferBox> {
+  late final TextEditingController _c = TextEditingController(
+    text: '${widget.initial}',
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: C.surface2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              S.t('العرض بتاعك', 'Your offer'),
+              style: ts(size: 18, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              S.t(
+                'المتاح في الخزنة ${egp(widget.squad.budget)}',
+                'Available ${egp(widget.squad.budget)}',
+              ),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _c,
+              keyboardType: TextInputType.number,
+              style: numStyle(size: 18, weight: FontWeight.w700),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: C.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: C.line),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      S.t('إلغاء', 'Cancel'),
+                      style: ts(
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: C.muted,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.pop(
+                      context,
+                      int.tryParse(_c.text.trim()) ?? 0,
+                    ),
+                    child: Container(
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: C.selected,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: C.accent),
+                      ),
+                      child: Text(
+                        S.t('ابعت', 'Send'),
+                        style: ts(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: C.accentSoft,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
