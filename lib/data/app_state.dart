@@ -2726,7 +2726,13 @@ class AppState extends ChangeNotifier {
     b += (tempoSlider - 50) / 90.0;
     b += offsideTrap ? 0.35 : 0;
     b += marking == 'man' ? 0.25 : 0.0;
-    b += tacklingIndex == 3 ? -0.5 : (tacklingIndex == 2 ? 0.2 : 0.0);
+    // مستويات التدخل (قرار ٢٢ ديسمبر): ٠ = +٠٫٢، ١ = ٠، ٢ = −٠٫٢، ٣ = −٠٫٥.
+    b += switch (tacklingIndex) {
+      0 => 0.2,
+      1 => 0.0,
+      2 => -0.2,
+      _ => -0.5,
+    };
     b += _specialistBonus;
     final g = gamePlan.goodFormations;
     if (g.contains(formationCode)) b += 0.6;
