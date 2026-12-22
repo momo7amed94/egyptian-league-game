@@ -135,7 +135,10 @@ Future<void> main(List<String> args) async {
     ) async {
       if (now.isBefore(kickoffOfRound(start, roundNo))) return null;
       final fixtures = schedule.where((f) => f.round == roundNo).toList();
-      if (fixtures.isEmpty) return null;
+      if (fixtures.isEmpty) {
+        buildWhy = 'round $roundNo has no fixtures';
+        return null;
+      }
       final squads = <int, List<Map<String, dynamic>>>{};
       final playersDoc = await request(
         http,
@@ -238,7 +241,9 @@ Future<void> main(List<String> args) async {
         }
         if (await read('$root/resolved_rounds/$r') != null) continue;
         final built = await _buildFor(schedule, r, start, now);
-        if (built == null) buildWhy = 'round $r has no elevens saved yet';
+        if (built == null && buildWhy.isEmpty) {
+          buildWhy = 'round $r could not be built';
+        }
         return built;
       }
       buildWhy = 'the season is played out';
