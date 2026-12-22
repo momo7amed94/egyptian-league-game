@@ -1319,7 +1319,12 @@ class AppState extends ChangeNotifier {
     pruneOffers();
   }
 
-  /// Sends an offer for a listed player. The selling club may accept or say no.
+  /// Buys a listed player outright at the price the club put on him.
+  ///
+  /// محمد: «أشتريه بنفس السعر» — a club that named a price does not then turn
+  /// that price down. Saying no belongs to negotiation only, on an offer below
+  /// the listed price. The server settles the same way (settleTransfer at the
+  /// listed price), so the demo and the server follow one rule.
   String makeOffer(Listing l) {
     if (budget < l.price) return 'MONEY';
     if ((club?.players.length ?? 0) >= maxSquad) return 'FULL';
@@ -1329,21 +1334,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return 'GONE';
     }
-    final value = marketValue(p).toDouble();
-    final ratio = l.price / value;
-    // A club from abroad will not even answer a cheap offer: below nine tenths
-    // of the player's value it is turned down flat (OSM S4).
-    if (l.clubId == -2 && ratio < 0.9) {
-      notifyListeners();
-      return 'REJECT';
-    }
-    final r = Random(DateTime.now().millisecondsSinceEpoch);
-    var chance = 0.95 - (ratio - 1.0) * 0.75;
-    chance = chance.clamp(0.20, 0.95);
-    if (r.nextDouble() > chance) {
-      notifyListeners();
-      return 'REJECT';
-    }
     budget -= l.price;
     final from = clubById(l.clubId);
     from?.players.removeWhere((x) => x.id == p.id);
@@ -1351,6 +1341,14 @@ class AppState extends ChangeNotifier {
     bought.add(p.id);
     sold.remove(p.id);
     market.remove(l);
+    // One road closing closes the other: no numbers stay on a man who moved.
+    _closeOffersFor(p.id);
+    myAsks.remove(p.id);
+    logClubEvent(
+      'transfer',
+      'شراء ${p.ar} بـ${_money(l.price)}',
+      'Bought ${p.en} for ${_money(l.price)}',
+    );
     _refillMarket();
     notifyListeners();
     _persist();
