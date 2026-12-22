@@ -35,7 +35,7 @@ class Economy {
 
   // ---- Transfers ----
   static const double agentFee = 0.10; // of the asking price, kept by the agent
-  static const double saleProceedsShare = 0.9; // what a sale pays the club
+  static const double saleProceedsShare = 0.7; // البيع الفوري ٧٠٪ (قرار ٢٢ ديسمبر)
   static const double minAskOfValue = 0.75;
   static const double maxAskOfValue = 2.5;
 
