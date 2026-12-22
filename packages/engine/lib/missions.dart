@@ -7,6 +7,7 @@
 library;
 
 import 'economy.dart';
+import 'engine.dart';
 
 class MissionStats {
   final int played;
@@ -300,3 +301,61 @@ int claimableCount(List<MissionView> views) =>
 /// The whole purse already collected from missions.
 int claimedTotal(List<MissionView> views) =>
     views.where((v) => v.claimed).fold(0, (sum, v) => sum + v.def.reward);
+
+/// A club's season numbers, counted from the matches it played in order, so
+/// the server can settle missions without asking a phone.
+MissionStats seasonStats({
+  required int clubId,
+  required List<MatchResult> results,
+  int rank = 0,
+  int points = 0,
+  int bought = 0,
+  int sold = 0,
+  int devSpent = 0,
+  int cupRound = 0,
+  int cupWon = 0,
+  int superWon = 0,
+}) {
+  var played = 0, wins = 0, draws = 0, losses = 0;
+  var gf = 0, ga = 0, clean = 0;
+  var run = 0, best = 0;
+  for (final m in results) {
+    final atHome = m.homeId == clubId;
+    if (!atHome && m.awayId != clubId) continue;
+    final mine = atHome ? m.homeGoals : m.awayGoals;
+    final theirs = atHome ? m.awayGoals : m.homeGoals;
+    played++;
+    gf += mine;
+    ga += theirs;
+    if (theirs == 0) clean++;
+    if (mine > theirs) {
+      wins++;
+      run++;
+    } else if (mine == theirs) {
+      draws++;
+      run++;
+    } else {
+      losses++;
+      run = 0;
+    }
+    if (run > best) best = run;
+  }
+  return MissionStats(
+    played: played,
+    wins: wins,
+    draws: draws,
+    losses: losses,
+    goalsFor: gf,
+    goalsAgainst: ga,
+    cleanSheets: clean,
+    bestUnbeaten: best,
+    bought: bought,
+    sold: sold,
+    devSpent: devSpent,
+    cupRound: cupRound,
+    cupWon: cupWon,
+    superWon: superWon,
+    rank: rank,
+    points: points,
+  );
+}
