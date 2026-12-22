@@ -35,7 +35,7 @@ class GameNotices {
         key: 'sold:$nameAr',
         titleAr: 'لاعب اتباع',
         titleEn: 'Player sold',
-        bodyAr: '$nameAr اتباع من قايمتك. دوس تشوف الانتقالات.',
+        bodyAr: '$nameAr اتباع من قايمتك.',
         bodyEn: '$nameEn left your squad. Tap to open transfers.',
         route: 'transfers',
       );
@@ -53,7 +53,7 @@ class GameNotices {
         key: 'training:empty:$day',
         titleAr: 'جلسات التدريب فاضية',
         titleEn: 'Training sessions are empty',
-        bodyAr: 'جلسات التدريب فاضية، حط لاعيبة في الجلسة.',
+        bodyAr: 'جلسات التدريب فاضية.',
         bodyEn: 'Training sessions are empty. Put players in the session.',
         route: 'training',
       );
@@ -62,7 +62,7 @@ class GameNotices {
         key: 'kickoff:$opponentAr',
         titleAr: 'وقت المباراة',
         titleEn: 'Kick off',
-        bodyAr: 'الماتش مع $opponentAr بدأ. دوس تدخل.',
+        bodyAr: 'الماتش مع $opponentAr بدأ.',
         bodyEn: 'Your match with $opponentEn has started. Tap to play.',
         route: 'match',
       );
@@ -91,7 +91,7 @@ class GameNotices {
         key: 'scouted:$round',
         titleAr: 'حد بعت محلل عليك',
         titleEn: 'An analyst was sent at you',
-        bodyAr: 'فيه محلل أداء اتبعت على فريقك في الجولة $round. لو مستعجل، فعّل الحماية من شاشة محلل الأداء.',
+        bodyAr: 'فيه محلل أداء اتبعت على فريقك في الجولة $round.',
         bodyEn: 'An analyst was sent at your squad for round $round. Turn on protection from the analyst screen.',
         route: 'scouting',
       );

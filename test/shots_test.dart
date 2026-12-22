@@ -246,7 +246,7 @@ void main() {
     final s0 = AppState.I;
     final c = s0.clubById(57439);
     if (c != null) s0.club = c;
-    s0.dedupeLineup();
+    s0.lineup.clear();
     s0.fillEmptySlots();
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
@@ -336,9 +336,8 @@ void main() {
     final s0 = AppState.I;
     final c = s0.clubById(57439);
     if (c != null) s0.club = c;
-    // one slot left open so the page has something to ask for
-    final keys = s0.slots.map((x) => x.key).toList();
-    s0.lineup.remove(keys.first);
+    s0.lineup.clear();
+    s0.fillEmptySlots();
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
     await t.pumpWidget(_wrap(const HomeScreen()));
