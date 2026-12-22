@@ -2010,6 +2010,22 @@ class AppState extends ChangeNotifier {
     return clubs.where((c) => !skip.contains(c.id)).toList();
   }
 
+  /// مين بياخد تطوير الودية (نص محمد ٢٢ ديسمبر ١١:٠٧): «التقييم بيروح لخمس
+  /// أو ست لعيبة من اللي هم أحسن لعيبة أدوا في المباراة مش لكل اللعيبة».
+  /// يعني أفضل ٥ بتقييم المباراة من اللي لعبوا، والباقي صفر.
+  static const int friendlyDevelopCount = 5;
+
+  /// كام نقطة تقييم بتزيد — لسه مستنيين رقم من محمد، متحطش من دماغك.
+  static const double friendlyRatingGain = 0;
+
+  /// أحسن [count] لاعب بتقييم المباراة من اللي لعبوا فعلًا.
+  List<String> friendlyDevelopTargets(MatchResult res, {int? count}) {
+    final played = res.ratings.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final n = count ?? friendlyDevelopCount;
+    return [for (final e in played.take(n)) e.key];
+  }
+
   /// ودية بضغطة: بتحسب بنفس محرك الماتش، بلا مخاطر — مفيش إصابات ولا كروت
   /// ولا تأثير على الجدول أو النقاط.
   MatchResult? playFriendly(int opponentId) {
