@@ -29,3 +29,19 @@ CupDraw drawCupRound(
   ];
   return CupDraw(List.unmodifiable(ties), List.unmodifiable(byes));
 }
+
+/// قرعة الدور التمهيدي للكأس (قرار ٢٢ ديسمبر ٢٠٢٦): ٢١ فريق ← خمس مباريات
+/// تمهيدية بين الفرق من ١٢ لـ٢١ في الترتيب (١٢×٢١، ١٣×٢٠، ١٤×١٩، ١٥×١٨،
+/// ١٦×١٧)، وأول ١١ فريق بيتأهلوا مباشرة — فدور الـ١٦ بيبقى ١٦ فريق بالظبط.
+/// [rankedIds] لازم تكون مرتبة بالترتيب: الأول هو صاحب المركز ١.
+CupDraw drawCupOpeningRound(List<int> rankedIds) {
+  if (rankedIds.length != 21) {
+    return drawCupRound(rankedIds, seasonSeed: 0, round: 0);
+  }
+  final byes = rankedIds.take(11).toList();
+  final ties = <(int, int)>[];
+  for (var i = 0; i < 5; i++) {
+    ties.add((rankedIds[11 + i], rankedIds[20 - i]));
+  }
+  return CupDraw(List.unmodifiable(ties), List.unmodifiable(byes));
+}

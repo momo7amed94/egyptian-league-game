@@ -307,11 +307,11 @@ class AppState extends ChangeNotifier {
     superAwayGoals = null;
     superWinnerId = null;
     if (clubs.isEmpty) return;
-    final opening = drawCupRound(
-      clubs.map((c) => c.id),
-      seasonSeed: _cupSeasonSeed,
-      round: 0,
-    );
+    // قرعة الكأس: ٢١ فريق مرتبين بالتقييم، أول ١١ مباشرين وخمس مباريات
+    // تمهيدية بين ١٢–٢١ (قرار ٢٢ ديسمبر ٢٠٢٦).
+    final ranked = [...clubs]
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    final opening = drawCupOpeningRound([for (final c in ranked) c.id]);
     for (final (home, away) in opening.ties) {
       cupTies.add(CupTie(0, home, away));
     }
