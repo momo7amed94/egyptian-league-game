@@ -14,7 +14,7 @@ void main() {
     // Put the first kickoff in the future, regardless of the test runner clock.
     s.seasonStart = DateTime.now().add(const Duration(days: 1));
     expect(s.inPrep, isTrue);
-    expect(AppState.prepDays, 0);
+    expect(AppState.prepDays, 3);
     final k1 = s.kickoffFor(1);
     expect(k1.difference(DateTime(s.seasonStart!.year, s.seasonStart!.month, s.seasonStart!.day)).inDays,
         AppState.prepDays);
@@ -41,7 +41,9 @@ void main() {
     expect(s.seasonOver, isFalse);
     // play the first phase so the league splits, then the last round
     s.currentRound = 21;
-    s.seasonStart = DateTime.now().subtract(Duration(days: s.dayOfRound(21)));
+    s.seasonStart = DateTime.now().subtract(
+      Duration(days: AppState.prepDays + s.dayOfRound(21)),
+    );
     s.lastPlayedDay = null;
     s.fillLineupByPosition();
       s.syncToNow();
@@ -54,8 +56,9 @@ void main() {
           .toList();
       if (mine.isEmpty) break;
       s.currentRound = mine.first.round;
-      s.seasonStart = DateTime.now()
-          .subtract(Duration(days: s.dayOfRound(s.currentRound)));
+      s.seasonStart = DateTime.now().subtract(
+        Duration(days: AppState.prepDays + s.dayOfRound(s.currentRound)),
+      );
       s.lastPlayedDay = null;
       s.fillLineupByPosition();
       s.syncToNow();

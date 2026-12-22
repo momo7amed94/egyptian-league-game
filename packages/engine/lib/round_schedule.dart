@@ -5,6 +5,10 @@ library;
 /// The hour a round kicks off, local to the season's start date.
 const int kickoffHour = 21;
 
+/// The days of preparation between the first manager taking a club and the
+/// first round. محمد's rule, 22 December 2026.
+const int prepDays = 3;
+
 /// Kick-off for a round: the season's first day at [kickoffHour], then one
 /// round a day.
 DateTime kickoffOfRound(DateTime seasonStart, int round) => DateTime(
@@ -12,7 +16,7 @@ DateTime kickoffOfRound(DateTime seasonStart, int round) => DateTime(
   seasonStart.month,
   seasonStart.day,
   kickoffHour,
-).add(Duration(days: round - 1));
+).add(Duration(days: prepDays + round - 1));
 
 /// The round the server should play now, or null when nothing is due.
 ///

@@ -17,10 +17,9 @@ void main() {
       schemaVersion: 1,
     );
     await s.restore(g);
-    // the start date moved up three days, so the season day is the same as it
-    // was under the old calendar
-    expect(s.seasonStart!.difference(oldStart).inDays, 3);
-    expect(s.seasonDay, 3, reason: 'five days minus the three that were prep');
+    // the start date is left alone; the preparation days are part of the
+    // calendar again
+    expect(s.seasonStart!.difference(oldStart).inDays, 0);
     expect(s.currentRound, 5);
     // and no round fires on its own
     expect(s.syncToNow(), 0);

@@ -101,8 +101,9 @@ void main() {
     s.seasonStart = DateTime.now().add(const Duration(days: 1));
     expect(s.settingsLocked, isFalse);
     // once the round's kick-off is in the past, the sheet is in
-    s.seasonStart =
-        DateTime.now().subtract(Duration(days: s.currentRound + 1));
+    s.seasonStart = DateTime.now().subtract(
+      Duration(days: AppState.prepDays + s.currentRound + 1),
+    );
     expect(s.matchDue, isTrue);
     expect(s.settingsLocked, isTrue);
     expect(s.lineupLocked, isTrue);
@@ -150,7 +151,9 @@ void main() {
     s.results.clear();
     s.currentRound = 1;
     s.lastPlayedDay = null;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: 3));
+    s.seasonStart = DateTime.now().subtract(
+      const Duration(days: AppState.prepDays + 1),
+    );
     final ledger = RoundFixtureLedger();
     s.ledger = ledger;
     await s.syncServerRound();

@@ -1879,10 +1879,13 @@ class AppState extends ChangeNotifier {
 
   static const int kickoffHour = 21;
 
-  /// No preparation days. The season starts the moment the first manager
-  /// signs and picks his club; anyone who joins later joins the season that is
-  /// already running, in the round it has reached.
-  static const int prepDays = 0;
+  /// The days of preparation before the very first round, counted from the
+  /// moment the first manager takes a club (محمد, 22 December 2026). Later
+  /// seasons start straight away: only the first one needs preparing.
+  static const int prepDays = 3;
+
+  /// Preparation only applies to the first season.
+  int get currentPrepDays => seasonNumber <= 1 ? prepDays : 0;
 
   /// The real Egyptian Premier League shape: one single round of 21 rounds
   /// for 21 clubs (one club rests each round), then the table splits into a
@@ -1907,7 +1910,7 @@ class AppState extends ChangeNotifier {
 
   /// League rounds run on consecutive days from day 1, with no cup day in
   /// between: round 1 is day 1 and round 34 is day 34.
-  int dayOfRound(int round) => prepDays + round;
+  int dayOfRound(int round) => round;
 
   /// 1 on the first day of the season, counting real calendar days.
   int get seasonDay {
@@ -1928,7 +1931,7 @@ class AppState extends ChangeNotifier {
       s.month,
       s.day,
       kickoffHour,
-    ).add(Duration(days: day - 1));
+    ).add(Duration(days: currentPrepDays + day - 1));
   }
 
   DateTime kickoffFor(int round) => dayStart(dayOfRound(round));
@@ -3481,15 +3484,8 @@ class AppState extends ChangeNotifier {
     seasonStart = g.seasonStart == null
         ? null
         : DateTime.tryParse(g.seasonStart!);
-    // A save from before the preparation days were dropped carries a start
-    // date that assumes round one is three days in. Move it up once, so the
-    // season does not jump three rounds the first time the new build opens.
-    if (g.schemaVersion < 2 && seasonStart != null) {
-      seasonStart = seasonStart!.add(
-        const Duration(days: AppState.prepDays + 3),
-      );
-      lastTickDayNo = seasonDay;
-    }
+    // The preparation days are part of the calendar again, so a save's start
+    // date means what it always meant. Nothing to shift.
     if (cupTies.any((tie) => tie.homeId >= 9001 || tie.awayId >= 9001)) {
       // Existing legacy cup ties keep their stored clubs until a new season.
       _buildCupExtras();
@@ -3862,6 +3858,7 @@ class AppState extends ChangeNotifier {
       seasonStart = start ?? DateTime.now();
       currentRound = SeasonCloud.I.roundFor(
         seasonStart!,
+        prepDays: currentPrepDays,
         maxRound: leagueRounds,
       );
     } else {

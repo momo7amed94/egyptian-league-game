@@ -8,7 +8,7 @@ void main() {
     expect(
       dueRound(
         seasonStart: start,
-        now: DateTime(2026, 12, 20, 20, 59),
+        now: DateTime(2026, 12, 23, 20, 59),
         rounds: 34,
         resolved: {},
       ),
@@ -20,7 +20,7 @@ void main() {
     expect(
       dueRound(
         seasonStart: start,
-        now: DateTime(2026, 12, 20, 21),
+        now: DateTime(2026, 12, 23, 21),
         rounds: 34,
         resolved: {},
       ),
@@ -32,7 +32,7 @@ void main() {
     expect(
       dueRound(
         seasonStart: start,
-        now: DateTime(2026, 12, 23, 21, 30),
+        now: DateTime(2026, 12, 26, 21, 30),
         rounds: 34,
         resolved: {1, 2},
       ),
@@ -44,7 +44,7 @@ void main() {
     expect(
       dueRound(
         seasonStart: start,
-        now: DateTime(2026, 12, 25, 22),
+        now: DateTime(2026, 12, 28, 22),
         rounds: 34,
         resolved: {1},
       ),
