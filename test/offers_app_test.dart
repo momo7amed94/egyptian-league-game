@@ -161,6 +161,8 @@ void main() {
     expect(chain.status, OfferStatus.accepted);
   });
 
+  playerPageTests();
+
   test('buying outright and negotiating cannot both land on one player', () async {
     final s = await fresh();
     final p = otherPlayer(s);
@@ -182,5 +184,45 @@ void main() {
     s.pruneOffers();
     expect(s.outgoingOffers, isEmpty);
     expect(s.liveOfferFor(p.id), isNull);
+  });
+}
+
+void playerPageTests() {
+  test('a player page can offer, and can buy only when there is a price',
+      () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.budget = 90000000;
+    s.offers.clear();
+    final rival = s.clubs.firstWhere((c) => c.id != s.club!.id);
+    final p = rival.players.first;
+
+    expect(s.isMine(p.id), isFalse);
+    expect(s.listingFor(p.id), isNull);
+    // nobody put a price on him, so there is nothing to buy outright
+    expect(await s.buyListed(p), 'NOT_LISTED');
+    // an offer is always possible on another club's player
+    expect(await s.placeOffer(p, clubValuation(s.marketValue(p))), 'DONE');
+    expect(s.club!.players.any((x) => x.id == p.id), isTrue);
+
+    // once he is mine there is neither an offer nor a purchase to make
+    expect(s.isMine(p.id), isTrue);
+    expect(await s.buyListed(p), 'MINE');
+  });
+
+  test('a listed player is bought at his listed price from his page', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.budget = 90000000;
+    s.offers.clear();
+    final rival = s.clubs.firstWhere((c) => c.id != s.club!.id);
+    final p = rival.players.first;
+    final price = s.marketValue(p);
+    s.market.add(Listing(p.id, rival.id, price, 3));
+    expect(s.listingFor(p.id), isNotNull);
+    final before = s.budget;
+    expect(await s.buyListed(p), 'DONE');
+    expect(s.budget, before - price);
+    expect(s.club!.players.any((x) => x.id == p.id), isTrue);
   });
 }

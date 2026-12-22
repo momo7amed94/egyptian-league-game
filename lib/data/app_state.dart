@@ -1368,6 +1368,30 @@ class AppState extends ChangeNotifier {
     return 'DONE';
   }
 
+  /// The market row for a player, if he is on the list. Only a listed player
+  /// has a price to buy at, so only he can be bought outright.
+  Listing? listingFor(String playerId) {
+    for (final l in market) {
+      if (l.playerId == playerId) return l;
+    }
+    return null;
+  }
+
+  /// True when the player already wears this club's shirt: no offer and no
+  /// purchase, only his own page.
+  bool isMine(String playerId) =>
+      club?.players.any((p) => p.id == playerId) ?? false;
+
+  /// Buys a player at his listed price, from wherever the manager is looking
+  /// at him — the market, the scorers, the stats tabs. A player with no price
+  /// on him cannot be bought outright: he is reached with an offer instead.
+  Future<String> buyListed(Player p) async {
+    if (isMine(p.id)) return 'MINE';
+    final listing = listingFor(p.id);
+    if (listing == null) return 'NOT_LISTED';
+    return requestBuy(listing);
+  }
+
   /// Asks the server to buy a listed player for this club. The demo keeps the
   /// local offer; with Firebase the phone only asks and the server settles.
   Future<String> requestBuy(Listing l) async {
