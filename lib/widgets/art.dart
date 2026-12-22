@@ -23,7 +23,7 @@ class Icon3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = Color.lerp(color, C.cream, 0.42)!;
+    final light = Color.lerp(color, Colors.white, 0.42)!;
     final dark = Color.lerp(color, Colors.black, 0.30)!;
     final radius = size * 0.32;
     final chip = Stack(
@@ -71,8 +71,8 @@ class Icon3D extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          C.cream.withValues(alpha: 0.55),
-                          C.cream.withValues(alpha: 0.02),
+                          Colors.white.withValues(alpha: 0.55),
+                          Colors.white.withValues(alpha: 0.02),
                         ],
                       ),
                     ),
@@ -109,7 +109,7 @@ class Icon3D extends StatelessWidget {
                       ),
                       Icon(icon,
                           size: size * 0.52,
-                          color: C.surface,
+                          color: Colors.white,
                           shadows: [
                             Shadow(
                                 color: Colors.black.withValues(alpha: 0.25),
@@ -150,7 +150,7 @@ class Icon3D extends StatelessWidget {
                       fontSize: 11,
                       height: 1.0,
                       fontWeight: FontWeight.w800,
-                      color: C.cream)),
+                      color: Colors.white)),
             ),
           ),
       ],
@@ -193,179 +193,137 @@ class _StadiumPainter extends CustomPainter {
     final h = size.height;
     final rect = Rect.fromLTWH(0, 0, w, h);
 
+    // sky and floodlight glow
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF05040B), Color(0xFF1A1030)],
+          colors: [Color(0xFF04182B), Color(0xFF0A2A4A)],
+        ).createShader(rect),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -0.85),
+          radius: 1.1,
+          colors: [
+            const Color(0xFF7FC8FF).withValues(alpha: dark ? 0.10 : 0.12),
+            Colors.transparent,
+          ],
         ).createShader(rect),
     );
 
-    final cx = w / 2;
-    final cy = h * 0.40;
-    final pitchW = w * 0.58;
-    final pitchH = h * 0.34;
-
-    // night sky stars
-    final starRnd = math.Random(11);
-    for (var i = 0; i < 90; i++) {
-      final sx = starRnd.nextDouble() * w;
-      final sy = starRnd.nextDouble() * h * 0.55;
-      canvas.drawCircle(
-        Offset(sx, sy),
-        0.5 + starRnd.nextDouble() * 0.7,
-        Paint()..color = const Color(0xFFEFE7DA).withValues(alpha: 0.16),
+    // stands
+    final standTop = h * 0.06;
+    final standBottom = h * 0.42;
+    canvas.drawRect(
+      Rect.fromLTRB(0, standTop, w, standBottom),
+      Paint()..color = const Color(0xFF0A2A4A),
+    );
+    for (var i = 0; i < 5; i++) {
+      final y = standTop + (standBottom - standTop) * (i / 5);
+      canvas.drawRect(
+        Rect.fromLTRB(0, y, w, y + (standBottom - standTop) / 5),
+        Paint()
+          ..color = Color.lerp(const Color(0xFF0A2A4A), const Color(0xFF14446B),
+              i / 5)!,
+      );
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(w, y),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.05)
+          ..strokeWidth = 1,
       );
     }
-
-    // stadium bowl: outer tiers first, then inner ones on top
-    const tiers = 6;
-    for (var i = tiers; i >= 1; i--) {
-      final grow = 1.05 + i * 0.115;
-      final tier = Rect.fromCenter(
-        center: Offset(cx, cy),
-        width: pitchW * grow,
-        height: pitchH * grow,
-      );
-      canvas.drawOval(
-        tier,
-        Paint()
-          ..color = Color.lerp(
-              const Color(0xFF160F26), const Color(0xFF402B5E), 1 - i / tiers)!,
-      );
-      canvas.drawOval(
-        tier,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1
-          ..color = const Color(0xFF8A66B8).withValues(alpha: 0.45),
-      );
-    }
-
-    // crowd dots packed inside the stands band
-    final rnd = math.Random(7);
-    for (var i = 0; i < 1400; i++) {
-      final a = rnd.nextDouble() * 6.28318;
-      final r = 1.14 + rnd.nextDouble() * 0.92;
-      final x = cx + math.cos(a) * (pitchW * 0.5) * r;
-      final y = cy + math.sin(a) * (pitchH * 0.5) * r;
-      if (x < 2 || x > w - 2 || y < 2 || y > h - 2) continue;
+    // crowd speckle
+    final rnd = math.Random(11);
+    for (var i = 0; i < 320; i++) {
+      final x = rnd.nextDouble() * w;
+      final y = standTop + rnd.nextDouble() * (standBottom - standTop);
       final c = [
         const Color(0xFFFFE9A8),
-        const Color(0xFFCFE3FF),
+        const Color(0xFFBFD8F2),
         const Color(0xFFE8A0A0),
-        const Color(0xFFC79BF0),
-        const Color(0xFF9BE7C4),
-      ][rnd.nextInt(5)];
+      ][rnd.nextInt(3)];
       canvas.drawCircle(
-          Offset(x, y), 0.55 + rnd.nextDouble() * 0.8, Paint()..color = c.withValues(alpha: 0.42));
+        Offset(x, y),
+        1.1 + rnd.nextDouble() * 1.2,
+        Paint()..color = c.withValues(alpha: 0.30),
+      );
     }
 
-    // four floodlight towers
-    for (final corner in [
-      Offset(w * 0.045, h * 0.06),
-      Offset(w * 0.955, h * 0.06),
-      Offset(w * 0.045, h * 0.94),
-      Offset(w * 0.955, h * 0.94),
-    ]) {
-      final up = corner.dy < h * 0.5;
-      canvas.drawRect(
-        Rect.fromLTWH(corner.dx - 1.3, up ? corner.dy : corner.dy - h * 0.10, 2.6, h * 0.10),
-        Paint()..color = const Color(0xFF2A2036),
-      );
-      final head = Offset(corner.dx, up ? corner.dy : corner.dy - h * 0.10);
-      canvas.drawCircle(
-        head,
-        w * 0.06,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              const Color(0xFFFFF6D6).withValues(alpha: 0.26),
-              Colors.transparent,
-            ],
-          ).createShader(Rect.fromCircle(center: head, radius: w * 0.06)),
-      );
-      canvas.drawCircle(head, 2.4, Paint()..color = const Color(0xFFFFF6D6));
-    }
-
-    // pitch with perspective: narrower at the far end
-    final pitchTop = cy - pitchH / 2;
-    final pitchBottom = cy + pitchH / 2;
-    final farHalf = pitchW * 0.32;
-    final nearHalf = pitchW * 0.70;
-    final path = Path()
-      ..moveTo(cx - farHalf, pitchTop)
-      ..lineTo(cx + farHalf, pitchTop)
-      ..lineTo(cx + nearHalf, pitchBottom)
-      ..lineTo(cx - nearHalf, pitchBottom)
-      ..close();
-    canvas.save();
-    canvas.clipPath(path);
+    // pitch in perspective
+    final pitchTop = standBottom;
+    final pitch = Rect.fromLTRB(0, pitchTop, w, h);
     canvas.drawRect(
-      Rect.fromLTRB(0, pitchTop, w, pitchBottom),
+      pitch,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1C6E36), Color(0xFF39B45C)],
-        ).createShader(Rect.fromLTRB(0, pitchTop, w, pitchBottom)),
+          colors: [Color(0xFF1E7A3A), Color(0xFF2E9E4F)],
+        ).createShader(pitch),
     );
-    const stripes = 7;
+    // mowing stripes that widen towards the camera
+    final stripes = 12;
     for (var i = 0; i < stripes; i++) {
       if (i.isEven) continue;
-      final y0 = pitchTop + (pitchBottom - pitchTop) * (i / stripes);
-      final y1 = pitchTop + (pitchBottom - pitchTop) * ((i + 1) / stripes);
-      canvas.drawRect(Rect.fromLTRB(0, y0, w, y1), Paint()..color = const Color(0x14FFFFFF));
+      final t0 = i / stripes;
+      final t1 = (i + 1) / stripes;
+      final inset0 = w * 0.10 * (1 - t0);
+      final inset1 = w * 0.10 * (1 - t1);
+      final path = Path()
+        ..moveTo(w * t0 + inset0, pitchTop)
+        ..lineTo(w * t1 + inset1, pitchTop)
+        ..lineTo(w * t1, h)
+        ..lineTo(w * t0, h)
+        ..close();
+      canvas.drawPath(path, Paint()..color = const Color(0x18FFFFFF));
     }
-    canvas.restore();
-
     final line = Paint()
-      ..color = const Color(0xE6FFFFFF)
+      ..color = Colors.white.withValues(alpha: 0.30)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.drawPath(path, line);
-    final midY = (pitchTop + pitchBottom) / 2;
-    final midHalf = (farHalf + nearHalf) / 2;
-    canvas.drawLine(Offset(cx - midHalf, midY), Offset(cx + midHalf, midY), line);
+      ..strokeWidth = 1.6;
+    canvas.drawLine(Offset(0, pitchTop), Offset(w, pitchTop), line);
+    // halfway line and centre circle
+    canvas.drawLine(Offset(w / 2, pitchTop), Offset(w / 2, h), line);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx, midY),
-        width: pitchW * 0.22,
-        height: pitchH * 0.30,
+        center: Offset(w / 2, pitchTop + (h - pitchTop) * 0.45),
+        width: w * 0.42,
+        height: (h - pitchTop) * 0.55,
       ),
       line,
     );
-    // near penalty box + goal
-    final boxTop = pitchBottom - (pitchBottom - pitchTop) * 0.30;
+    // penalty boxes
     canvas.drawPath(
       Path()
-        ..moveTo(cx - nearHalf * 0.60, boxTop)
-        ..lineTo(cx + nearHalf * 0.60, boxTop)
-        ..lineTo(cx + nearHalf * 0.70, pitchBottom)
-        ..lineTo(cx - nearHalf * 0.70, pitchBottom)
+        ..moveTo(0, pitchTop + (h - pitchTop) * 0.10)
+        ..lineTo(w * 0.13, pitchTop + (h - pitchTop) * 0.26)
+        ..lineTo(w * 0.13, h)
+        ..lineTo(0, h)
         ..close(),
       line,
     );
-    canvas.drawRect(
-      Rect.fromLTRB(cx - nearHalf * 0.22, pitchBottom - 2, cx + nearHalf * 0.22, pitchBottom),
-      Paint()..color = const Color(0xCCFFFFFF),
-    );
-    // far penalty box
-    final farBoxBottom = pitchTop + (pitchBottom - pitchTop) * 0.20;
     canvas.drawPath(
       Path()
-        ..moveTo(cx - farHalf * 0.52, pitchTop)
-        ..lineTo(cx + farHalf * 0.52, pitchTop)
-        ..lineTo(cx + farHalf * 0.60, farBoxBottom)
-        ..lineTo(cx - farHalf * 0.60, farBoxBottom)
+        ..moveTo(w, pitchTop + (h - pitchTop) * 0.10)
+        ..lineTo(w * 0.87, pitchTop + (h - pitchTop) * 0.26)
+        ..lineTo(w * 0.87, h)
+        ..lineTo(w, h)
         ..close(),
       line,
     );
+
+    if (dark) {
+      canvas.drawRect(rect, Paint()..color = const Color(0x66031829));
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _StadiumPainter old) => old.dark != dark;
+  bool shouldRepaint(covariant _StadiumPainter oldDelegate) => oldDelegate.dark != dark;
 }
-

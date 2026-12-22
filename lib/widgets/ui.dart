@@ -85,7 +85,7 @@ class _Column extends StatelessWidget {
       shaderCallback: (rect) => const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [C.cream, C.cream, Colors.transparent],
+        colors: [Colors.white, Colors.white, Colors.transparent],
         stops: [0.0, 0.90, 1.0],
       ).createShader(rect),
       blendMode: BlendMode.dstIn,
@@ -180,7 +180,7 @@ class MoneyPill extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFF2C230), Color(0xFFF2C230)],
+          colors: [Color(0xFFFFE15C), Color(0xFFE3B341)],
         ),
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: const Color(0x33FFFFFF)),
@@ -200,11 +200,11 @@ class MoneyPill extends StatelessWidget {
               color: Color(0x33FFFFFF),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.payments, size: 13, color: C.cream),
+            child: const Icon(Icons.payments, size: 13, color: Colors.white),
           ),
           const SizedBox(width: 6),
           Text(egpShort(amount),
-              style: numStyle(size: 15, weight: FontWeight.w700, color: C.cream)),
+              style: numStyle(size: 15, weight: FontWeight.w700, color: Colors.white)),
         ],
       ),
     );

@@ -63,11 +63,11 @@ class NotificationsScreen extends StatelessWidget {
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF281E37),
+                  color: const Color(0xFFE9F2FB),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.notifications_active,
-                    size: 18, color: Color(0xFFB071E8)),
+                    size: 18, color: Color(0xFF1396E6)),
               ),
               title: AppState.I.arabic ? n.titleAr : n.titleEn,
               note: AppState.I.arabic ? n.bodyAr : n.bodyEn,

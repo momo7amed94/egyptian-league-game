@@ -4,35 +4,40 @@ import 'package:flutter/material.dart';
 /// (design-tokens-ar.md). Mock-up pixels are divided by ~2.75 for logical
 /// layout, and no text drops below 15 logical px.
 class C {
-  static const bg = Color(0xFF12101A);
-  static const bgTop = Color(0xFF241338);
-  static const surface = Color(0xFF1A1821);
-  static const surface2 = Color(0xFF281E37);
-  static const cardBorder = Color(0xFF433F44);
-  static const rowDivider = Color(0xFF333037);
-  static const barBorder = Color(0xFF504C50);
-  static const inputBorder = Color(0xFF4B484C);
+  // Palette measured off the approved reference screens: a bright blue page,
+  // white lists, one dark navy bar on top, gold only for medals and stars.
+  static const bg = Color(0xFF005BB4);        // page blue
+  static const bgTop = Color(0xFF006DCF);     // page blue, lighter
+  static const surface = Color(0xFFFFFFFF);   // white card
+  static const surface2 = Color(0xFFE9F2FB);  // light blue block
+  static const statusCard = Color(0xFF1396E6); // featured card
+  static const cardBorder = Color(0xFFCFE0F0);
+  static const rowDivider = Color(0xFFDCE8F4);
+  static const barBorder = Color(0xFF0A3A5C);
+  static const inputBorder = Color(0xFFB9CFE4);
 
-  static const accent = Color(0xFF68299E);
-  static const accentSoft = Color(0xFFB071E8);
-  static const accentDeep = Color(0xFF2A0F3E);
+  static const topBar = Color(0xFF052239);    // the only dark bar
 
-  static const cream = Color(0xFFEFE7DA);
-  static const muted = Color(0xFFB1ABA4);
-  static const faint = Color(0xFF807C7A);
-  static const faintest = Color(0xFF6A6667);
+  static const accent = Color(0xFFC9A227);     // gold, medals and stars
+  static const accentSoft = Color(0xFFFFDA32); // yellow icons
+  static const accentDeep = Color(0xFF1396E6); // featured blue
 
-  static const badgeBg = Color(0xFF2B203B);
-  static const badgeBorder = Color(0xFF543971);
-  static const badgeText = Color(0xFFD9B8FA);
+  static const cream = Color(0xFF043B6E);      // body text on white
+  static const muted = Color(0xFF4A6B8A);
+  static const faint = Color(0xFF7A93AC);
+  static const faintest = Color(0xFF9DB0C4);
 
-  static const selected = Color(0xFF281E37);
-  static const green = Color(0xFF9BE7C4);
-  static const red = Color(0xFFF0A6A6);
-  static const warning = Color(0xFFF2C230);
+  static const badgeBg = Color(0xFFFFF6D6);
+  static const badgeBorder = Color(0xFFE8C86A);
+  static const badgeText = Color(0xFF8A6A00);
 
-  static const tabActive = Color(0xFFB071E8);
-  static const tabIdle = Color(0xFF757170);
+  static const selected = Color(0xFFDCEEFF);
+  static const green = Color(0xFF2FBF4F);      // primary button
+  static const red = Color(0xFFE5484D);
+  static const warning = Color(0xFFFFDA32);    // yellow
+
+  static const tabActive = Color(0xFF005BB4);
+  static const tabIdle = Color(0xFF4A6B8A);
 
   // kept for call sites that still reference the old names
   static const gold = accent;
@@ -40,12 +45,6 @@ class C {
   static const goldDeep = accentDeep;
   static const line = cardBorder;
   static const amber = warning;
-
-  // aliases the current screens use (mapped onto the original tokens)
-  static const topBar = accentDeep;
-  static const danger = red;
-  static const bgDeep = bgTop;
-  static const surface3 = surface2;
 }
 
 Color ratingColor(int? r) {

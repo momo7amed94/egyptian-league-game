@@ -253,8 +253,8 @@ class _LeagueTabsState extends State<LeagueTabs> {
   Widget _rankBadge(int rank) {
     final medal = switch (rank) {
       1 => const Color(0xFFD9B45B),
-      2 => const Color(0xFFB1ABA4),
-      3 => const Color(0xFFF2C230),
+      2 => const Color(0xFFBFC5CC),
+      3 => const Color(0xFFC58A5A),
       _ => null,
     };
     return Container(

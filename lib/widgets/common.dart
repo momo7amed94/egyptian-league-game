@@ -19,7 +19,7 @@ class AppBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF241338), Color(0xFF12101A)],
+          colors: [Color(0xFF006DCF), Color(0xFF005BB4)],
         ),
       ),
       child: child,
@@ -33,13 +33,13 @@ class _PitchGlow extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = C.cream.withValues(alpha: 0.045)
+      ..color = Colors.white.withValues(alpha: 0.045)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final c = Offset(size.width / 2, size.height / 2);
     canvas.drawLine(Offset(0, c.dy), Offset(size.width, c.dy), line);
     canvas.drawCircle(c, size.height * 0.34, line);
-    canvas.drawCircle(c, 3, Paint()..color = C.cream.withValues(alpha: 0.06));
+    canvas.drawCircle(c, 3, Paint()..color = Colors.white.withValues(alpha: 0.06));
     final box = Rect.fromCenter(
         center: c, width: size.height * 0.9, height: size.height * 0.75);
     canvas.drawRect(box, line);
@@ -273,7 +273,7 @@ class ClubBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: C.surface,
+        color: Colors.white,
         shape: BoxShape.circle,
         border: Border.all(color: const Color(0xFF2A3A57), width: 1),
       ),
@@ -424,12 +424,12 @@ class CardBox extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF1A1821), Color(0xFF281E37)],
+                colors: [Color(0xFFFFFFFF), Color(0xFFF2F6FA)],
               )
             : null,
         color: color,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF433F44)),
+        border: Border.all(color: const Color(0xFFE1E8F0)),
         boxShadow: const [
           BoxShadow(color: Color(0x2E000000), blurRadius: 18, offset: Offset(0, 6)),
           BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
@@ -458,12 +458,12 @@ class GoldButton extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF68299E), Color(0xFF4B1C74)],
+                  colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
                 )
               : null,
           color: enabled ? null : C.surface2,
           border: Border.all(
-              color: enabled ? const Color(0xFF4B1C74) : C.inputBorder),
+              color: enabled ? const Color(0xFF146B31) : C.inputBorder),
           boxShadow: enabled
               ? const [
                   BoxShadow(
@@ -481,7 +481,7 @@ class GoldButton extends StatelessWidget {
                   style: ts(
                       size: 15,
                       weight: FontWeight.w800,
-                      color: enabled ? C.cream : C.muted)),
+                      color: enabled ? Colors.white : C.muted)),
             ),
           ),
         ),
