@@ -19,7 +19,7 @@ String requiredEnv(String name) {
 
 Future<void> main(List<String> args) async {
   if (args.length != 1 ||
-      !['--check', '--resolve', '--transfers', '--economy'].contains(args.single)) {
+      !['--check', '--resolve', '--transfers', '--economy', '--count', '--wipe'].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
     return;
@@ -289,6 +289,59 @@ Future<void> main(List<String> args) async {
           if (row is Map && row['document'] is Map)
             (row['document'] as Map).cast<String, dynamic>(),
       ];
+    }
+
+    if (args.single == '--count' || args.single == '--wipe') {
+      // The launch wipe: every trace of the trial season, and nothing that is
+      // part of the game itself. Reference clubs and players are never touched.
+      final targets = <String>[
+        'clubs',
+        'season/current',
+        'leagues/$season/clubs',
+        'leagues/$season/managers',
+        'leagues/$season/lineup_rounds',
+        'leagues/$season/matches',
+        'leagues/$season/resolved_rounds',
+        'leagues/$season/listings',
+        'leagues/$season/purchase_intents',
+        'leagues/$season/transfers',
+        'leagues/$season/cup_settlements',
+        'leagues/$season/resolver',
+        'leagues/$season/rounds',
+      ];
+      final report_ = <String>[];
+      for (final path in targets) {
+        final listed = await request(
+          http,
+          'GET',
+          url('$db/$path'),
+          token: token,
+          missingOK: true,
+          label: 'List $path',
+        );
+        final docs = (listed?['documents'] as List? ?? const [])
+            .map((d) => (d['name'] as String).split('/documents/').last)
+            .toList();
+        if (args.single == '--count') {
+          report_.add('$path: ${docs.length}');
+          continue;
+        }
+        var gone = 0;
+        for (final name in docs) {
+          await request(
+            http,
+            'DELETE',
+            url('$db/$name'),
+            token: token,
+            missingOK: true,
+            label: 'Delete $name',
+          );
+          gone++;
+        }
+        report_.add('$path: ${docs.length} -> 0 (deleted $gone)');
+      }
+      stdout.writeln(report_.join('\n'));
+      return report(false, args.single == '--count' ? 'Counted' : 'Wiped');
     }
 
     if (args.single == '--economy') {

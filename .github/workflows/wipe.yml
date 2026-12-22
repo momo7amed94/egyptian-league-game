@@ -1,0 +1,38 @@
+name: wipe
+
+# One-off: clears the trial season before launch. Keeps the game's reference
+# clubs and players. Dispatched by hand, never on a schedule.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'count or wipe'
+        required: true
+        default: 'count'
+
+permissions:
+  contents: read
+
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.14.3
+      - name: Install the engine package
+        working-directory: packages/engine
+        run: dart pub get
+      - name: Count or wipe
+        working-directory: packages/engine
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          SEASON_ID: ${{ vars.SEASON_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: dart run bin/pending_round.dart --${{ inputs.mode }}
