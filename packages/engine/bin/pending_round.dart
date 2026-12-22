@@ -456,18 +456,28 @@ Future<void> main(List<String> args) async {
           continue;
         }
         var gone = 0;
+        final refused = <String>[];
         for (final name in docs) {
-          await request(
-            http,
-            'DELETE',
-            url('$db/$name'),
-            token: token,
-            missingOK: true,
-            label: 'Delete $name',
-          );
-          gone++;
+          try {
+            await request(
+              http,
+              'DELETE',
+              url('$db/$name'),
+              token: token,
+              missingOK: true,
+              label: 'Delete $name',
+            );
+            gone++;
+          } on Object {
+            // A path the rules close to deletion is listed, not fatal: the
+            // wipe still clears everything else and says what it could not.
+            refused.add(name.split('/').last);
+          }
         }
-        report_.add('$path: ${docs.length} -> 0 (deleted $gone)');
+        report_.add(
+          '$path: ${docs.length} -> ${docs.length - gone} (deleted $gone'
+          '${refused.isEmpty ? '' : ', refused ${refused.length}: ${refused.join(', ')}'})',
+        );
       }
       stdout.writeln(report_.join('\n'));
       return report(false, args.single == '--count' ? 'Counted' : 'Wiped');
