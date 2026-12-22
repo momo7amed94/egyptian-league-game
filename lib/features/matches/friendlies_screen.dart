@@ -425,7 +425,7 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 9, 12, 6),
                       child: Text(
-                        S.t('وديات النهاردة', "Today's friendlies"),
+                        S.t('وديات الجولة', "This round's friendlies"),
                         style: ts(size: 16, weight: FontWeight.w700),
                       ),
                     ),
@@ -434,7 +434,7 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                         child: Text(
-                          S.t('مفيش وديات النهاردة', 'No friendlies yet today'),
+                          S.t('مفيش وديات في الجولة دي', 'No friendlies this round yet'),
                           style: ts(
                             size: 15,
                             weight: FontWeight.w700,
@@ -476,7 +476,7 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                           _fact(
                             Icons.payments_outlined,
                             S.t(
-                              '١٠٬٠٠٠ عملة لكل ودية',
+                              '10,000 عملة لكل ودية',
                               '10,000 coins a friendly',
                             ),
                           ),
