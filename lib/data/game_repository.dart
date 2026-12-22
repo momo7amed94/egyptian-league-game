@@ -64,6 +64,10 @@ class GameState {
   final List<String> sold;
   final String? seasonStart;
   final String? lastPlayedDay;
+  /// الوديات: اليوم اللي بيتحسب عليه السقف، وعدد اللي اتلعب فيه، وسجل النتايج.
+  final String? friendliesDay;
+  final int friendliesToday;
+  final List<String> friendlyLog;
   final int lastTickDayNo;
   final int lastOfficialRound;
   final bool matchWatched;
@@ -138,6 +142,9 @@ class GameState {
     this.sold = const [],
     this.seasonStart,
     this.lastPlayedDay,
+    this.friendliesDay,
+    this.friendliesToday = 0,
+    this.friendlyLog = const [],
     this.lastTickDayNo = 0,
     this.lastOfficialRound = 0,
     this.matchWatched = false,
@@ -195,6 +202,9 @@ class GameState {
     List<String>? sold,
     String? seasonStart,
     String? lastPlayedDay,
+    String? friendliesDay,
+    int? friendliesToday,
+    List<String>? friendlyLog,
     int? lastTickDayNo,
     int? lastOfficialRound,
     bool? matchWatched,
@@ -246,6 +256,9 @@ class GameState {
     sold: sold ?? this.sold,
     seasonStart: seasonStart ?? this.seasonStart,
     lastPlayedDay: lastPlayedDay ?? this.lastPlayedDay,
+    friendliesDay: friendliesDay ?? this.friendliesDay,
+    friendliesToday: friendliesToday ?? this.friendliesToday,
+    friendlyLog: friendlyLog ?? this.friendlyLog,
     lastTickDayNo: lastTickDayNo ?? this.lastTickDayNo,
     lastOfficialRound: lastOfficialRound ?? this.lastOfficialRound,
     matchWatched: matchWatched ?? this.matchWatched,
@@ -600,6 +613,10 @@ class GameRepository {
         ),
         seasonStart: d['season_start'] as String?,
         lastPlayedDay: d['last_played_day'] as String?,
+        friendliesDay: d['friendlies_day'] as String?,
+        friendliesToday: (d['friendlies_today'] as num?)?.toInt() ?? 0,
+        friendlyLog: (d['friendly_log'] as List?)?.map((e) => '$e').toList() ??
+            const [],
         lastTickDayNo: (d['last_tick_day'] as num?)?.toInt() ?? 0,
         lastOfficialRound: (d['last_official_round'] as num?)?.toInt() ?? 0,
         matchWatched: (d['match_watched'] as bool?) ?? false,
@@ -709,6 +726,9 @@ class GameRepository {
         'boosts': s.boosts,
         'season_start': s.seasonStart,
         'last_played_day': s.lastPlayedDay,
+        'friendlies_day': s.friendliesDay,
+        'friendlies_today': s.friendliesToday,
+        'friendly_log': s.friendlyLog,
         'last_tick_day': s.lastTickDayNo,
         'last_official_round': s.lastOfficialRound,
         'match_watched': s.matchWatched,

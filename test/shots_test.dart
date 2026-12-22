@@ -16,6 +16,7 @@ import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 import 'package:egyptleague/features/team/tactics_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/team/squad_screen.dart';
+import 'package:egyptleague/features/matches/friendlies_screen.dart';
 import 'package:egyptleague/widgets/common.dart';
 import 'package:egyptleague/features/shell/app_shell.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
@@ -354,6 +355,36 @@ void main() {
       matchesGoldenFile('goldens/squad_empty.png'),
     );
   });
+
+  for (final size in const [
+    Size(844, 390),
+    Size(1112, 834),
+    Size(1280, 900),
+  ]) {
+    testWidgets('shot: friendlies at ${size.width.toInt()}x${size.height.toInt()}',
+        (t) async {
+      final s0 = AppState.I;
+      final c = s0.clubById(57439);
+      if (c != null) s0.club = c;
+      s0.lineup.clear();
+      s0.fillLineupByPosition();
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1.0;
+      await t.pumpWidget(_wrap(const FriendliesScreen()));
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      });
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      await expectLater(
+        find.byType(FriendliesScreen),
+        matchesGoldenFile(
+          'goldens/friendlies_${size.width.toInt()}x${size.height.toInt()}.png',
+        ),
+      );
+    });
+  }
 
   for (final size in const [
     Size(844, 390),

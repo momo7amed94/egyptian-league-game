@@ -1904,6 +1904,56 @@ class AppState extends ChangeNotifier {
   final Map<String, MatchResult> results = {};
   int currentRound = 1;
   String? lastPlayedDay;
+
+  /// الوديات (٢٢ ديسمبر ٢٠٢٦): مجانية، بلا مخاطر، ٣ في اليوم، مش خصم الجولة.
+  static const int friendliesPerDay = 3;
+  String? friendliesDay;
+  int friendliesToday = 0;
+  /// سجل الوديات: 'اليوم|خصم|أهدافي|أهدافه'
+  final List<String> friendlyLog = [];
+
+  int get friendliesLeft =>
+      friendliesDay == todayKey ? (friendliesPerDay - friendliesToday).clamp(0, friendliesPerDay) : friendliesPerDay;
+
+  bool friendlyPlayedToday(int clubId) =>
+      friendliesDay == todayKey &&
+      friendlyLog.any((e) => e.split('|')[0] == todayKey && e.split('|')[1] == '$clubId');
+
+  /// الخصوم المتاحين: أندية الدوري ما عدا نادي المدير وخصم الجولة.
+  List<Club> get friendlyOpponents {
+    final me = club?.id;
+    final foe = myFixture;
+    final skip = <int>{
+      if (me != null) me,
+      if (foe != null) ...[foe.homeId, foe.awayId],
+    };
+    return clubs.where((c) => !skip.contains(c.id)).toList();
+  }
+
+  /// ودية بضغطة: بتحسب بنفس محرك الماتش، بلا مخاطر — مفيش إصابات ولا كروت
+  /// ولا تأثير على الجدول أو النقاط.
+  MatchResult? playFriendly(int opponentId) {
+    final c = club;
+    if (c == null) return null;
+    if (friendliesLeft <= 0 || friendlyPlayedToday(opponentId)) return null;
+    if (startingXI.length < 11) return null;
+    final res = simulateRound(
+      roundInputFor([Fixture(0, c.id, opponentId)], roundNo: 0),
+    ).first;
+    if (friendliesDay != todayKey) {
+      friendliesDay = todayKey;
+      friendliesToday = 0;
+    }
+    friendliesToday++;
+    friendlyLog.insert(
+      0,
+      '$todayKey|$opponentId|${res.homeId == c.id ? res.homeGoals : res.awayGoals}|'
+      '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
+    );
+    notifyListeners();
+    _persist();
+    return res;
+  }
   int lastTickDayNo = 0;
   int lastOfficialRound = 0;
   DateTime? seasonStart; // day 1 of the season (first preparation day)
@@ -3384,6 +3434,9 @@ class AppState extends ChangeNotifier {
       sold: sold.toList(),
       seasonStart: seasonStart?.toIso8601String(),
       lastPlayedDay: lastPlayedDay,
+      friendliesDay: friendliesDay,
+      friendliesToday: friendliesToday,
+      friendlyLog: List<String>.from(friendlyLog),
       lastTickDayNo: lastTickDayNo,
       lastOfficialRound: lastOfficialRound,
       matchWatched: matchWatched,
@@ -3414,6 +3467,11 @@ class AppState extends ChangeNotifier {
     currentRound = g.round;
     lastOfficialRound = g.lastOfficialRound;
     lastPlayedDay = g.lastPlayedDay;
+    friendliesDay = g.friendliesDay;
+    friendliesToday = g.friendliesToday;
+    friendlyLog
+      ..clear()
+      ..addAll(g.friendlyLog);
     if (lastTickDayNo == 0) {
       lastTickDayNo = g.lastTickDayNo > 0 ? g.lastTickDayNo : seasonDay;
     }

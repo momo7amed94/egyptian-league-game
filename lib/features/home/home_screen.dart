@@ -14,6 +14,7 @@ import '../market/market_screen.dart';
 import '../market/scout_screen.dart';
 import '../team/formation_screen.dart';
 import '../team/squad_screen.dart';
+import '../matches/friendlies_screen.dart';
 import '../team/training_screen.dart';
 
 /// The manager's home: one thing in charge (the next match), then the three
@@ -323,6 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = <(IconData, String, String, Widget)>[
       (Icons.sports_soccer, 'الماتشات', 'Matches', const MatchesScreen()),
       (Icons.groups, 'الفريق', 'Team', const SquadScreen()),
+      (Icons.sports_soccer, 'الوديات', 'Friendlies', const FriendliesScreen()),
       (Icons.dashboard_customize, 'التشكيل', 'Line-up', const FormationScreen()),
       (Icons.fitness_center, 'التدريب', 'Training', const TrainingScreen()),
       (Icons.leaderboard, 'الدوري', 'League', const LeagueScreen()),
