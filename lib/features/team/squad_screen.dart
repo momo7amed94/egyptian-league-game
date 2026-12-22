@@ -230,14 +230,13 @@ class _SquadScreenState extends State<SquadScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 132),
+                    constraints: const BoxConstraints(maxWidth: 152),
                     child: Text(
                       p == null
                           ? S.t('اختر', 'Pick')
-                          : takeChars(s.arabic ? p.ar : p.en, 12),
-                      maxLines: 1,
+                          : takeChars(s.arabic ? p.ar : p.en, 20),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      softWrap: false,
                       textAlign: TextAlign.center,
                       style: ts(size: 15, weight: FontWeight.w700, height: 1.2),
                     ),
