@@ -124,7 +124,7 @@ List<MenuSection> menuSections() => [
 List<MenuEntry> menuFooter() => [
       MenuEntry('home', Icons.home_outlined, 'الرئيسية', 'Home',
           () => const SizedBox.shrink()),
-      MenuEntry('league', Icons.leaderboard_outlined, 'الجدول', 'League table',
+      MenuEntry('league', Icons.leaderboard_outlined, 'الإحصائيات', 'Statistics',
           () => const LeagueTabsScreen()),
       MenuEntry('cup', Icons.emoji_events_outlined, 'الكأس', 'Cup',
           () => const CupScreen()),
