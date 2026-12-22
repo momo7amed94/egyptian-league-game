@@ -16,7 +16,7 @@ class FriendliesScreen extends StatefulWidget {
 
 /// تكلفة الودية ومقدار التطوير لسه مستنيين قرار محمد (٢٢ ديسمبر ١١:٠٠).
 /// لحد ما يوصلوا: مفيش لعب، والشاشة بتعرض حالة القاعدة بس.
-const bool friendlyNumbersPending = true;
+const bool friendlyNumbersPending = false;
 
 class _FriendliesScreenState extends State<FriendliesScreen> {
   final _list = ScrollController();
@@ -476,15 +476,15 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                           _fact(
                             Icons.payments_outlined,
                             S.t(
-                              'مبلغ ثابت لكل ودية',
-                              'A fixed fee per friendly',
+                              '١٠٬٠٠٠ عملة لكل ودية',
+                              '10,000 coins a friendly',
                             ),
                           ),
                           _fact(
-                            Icons.hourglass_empty,
+                            Icons.trending_down,
                             S.t(
-                              'المبلغ ومقدار التطوير لسه بيتحددوا',
-                              'The fee and the gain are not set yet',
+                              'العائد بيقل مع كل ودية في نفس الجولة',
+                              'The return drops with each friendly in a round',
                             ),
                           ),
                         ],

@@ -1945,10 +1945,12 @@ class AppState extends ChangeNotifier {
   int currentRound = 1;
   String? lastPlayedDay;
 
-  /// الوديات (٢٢ ديسمبر ٢٠٢٦، آخر تعديل ١١:٠٤): مباراة واحدة في اليوم مع كل
-  /// خصم — مفيش سقف يومي إجمالي، ففي جدول ٢١ فريق ممكن ٢٠ ودية في اليوم.
-  /// بتمن ثابت للمباراة (الرقم لسه بيتحدد)، بلا مخاطر، ومش خصم الجولة.
+  /// الوديات (قرار محمد ٢٢ ديسمبر ٢٠٢٦، ١١:٠٥): ودية واحدة في **الجولة** مع كل
+  /// خصم — مش في اليوم. في جدول ٢١ فريق أقصى عدد ٢٠ ودية في الجولة، ومفيش
+  /// سقف تاني غير الفلوس. سعر ثابت ١٠٬٠٠٠ لكل مباراة (رقم مبدئي)، بلا
+  /// إصابات ولا كروت، والعائد بيقل مع كل ودية في نفس الجولة.
   static const int friendliesPerDay = 3; // مهجور: مفيش سقف يومي
+  static const int friendlyPrice = 10000;
   String? friendliesDay;
   int friendliesToday = 0;
   /// سجل الوديات: 'اليوم|خصم|أهدافي|أهدافه'
@@ -1957,9 +1959,14 @@ class AppState extends ChangeNotifier {
   /// مفيش سقف يومي بقى: العدد مفتوح والفلوس هي الحد (قرار محمد ١١:٠٤).
   int get friendliesLeft => 1 << 20;
 
-  bool friendlyPlayedToday(int clubId) =>
-      friendliesDay == todayKey &&
-      friendlyLog.any((e) => e.split('|')[0] == todayKey && e.split('|')[1] == '$clubId');
+  /// عدد الوديات اللي اتلعبت في الجولة الحالية (للعائد المتناقص).
+  int get friendliesThisRound => friendlyLog
+      .where((e) => e.split('|').first == 'r$currentRound')
+      .length;
+
+  /// ودية واحدة بس مع كل خصم في الجولة (قرار ٢٢ ديسمبر ١١:٠٥).
+  bool friendlyPlayedToday(int clubId) => friendlyLog.any(
+      (e) => e.split('|')[0] == 'r$currentRound' && e.split('|')[1] == '$clubId');
 
   /// أندية مستبعدة من خصوم الودية: اللي مفعّل حماية (خصوصية التشكيلة) أو في
   /// معسكر للجولة دي. بتتقرا من السيرفر (`protection_round` / `camp_round`)
@@ -1984,6 +1991,8 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null) return null;
     if (friendlyPlayedToday(opponentId)) return null;
+    if (budget < friendlyPrice) return null; // التمن ثابت لكل مباراة
+    budget -= friendlyPrice;
     final res = simulateRound(
       roundInputFor([Fixture(0, c.id, opponentId)], roundNo: 0),
     ).first;
@@ -1994,7 +2003,7 @@ class AppState extends ChangeNotifier {
     friendliesToday++;
     friendlyLog.insert(
       0,
-      '$todayKey|$opponentId|${res.homeId == c.id ? res.homeGoals : res.awayGoals}|'
+      'r$currentRound|$opponentId|${res.homeId == c.id ? res.homeGoals : res.awayGoals}|'
       '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
     );
     notifyListeners();
