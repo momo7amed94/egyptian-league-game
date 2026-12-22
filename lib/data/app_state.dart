@@ -892,7 +892,7 @@ class AppState extends ChangeNotifier {
     final hurt = <String>[];
     for (final id in lineup.values) {
       final f = fitnessPct(id);
-      final risk = ((100 - f) / 100) * 0.10;
+      final risk = ((100 - f) / 100) * 0.06; // معامل الإصابة (قرار ٢٢ ديسمبر)
       if (r.nextDouble() < risk) {
         injuryDays[id] = 1 + r.nextInt(3);
         hurt.add(id);
