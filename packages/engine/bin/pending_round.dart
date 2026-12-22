@@ -31,6 +31,7 @@ Future<void> main(List<String> args) async {
         '--seed',
         '--clear-start',
         '--seed-clubs',
+        '--seed-manager',
       ].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
@@ -309,6 +310,26 @@ Future<void> main(List<String> args) async {
           managerUids[id] = uid;
         }
       }
+      // The league also keeps its own manager links; a manager registered
+      // there holds his club even before the claim is written elsewhere.
+      final managerDocs = await request(
+        http,
+        'GET',
+        url('$db/$root/managers'),
+        token: token,
+        missingOK: true,
+        label: 'Read managers',
+      );
+      for (final doc in (managerDocs?['documents'] as List? ?? const [])) {
+        final fields = (doc['fields'] as Map?)?.cast<String, dynamic>();
+        final clubId = int.tryParse(
+          '${fields?['club_id']?['integerValue'] ?? ''}',
+        );
+        final uid = (doc['name'] as String).split('/').last;
+        if (clubId != null && uid.isNotEmpty && !managerUids.containsKey(clubId)) {
+          managerUids[clubId] = uid;
+        }
+      }
       final ids = roster.isEmpty
           ? (managerUids.keys.toList()..sort())
           : (roster..sort());
@@ -423,6 +444,61 @@ Future<void> main(List<String> args) async {
         label: 'Seed season start',
       );
       return report(false, 'Season start set to $start');
+    }
+
+    if (args.single == '--seed-manager') {
+      // One manager on a trial league, so the money and the missions have
+      // somebody to belong to. The club is written on the trial path only.
+      final uid = (auth?['localId'] as String?) ?? '';
+      if (uid.isEmpty) throw StateError('Missing bot uid');
+      final clubId = int.tryParse(Platform.environment['SEED_CLUB_ID'] ?? '7') ?? 7;
+      final league = jsonDecode(
+        File('../../assets/data/league.json').existsSync()
+            ? File('../../assets/data/league.json').readAsStringSync()
+            : File('assets/data/league.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final club = (league['clubs'] as List)
+          .cast<Map>()
+          .firstWhere((c) => (c['id'] as num).toInt() == clubId);
+      final ids = [
+        for (final p in (club['players'] as List)) '${(p as Map)['id']}',
+      ];
+      await request(
+        http,
+        'POST',
+        url('$db:commit'),
+        token: token,
+        body: {
+          'writes': [
+            {
+              'update': {
+                'name': '$db/$root/managers/$uid',
+                'fields': {
+                  'club_id': {'integerValue': '$clubId'},
+                },
+              },
+            },
+            {
+              'update': {
+                'name': '$db/$root/clubs/$clubId',
+                'fields': {
+                  'budget': {'integerValue': '5000000'},
+                  'savings': {'integerValue': '0'},
+                  'player_ids': {
+                    'arrayValue': {
+                      'values': [
+                        for (final id in ids) {'stringValue': id},
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        label: 'Seed manager',
+      );
+      return report(false, 'Manager $uid holds club $clubId with ${ids.length} players');
     }
 
     if (args.single == '--seed-clubs') {
