@@ -155,3 +155,62 @@ List<MarketPlayer> marketWave({
   }
   return out;
 }
+
+// ── محاكاكات السوق ─────────────────────────────────────────────────────────
+// مصدر ميكانيزم الـ٩ محاكاكات ونزول السعر: osmhelper.com/guideline
+// («Transfer simulations take place 9 times a day at random times… prices
+// decrease slightly after each transfer simulation»).
+// الرقمان (−٢٪ و٠٫٧٥) اختيار ليلى، مش نص محمد.
+
+/// عدد محاكاكات الانتقالات في اليوم.
+const int marketSimsPerDay = 9;
+
+/// نسبة النزول من السعر الحالي مع كل محاكاة (−٢٪).
+const double marketDropPerSim = 0.02;
+
+/// أرضية السعر: ٠٫٧٥× قيمة اللاعب (أقل سعر بيع في OSM).
+const double marketPriceFloor = 0.75;
+
+/// أوقات المحاكاكات التسعة لليوم: عشوائية لكن ثابتة لنفس اليوم، مرتبة،
+/// وكلها جوه اليوم (من ٦ الصبح لـ ١٢ بالليل مثلًا؟ لا — اليوم كله).
+List<DateTime> marketSimTimes(DateTime day) {
+  final start = DateTime(day.year, day.month, day.day);
+  final seed = start.year * 10000 + start.month * 100 + start.day;
+  final r = Random(seed);
+  final minutes = <int>{
+    for (var i = 0; i < marketSimsPerDay; i++) 1 + r.nextInt(24 * 60 - 2),
+  };
+  // لو التكرار خد وقتين متساويين، زوّد واحد لحد ما التسعة يبقوا مختلفين.
+  var extra = 1;
+  while (minutes.length < marketSimsPerDay) {
+    minutes.add((extra++ * 137) % (24 * 60 - 2) + 1);
+  }
+  final list = minutes.toList()..sort();
+  return [for (final m in list) start.add(Duration(minutes: m))];
+}
+
+/// السعر بعد [sims] محاكاة من [basePrice]، وأرضيته ٠٫٧٥× [value].
+int marketPriceAfter({
+  required int basePrice,
+  required int value,
+  required int sims,
+}) {
+  if (sims <= 0) return basePrice;
+  var price = basePrice.toDouble();
+  for (var i = 0; i < sims; i++) {
+    price *= 1 - marketDropPerSim;
+  }
+  final floor = value * marketPriceFloor;
+  if (price < floor) price = floor;
+  return price.round();
+}
+
+/// كام محاكاة عدّت من [dayStart] لحد [now]؟
+int marketSimsElapsed(DateTime dayStart, DateTime now) {
+  final times = marketSimTimes(dayStart);
+  var n = 0;
+  for (final t in times) {
+    if (now.isAfter(t)) n++;
+  }
+  return n;
+}

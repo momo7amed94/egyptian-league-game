@@ -1959,6 +1959,31 @@ class AppState extends ChangeNotifier {
   /// مفيش سقف يومي بقى: العدد مفتوح والفلوس هي الحد (قرار محمد ١١:٠٤).
   int get friendliesLeft => 1 << 20;
 
+  /// عائد الودية المتناقص (قرار ٢٢ ديسمبر ١١:٠٧): −٢٠٪ مع كل ودية في نفس
+  /// الجولة، وأرضية ٣٠٪ من الأصل بعد كده مفيش نزول.
+  double get friendlyReturnFactor {
+    final n = friendliesThisRound;
+    var f = 1.0;
+    for (var i = 0; i < n; i++) {
+      f *= 0.8;
+    }
+    return f < 0.3 ? 0.3 : f;
+  }
+
+  /// سعر المعسكر بعملتنا (قرار ٢٢ ديسمبر ١١:٠٧): ٥٠ ألف وبعدها بيتضاعف
+  /// كل استخدام: ٥٠ / ١٠٠ / ٢٠٠ / ٤٠٠ / ٨٠٠ / ١٫٦ مليون.
+  static const List<int> campPrices = [
+    50000,
+    100000,
+    200000,
+    400000,
+    800000,
+    1600000,
+  ];
+
+  int get campPriceNow =>
+      campPrices[campUsed.clamp(0, campPrices.length - 1)];
+
   /// عدد الوديات اللي اتلعبت في الجولة الحالية (للعائد المتناقص).
   int get friendliesThisRound => friendlyLog
       .where((e) => e.split('|').first == 'r$currentRound')
@@ -4134,8 +4159,8 @@ class AppState extends ChangeNotifier {
   String? startCamp() {
     if (campActive) return 'ON';
     if (campUsed >= Scouting.perSeasonLimit) return 'LIMIT';
-    if (budget < Economy.campPrice) return 'MONEY';
-    budget -= Economy.campPrice;
+    if (budget < campPriceNow) return 'MONEY';
+    budget -= campPriceNow;
     applyCamp(currentRound);
     return null;
   }

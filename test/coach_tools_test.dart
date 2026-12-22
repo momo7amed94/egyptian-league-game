@@ -44,7 +44,7 @@ void main() {
     await s.loadDemo();
     final before = s.budget;
     expect(s.startCamp(), isNull);
-    expect(s.budget, before - Economy.campPrice);
+    expect(s.budget, before - AppState.campPrices.first);
     expect(s.campActive, isTrue);
     expect(s.startCamp(), 'ON');
     s.currentRound++;

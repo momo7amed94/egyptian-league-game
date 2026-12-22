@@ -77,7 +77,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                       const SizedBox(height: 12),
                       _card(
                         title: S.t('معسكر تدريبي', 'Training camp'),
-                        price: Economy.campPrice,
+                        price: AppState.I.campPriceNow,
                         body: S.t(
                           'الفريق كله في معسكر الجولة الجاية: +27٪ قوة.',
                           'The whole squad camps for the next round: +27% strength.',
