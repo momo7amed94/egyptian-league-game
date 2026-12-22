@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -17,6 +18,15 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late int _i = widget.initialTab;
+
+  @override
+  void initState() {
+    super.initState();
+    // What the server wrote for this club is the truth; ask for it on open.
+    final s = AppState.I;
+    unawaited(s.refreshRoundResult());
+    unawaited(s.refreshEconomy());
+  }
 
   @override
   Widget build(BuildContext context) {

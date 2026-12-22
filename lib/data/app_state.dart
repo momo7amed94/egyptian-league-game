@@ -789,6 +789,30 @@ class AppState extends ChangeNotifier {
   /// The app never computes an official result: the server simulates the
   /// round and writes it. This only reads what the server stored, and shows
   /// "waiting" while nothing has been written yet.
+  /// The last round whose money the server has written for this club.
+  int economyRound = 0;
+
+  /// True once the server has paid this club for [round].
+  bool serverEconomyOwnsRound(int round) => economyRound >= round;
+
+  /// Takes the club's balance and savings from the server, which is the only
+  /// place a round's money is added up.
+  Future<void> refreshEconomy() async {
+    final mine = club;
+    if (mine == null) return;
+    final stored = await ledger.readClub(seasonId, mine.id);
+    if (stored == null) return;
+    final written = (stored['economy_round'] as num?)?.toInt() ?? 0;
+    if (written <= economyRound) return;
+    economyRound = written;
+    final balance = (stored['budget'] as num?)?.toInt();
+    if (balance != null) budget = balance;
+    final saved = (stored['savings'] as num?)?.toInt();
+    if (saved != null) savings = saved;
+    notifyListeners();
+    _persist();
+  }
+
   Future<void> refreshRoundResult() async {
     final mine = myFixture;
     if (mine == null) return;
@@ -2648,20 +2672,25 @@ class AppState extends ChangeNotifier {
       _tickPlayers(won: won, drew: drew, lost: !won && !drew);
     }
     lastPlayedDay = todayKey;
-    if (mine.homeId == c.id) {
-      lastMatchIncome = homeMatchIncome();
-      budget += lastMatchIncome;
-      seasonIncome += lastMatchIncome;
-    } else {
-      lastMatchIncome = 0;
+    // The server works out a round's money and writes it to the club. Until it
+    // has, this phone keeps its own books so the screen is never empty; once
+    // the written figure arrives, [refreshEconomy] takes over.
+    if (!serverEconomyOwnsRound(currentRound)) {
+      if (mine.homeId == c.id) {
+        lastMatchIncome = homeMatchIncome();
+        budget += lastMatchIncome;
+        seasonIncome += lastMatchIncome;
+      } else {
+        lastMatchIncome = 0;
+      }
+      final wages = roundWages;
+      budget -= wages;
+      seasonWages += wages;
+      final sponsor = sponsorIncome;
+      budget += sponsor;
+      seasonSponsor += sponsor;
+      applySavingsInterest();
     }
-    final wages = roundWages;
-    budget -= wages;
-    seasonWages += wages;
-    final sponsor = sponsorIncome;
-    budget += sponsor;
-    seasonSponsor += sponsor;
-    applySavingsInterest();
     _settleDebt();
     return results[mine.id];
   }
