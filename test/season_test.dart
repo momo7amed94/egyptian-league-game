@@ -73,8 +73,14 @@ void main() {
     expect(s.seasonSponsor, 0);
     expect(s.nextKickoff.hour, AppState.kickoffHour);
     // Every season opens with the same three preparation days.
+    // الفرق بيتقاس بأيام التقويم مش بالساعات: بعد ٢١:٠٠ الفرق بيبقى ٢ يوم
+    // و٢٣ ساعة، و`inDays` بتقرّبه لـ٢ فالتيست كان بيفشل بعد ميعاد الجولة.
+    final kickoffDay = DateTime(
+        s.nextKickoff.year, s.nextKickoff.month, s.nextKickoff.day);
+    final startDay = DateTime(s.seasonStart!.year, s.seasonStart!.month,
+        s.seasonStart!.day);
     expect(
-      s.nextKickoff.difference(s.seasonStart!).inDays,
+      kickoffDay.difference(startDay).inDays,
       AppState.prepDays,
       reason: 'every new season opens with the three preparation days',
     );
