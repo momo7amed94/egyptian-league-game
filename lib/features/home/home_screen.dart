@@ -6,6 +6,11 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/missions_screen.dart';
+import '../extra/extra_screens.dart';
+import '../league/league_screen.dart';
+import '../matches/matches_screen.dart';
+import '../settings/settings_screen.dart';
+import '../team/team_screen.dart';
 import '../market/market_screen.dart';
 import '../market/scout_screen.dart';
 import '../team/formation_screen.dart';
@@ -233,7 +238,7 @@ class HomeScreen extends StatelessWidget {
             badge: s.claimableRewards > 0,
           ),
           _iconButton(
-            Icons.search,
+            Icons.travel_explore,
             S.t('السكاوت', 'Scout'),
             () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ScoutScreen()),
@@ -302,6 +307,22 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _menu(BuildContext context) {
+    final s = AppState.I;
+    final items = <(IconData, String, String, Widget)>[
+      (Icons.sports_soccer, 'الماتشات', 'Matches', const MatchesScreen()),
+      (Icons.groups, 'الفريق', 'Team', const TeamScreen()),
+      (Icons.dashboard_customize, 'التشكيل', 'Line-up', const FormationScreen()),
+      (Icons.fitness_center, 'التدريب', 'Training', const TrainingScreen()),
+      (Icons.leaderboard, 'الدوري', 'League', const LeagueScreen()),
+      (Icons.storefront, 'السوق', 'Market', const MarketScreen()),
+      (Icons.travel_explore, 'السكاوت', 'Scout', const ScoutScreen()),
+      (Icons.emoji_events, 'المهام', 'Missions', const MissionsScreen()),
+      (Icons.newspaper, 'الأخبار', 'News', const NewsScreen()),
+      (Icons.account_balance_wallet, 'المالية', 'Finance', const FinanceScreen()),
+      (Icons.stadium, 'الاستاد', 'Stadium', const StadiumScreen()),
+      (Icons.settings, 'الإعدادات', 'Settings', const SettingsScreen()),
+    ];
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: C.surface,
@@ -309,27 +330,54 @@ class HomeScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            for (final item in const [
-              ('الفريق', 'Team'),
-              ('التشكيل', 'Line-up'),
-              ('التدريب', 'Training'),
-              ('السوق', 'Market'),
-              ('السكاوت', 'Scout'),
-              ('المهام', 'Missions'),
-            ])
-              ListTile(
-                title: Text(
-                  S.t(item.$1, item.$2),
-                  style: ts(size: 16, weight: FontWeight.w600),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    ClubBadge(club: s.club, size: 34),
+                    const SizedBox(width: 8),
+                    Text(
+                      s.club?.name(s.arabic) ?? '',
+                      style: ts(size: 17, weight: FontWeight.w700),
+                    ),
+                  ],
                 ),
-                trailing: const Icon(Icons.chevron_left, size: 20, color: C.faint),
-                onTap: () => Navigator.of(ctx).pop(),
               ),
-          ],
+              for (final it in items)
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => it.$4),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(it.$1, size: 20, color: C.accentSoft),
+                        const SizedBox(width: 12),
+                        Text(
+                          S.t(it.$2, it.$3),
+                          style: ts(size: 16, weight: FontWeight.w600),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.chevron_left, size: 20, color: C.faint),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

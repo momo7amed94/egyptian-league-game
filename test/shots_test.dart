@@ -273,22 +273,24 @@ void main() {
     );
   });
 
-  testWidgets('shot: bottom nav with the team tab active', (t) async {
+  testWidgets('shot: the menu holds every section', (t) async {
     final s0 = AppState.I;
     final c = s0.clubById(57439);
     if (c != null) s0.club = c;
     t.view.physicalSize = const Size(420, 900);
     t.view.devicePixelRatio = 1.0;
-    await t.pumpWidget(_wrap(const AppShell(initialTab: 2)));
+    await t.pumpWidget(_wrap(const AppShell()));
     await t.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 600));
     });
     for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
+    await t.tap(find.text('القائمة'));
+    await t.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/bottom_nav.png'),
+      matchesGoldenFile('goldens/menu.png'),
     );
   });
 
