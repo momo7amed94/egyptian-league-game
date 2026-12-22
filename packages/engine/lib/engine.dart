@@ -1,5 +1,7 @@
 import 'dart:math';
 
+export 'transfers.dart';
+
 /// How much one point of tactic bonus is worth in expected goals.
 ///
 /// محمد's own calibration: a 15-point rating gap wins about 75% of matches,

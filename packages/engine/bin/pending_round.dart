@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_day.dart';
-import 'package:egypt_engine/transfers.dart';
 import 'package:egypt_engine/round.dart';
 import 'package:egypt_engine/round_json.dart';
 import 'package:egypt_engine/round_schedule.dart';
@@ -24,6 +23,7 @@ Future<void> main(List<String> args) async {
         '--check',
         '--resolve',
         '--transfers',
+        '--offers',
         '--economy',
         '--market',
         '--count',
@@ -34,7 +34,7 @@ Future<void> main(List<String> args) async {
         '--seed-manager',
         '--refs',
       ].contains(args.single)) {
-    stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
+    stderr.writeln('Usage: pending_round --check | --resolve | --transfers | --offers');
     exitCode = 2;
     return;
   }
@@ -595,6 +595,8 @@ Future<void> main(List<String> args) async {
         'leagues/$season/resolved_rounds',
         'leagues/$season/listings',
         'leagues/$season/purchase_intents',
+        'leagues/$season/offers',
+        'leagues/$season/offer_answers',
         'leagues/$season/transfers',
         'leagues/$season/cup_settlements',
         'leagues/$season/resolver',
@@ -1095,6 +1097,488 @@ Future<void> main(List<String> args) async {
         'Transfers: $settled settled, $refused refused, $expired expired',
       );
     }
+
+    if (args.single == '--offers') {
+      // Offers, OSM style: a number goes on another club's player, that club
+      // says yes, no, or a new number, and the two sides keep answering until
+      // one of them says yes. An open offer holds part of the buying club's
+      // money; the moment it closes the money is free again. Nothing here has
+      // a clock: an offer waits for the club or for its manager to pull it.
+      String text(Map fields, String name) =>
+          fields[name]?['stringValue'] as String? ?? '';
+      int number(Map fields, String name) =>
+          int.tryParse('${fields[name]?['integerValue'] ?? ''}') ?? 0;
+      List<String> ids(Map fields, String name) => [
+        for (final v
+            in ((fields[name]?['arrayValue']?['values'] as List?) ?? const []))
+          v['stringValue'] as String,
+      ];
+      Map<String, Object> str(String v) => {'stringValue': v};
+      Map<String, Object> intOf(int v) => {'integerValue': '$v'};
+      Map<String, Object> listOf(List<String> v) => {
+        'arrayValue': {
+          'values': [for (final x in v) str(x)],
+        },
+      };
+      String lastId(String name) => name.split('/').last;
+
+      Future<List<Map<String, dynamic>>> listAll(String path) async {
+        final out = <Map<String, dynamic>>[];
+        String? page;
+        do {
+          final res = await request(
+            http,
+            'GET',
+            Uri.https(
+              'firestore.googleapis.com',
+              '/v1/$db/$path',
+              page == null ? null : {'pageToken': page},
+            ),
+            token: token,
+            missingOK: true,
+            label: 'List $path',
+          );
+          out.addAll([
+            for (final d in (res?['documents'] as List? ?? const []))
+              (d as Map).cast<String, dynamic>(),
+          ]);
+          page = res?['nextPageToken'] as String?;
+        } while (page != null && page.isNotEmpty);
+        return out;
+      }
+
+      // What a club asks for a player it did not list comes from the player's
+      // own value in the league data, the same number the market is built on.
+      final valueOf = <String, int>{};
+      final leagueFile = File('../../assets/data/league.json').existsSync()
+          ? File('../../assets/data/league.json')
+          : File('assets/data/league.json');
+      if (leagueFile.existsSync()) {
+        final league =
+            jsonDecode(leagueFile.readAsStringSync()) as Map<String, dynamic>;
+        for (final c in (league['clubs'] as List)) {
+          for (final p in ((c as Map)['players'] as List)) {
+            final m = p as Map;
+            valueOf['${m['id']}'] = (m['value'] as num?)?.toInt() ?? 0;
+          }
+        }
+      }
+
+      final clubDocs = await listAll('$root/clubs');
+      final clubFields = {
+        for (final d in clubDocs) int.parse(lastId(d['name'] as String)): d['fields'] as Map,
+      };
+      final budgetNow = <int, int>{
+        for (final e in clubFields.entries) e.key: number(e.value, 'budget'),
+      };
+      final squadNow = <int, List<String>>{
+        for (final e in clubFields.entries)
+          e.key: ids(e.value, 'player_ids'),
+      };
+      final managedClubs = <int>{
+        for (final m in await listAll('$root/managers'))
+          number(m['fields'] as Map, 'club_id'),
+      };
+
+      final stagedNow = await read('$root/resolver/current');
+      final roundNow = stagedNow == null
+          ? 0
+          : int.tryParse(
+                  '${stagedNow['fields']?['round']?['integerValue'] ?? ''}',
+                ) ??
+                0;
+
+      Offer readOffer(Map doc) {
+        final f = doc['fields'] as Map;
+        return Offer(
+          id: lastId(doc['name'] as String),
+          playerId: text(f, 'player_id'),
+          fromClubId: number(f, 'from_club_id'),
+          toClubId: number(f, 'to_club_id'),
+          amount: number(f, 'amount'),
+          proposedByClubId: number(f, 'proposed_by_club_id'),
+          status: OfferStatus.values.firstWhere(
+            (s) => s.name == text(f, 'status'),
+            orElse: () => OfferStatus.open,
+          ),
+          parentId: f['parent_id'] == null ? null : text(f, 'parent_id'),
+          round: number(f, 'round'),
+        );
+      }
+
+      final book = <String, Offer>{};
+      for (final doc in await queryWhere('offers', 'status', {
+        'stringValue': 'open',
+      })) {
+        final o = readOffer(doc);
+        book[o.id] = o;
+      }
+      final answerDocs = await listAll('$root/offer_answers');
+
+      var accepted = 0;
+      var refused = 0;
+      var countered = 0;
+      var pulled = 0;
+      var waiting = 0;
+
+      for (final id in book.keys.toList()) {
+        final offer = book[id]!;
+        if (offer.status != OfferStatus.open) continue;
+        final buyer = offer.fromClubId;
+        final seller = offer.toClubId;
+        if (!squadNow.containsKey(buyer) || !squadNow.containsKey(seller)) {
+          continue;
+        }
+        final answerDoc = answerDocs.cast<Map<String, dynamic>?>().firstWhere(
+          (d) => text((d!['fields'] as Map), 'offer_id') == id,
+          orElse: () => null,
+        );
+        String decision = '';
+        var answerer = 0;
+        var counterAmount = 0;
+        if (answerDoc != null) {
+          final af = answerDoc['fields'] as Map;
+          decision = text(af, 'decision');
+          answerer = number(af, 'club_id');
+          counterAmount = number(af, 'amount');
+        } else if (offer.proposedByClubId == buyer &&
+            !managedClubs.contains(seller)) {
+          // No manager holds the selling club, so the club itself answers.
+          final answer = aiAnswersOffer(
+            amount: offer.amount,
+            value: valueOf[offer.playerId] ?? 0,
+          );
+          if (answer == AiAnswer.none) continue;
+          decision = answer == AiAnswer.accept ? 'accept' : 'reject';
+          answerer = seller;
+        }
+        if (decision.isEmpty) {
+          waiting++;
+          continue;
+        }
+        final answerPath = answerDoc == null
+            ? null
+            : lastId(answerDoc['name'] as String);
+        final writes = <Map<String, dynamic>>[];
+        if (answerPath != null) {
+          writes.add({'delete': '$db/$root/offer_answers/$answerPath'});
+        }
+
+        if (decision == 'withdraw') {
+          // Only the club that put the number on the table can pull it back.
+          if (answerer != offer.proposedByClubId) {
+            await request(
+              http,
+              'POST',
+              url('$db:commit'),
+              token: token,
+              body: {'writes': writes},
+              label: 'Drop a withdraw that is not the proposer',
+            );
+            continue;
+          }
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                ...writes,
+                {
+                  'update': {
+                    'name': '$db/$root/offers/$id',
+                    'fields': {'status': str('withdrawn')},
+                  },
+                  'updateMask': {
+                    'fieldPaths': ['status'],
+                  },
+                  'currentDocument': {'exists': true},
+                },
+              ],
+            },
+            label: 'Withdraw offer',
+          );
+          book[id] = offer.copyWith(status: OfferStatus.withdrawn);
+          pulled++;
+          continue;
+        }
+
+        final ownsPlayer = squadNow[seller]!.contains(offer.playerId);
+        final check = canAnswerOffer(
+          offer: offer,
+          clubId: answerer,
+          budget: budgetNow[answerer == buyer ? buyer : seller] ?? 0,
+          offers: book.values,
+          answererSquadSize: squadNow[answerer]!.length,
+          sellerOwnsPlayer: ownsPlayer,
+        );
+        if (!check.ok) {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                ...writes,
+                {
+                  'update': {
+                    'name': '$db/$root/offers/$id',
+                    'fields': {
+                      'status': str('rejected'),
+                      'reason': str(check.rejection.name),
+                    },
+                  },
+                  'updateMask': {
+                    'fieldPaths': ['status', 'reason'],
+                  },
+                  'currentDocument': {'exists': true},
+                },
+              ],
+            },
+            label: 'Refuse offer answer',
+          );
+          book[id] = offer.copyWith(status: OfferStatus.rejected);
+          refused++;
+          continue;
+        }
+
+        if (decision == 'reject') {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                ...writes,
+                {
+                  'update': {
+                    'name': '$db/$root/offers/$id',
+                    'fields': {'status': str('rejected')},
+                  },
+                  'updateMask': {
+                    'fieldPaths': ['status'],
+                  },
+                  'currentDocument': {'exists': true},
+                },
+              ],
+            },
+            label: 'Reject offer',
+          );
+          book[id] = offer.copyWith(status: OfferStatus.rejected);
+          refused++;
+          continue;
+        }
+
+        if (decision == 'counter') {
+          if (counterAmount <= 0) {
+            // A number that says nothing changes nothing: the offer stays
+            // open and the answer is dropped.
+            await request(
+              http,
+              'POST',
+              url('$db:commit'),
+              token: token,
+              body: {'writes': writes},
+              label: 'Drop an empty counter',
+            );
+            waiting++;
+            continue;
+          }
+          final next = counterOffer(
+            from: offer,
+            clubId: answerer,
+            amount: counterAmount,
+            id: '${offer.id}c',
+            round: roundNow,
+          );
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                ...writes,
+                {
+                  'update': {
+                    'name': '$db/$root/offers/$id',
+                    'fields': {'status': str('countered')},
+                  },
+                  'updateMask': {
+                    'fieldPaths': ['status'],
+                  },
+                  'currentDocument': {'exists': true},
+                },
+                {
+                  'update': {
+                    'name': '$db/$root/offers/${next.id}',
+                    'fields': {
+                      'player_id': str(next.playerId),
+                      'from_club_id': intOf(next.fromClubId),
+                      'to_club_id': intOf(next.toClubId),
+                      'amount': intOf(next.amount),
+                      'proposed_by_club_id': intOf(next.proposedByClubId),
+                      'parent_id': str(offer.id),
+                      'round': intOf(roundNow),
+                      'status': str('open'),
+                    },
+                  },
+                  'currentDocument': {'exists': false},
+                },
+              ],
+            },
+            label: 'Counter offer',
+          );
+          book[id] = offer.copyWith(status: OfferStatus.countered);
+          book[next.id] = next;
+          countered++;
+          continue;
+        }
+
+        // accept
+        final outcome = settleOffer(
+          offer: offer,
+          buyerBudget: budgetNow[buyer] ?? 0,
+          sellerBudget: budgetNow[seller] ?? 0,
+          buyerSquadSize: squadNow[buyer]!.length,
+          sellerSquadSize: squadNow[seller]!.length,
+          sellerOwnsPlayer: ownsPlayer,
+        );
+        if (outcome.receipt == null) {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                ...writes,
+                {
+                  'update': {
+                    'name': '$db/$root/offers/$id',
+                    'fields': {
+                      'status': str('rejected'),
+                      'reason': str(outcome.rejection.name),
+                    },
+                  },
+                  'updateMask': {
+                    'fieldPaths': ['status', 'reason'],
+                  },
+                  'currentDocument': {'exists': true},
+                },
+              ],
+            },
+            label: 'Refuse offer',
+          );
+          book[id] = offer.copyWith(status: OfferStatus.rejected);
+          refused++;
+          continue;
+        }
+        final r = outcome.receipt!;
+        // Every other number on the same man is dead the moment he moves.
+        for (final other in book.values.toList()) {
+          if (other.id == id) continue;
+          if (other.playerId != offer.playerId) continue;
+          if (other.status != OfferStatus.open) continue;
+          book[other.id] = other.copyWith(status: OfferStatus.withdrawn);
+          writes.add({
+            'update': {
+              'name': '$db/$root/offers/${other.id}',
+              'fields': {'status': str('withdrawn')},
+            },
+            'updateMask': {
+              'fieldPaths': ['status'],
+            },
+            'currentDocument': {'exists': true},
+          });
+        }
+        final buyerIds = [...squadNow[buyer]!, offer.playerId];
+        final sellerIds = [...squadNow[seller]!]..remove(offer.playerId);
+        writes.addAll([
+          {
+            'update': {
+              'name': '$db/$root/transfers/${r.playerId}',
+              'fields': {
+                'player_id': str(r.playerId),
+                'buyer_club_id': intOf(r.buyerClubId),
+                'seller_club_id': intOf(r.sellerClubId),
+                'price': intOf(r.price),
+                'agent_fee': intOf(r.agentFee),
+                'seller_proceeds': intOf(r.sellerProceeds),
+              },
+            },
+            'currentDocument': {'exists': false},
+            'updateTransforms': [
+              {'fieldPath': 'settled_at', 'setToServerValue': 'REQUEST_TIME'},
+            ],
+          },
+          {
+            'update': {
+              'name': '$db/$root/offers/$id',
+              'fields': {'status': str('accepted')},
+            },
+            'updateMask': {
+              'fieldPaths': ['status'],
+            },
+            'currentDocument': {'exists': true},
+          },
+          {
+            'update': {
+              'name': '$db/$root/clubs/$buyer',
+              'fields': {
+                'budget': intOf(r.buyerBudgetAfter),
+                'player_ids': listOf(buyerIds),
+              },
+            },
+            'updateMask': {
+              'fieldPaths': ['budget', 'player_ids'],
+            },
+            'currentDocument': {'exists': true},
+          },
+          {
+            'update': {
+              'name': '$db/$root/clubs/$seller',
+              'fields': {
+                'budget': intOf(r.sellerBudgetAfter),
+                'player_ids': listOf(sellerIds),
+              },
+            },
+            'updateMask': {
+              'fieldPaths': ['budget', 'player_ids'],
+            },
+            'currentDocument': {'exists': true},
+          },
+        ]);
+        try {
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {'writes': writes},
+            label: 'Settle offer',
+          );
+          budgetNow[buyer] = r.buyerBudgetAfter;
+          budgetNow[seller] = r.sellerBudgetAfter;
+          squadNow[buyer] = buyerIds;
+          squadNow[seller] = sellerIds;
+          book[id] = offer.copyWith(status: OfferStatus.accepted);
+          accepted++;
+        } on HttpFailure catch (e) {
+          if (e.code == 409 || e.code == 400) continue; // already settled
+          rethrow;
+        }
+      }
+      return report(
+        false,
+        'Offers: $accepted accepted, $refused refused, $countered countered, '
+        '$pulled withdrawn, $waiting waiting',
+      );
+    }
+
 
     var staged = await read('$root/resolver/current');
     // A staged round that has already been played is stale: the server moves
