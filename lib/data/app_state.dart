@@ -5060,6 +5060,57 @@ class AppState extends ChangeNotifier {
     return out;
   }
 
+  /// Every club's own numbers: points, goals, cards, the runs it is on, its
+  /// squad value and the man who scores its goals.
+  List<ClubNumbers> get leagueClubs {
+    final sizes = <int, int>{};
+    final values = <int, int>{};
+    for (final c in clubs) {
+      sizes[c.id] = c.players.length;
+      var v = 0;
+      for (final p in c.players) {
+        v += marketValue(p);
+      }
+      values[c.id] = v;
+    }
+    return clubNumbers(
+      leagueMatches,
+      squadSize: sizes,
+      squadValue: values,
+    );
+  }
+
+  /// The league as one line: matches, goals, cards, home and away wins, and
+  /// the deals this club has on record.
+  LeagueNumbers get leagueTotals {
+    var spent = 0;
+    for (final d in recentDeals) {
+      spent += d.amount;
+    }
+    return leagueNumbersOf(
+      leagueMatches,
+      transfers: recentDeals.length,
+      moneySpent: spent,
+    );
+  }
+
+  /// The best attackers: goals for the whole league, assists where the game
+  /// keeps them (this club's players only — [ForwardLine.assistsKnown]).
+  List<ForwardLine> get bestForwards =>
+      bestForwardsOf(leagueMatches, assists: playerAssists);
+
+  /// The manager of each club, as far as the game knows it: this club's
+  /// manager is the name the owner chose, and every other club is managed by
+  /// the game itself, so its row carries no name.
+  List<({int clubId, String managerAr, String managerEn})> get managerRows => [
+    for (final c in clubs)
+      (
+        clubId: c.id,
+        managerAr: c.id == club?.id ? managerTitle(true) : '',
+        managerEn: c.id == club?.id ? managerTitle(false) : '',
+      ),
+  ];
+
   /// The league's top hundred scorers.
   List<ScorerLine> get leagueTopScorers => topScorers(leagueMatches);
 

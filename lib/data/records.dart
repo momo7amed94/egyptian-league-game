@@ -242,3 +242,270 @@ List<LeagueMark> leagueMarksOf(List<PlayedMatch> matches) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// The league, club by club and as a whole
+// ---------------------------------------------------------------------------
+
+class ClubNumbers {
+  final int clubId;
+  final int played;
+  final int won;
+  final int drawn;
+  final int lost;
+  final int goalsFor;
+  final int goalsAgainst;
+  final int yellow;
+  final int red;
+
+  /// Runs at the end of the club's season so far.
+  final int consecutiveWins;
+  final int unbeaten;
+  final int consecutiveLosses;
+
+  final int squadSize;
+  final int squadValue;
+
+  /// The club's own top scorer, from its goals in the matches it played.
+  final String? topScorerId;
+  final int topScorerGoals;
+
+  const ClubNumbers({
+    required this.clubId,
+    required this.played,
+    required this.won,
+    required this.drawn,
+    required this.lost,
+    required this.goalsFor,
+    required this.goalsAgainst,
+    required this.yellow,
+    required this.red,
+    required this.consecutiveWins,
+    required this.unbeaten,
+    required this.consecutiveLosses,
+    required this.squadSize,
+    required this.squadValue,
+    this.topScorerId,
+    this.topScorerGoals = 0,
+  });
+
+  int get points => won * 3 + drawn;
+  int get goalDifference => goalsFor - goalsAgainst;
+  int get averagePlayerValue => squadSize == 0 ? 0 : (squadValue / squadSize).round();
+}
+
+/// Every club's own numbers, read from the matches it played.
+List<ClubNumbers> clubNumbers(
+  List<PlayedMatch> matches, {
+  Map<int, int> squadSize = const {},
+  Map<int, int> squadValue = const {},
+}) {
+  final rows = <int, ClubNumbers>{};
+  final order = <int, List<PlayedMatch>>{};
+  for (final m in matches) {
+    order.putIfAbsent(m.homeId, () => []).add(m);
+    order.putIfAbsent(m.awayId, () => []).add(m);
+  }
+  for (final entry in order.entries) {
+    final list = List<PlayedMatch>.from(entry.value)
+      ..sort((a, b) => a.round.compareTo(b.round));
+    var played = 0;
+    var won = 0;
+    var drawn = 0;
+    var lost = 0;
+    var gf = 0;
+    var ga = 0;
+    var yellow = 0;
+    var red = 0;
+    final clubGoals = <String, int>{};
+    final results = <int>[]; // 1 win, 0 draw, -1 loss
+    for (final m in list) {
+      final isHome = m.homeId == entry.key;
+      final mine = isHome ? m.homeGoals : m.awayGoals;
+      final theirs = isHome ? m.awayGoals : m.homeGoals;
+      played++;
+      gf += mine;
+      ga += theirs;
+      if (mine > theirs) {
+        won++;
+        results.add(1);
+      } else if (mine == theirs) {
+        drawn++;
+        results.add(0);
+      } else {
+        lost++;
+        results.add(-1);
+      }
+      for (final n in m.notes) {
+        if (n.clubId != entry.key) continue;
+        if (n.type == 'yellow') yellow++;
+        if (n.type == 'red') red++;
+        final id = n.playerId;
+        if (n.type == 'goal' && id != null && id.isNotEmpty) {
+          clubGoals[id] = (clubGoals[id] ?? 0) + 1;
+        }
+      }
+    }
+    var winsRun = 0;
+    var unbeatenRun = 0;
+    var lossRun = 0;
+    for (final r in results.reversed) {
+      if (r != 1) break;
+      winsRun++;
+    }
+    for (final r in results.reversed) {
+      if (r == -1) break;
+      unbeatenRun++;
+    }
+    for (final r in results.reversed) {
+      if (r != -1) break;
+      lossRun++;
+    }
+    String? topId;
+    var topGoals = 0;
+    for (final e in clubGoals.entries) {
+      if (e.value > topGoals) {
+        topGoals = e.value;
+        topId = e.key;
+      }
+    }
+    rows[entry.key] = ClubNumbers(
+      clubId: entry.key,
+      played: played,
+      won: won,
+      drawn: drawn,
+      lost: lost,
+      goalsFor: gf,
+      goalsAgainst: ga,
+      yellow: yellow,
+      red: red,
+      consecutiveWins: winsRun,
+      unbeaten: unbeatenRun,
+      consecutiveLosses: lossRun,
+      squadSize: squadSize[entry.key] ?? 0,
+      squadValue: squadValue[entry.key] ?? 0,
+      topScorerId: topId,
+      topScorerGoals: topGoals,
+    );
+  }
+  final out = rows.values.toList();
+  out.sort((a, b) {
+    final byPoints = b.points.compareTo(a.points);
+    if (byPoints != 0) return byPoints;
+    final byGd = b.goalDifference.compareTo(a.goalDifference);
+    if (byGd != 0) return byGd;
+    return a.clubId.compareTo(b.clubId);
+  });
+  return out;
+}
+
+class LeagueNumbers {
+  final int matches;
+  final int goals;
+  final int yellow;
+  final int red;
+  final int draws;
+  final int homeWins;
+  final int awayWins;
+  final int transfers;
+  final int moneySpent;
+  const LeagueNumbers({
+    required this.matches,
+    required this.goals,
+    required this.yellow,
+    required this.red,
+    required this.draws,
+    required this.homeWins,
+    required this.awayWins,
+    required this.transfers,
+    required this.moneySpent,
+  });
+  double get goalsPerMatch => matches == 0 ? 0 : goals / matches;
+  int get averageTransferFee =>
+      transfers == 0 ? 0 : (moneySpent / transfers).round();
+}
+
+LeagueNumbers leagueNumbersOf(
+  List<PlayedMatch> matches, {
+  int transfers = 0,
+  int moneySpent = 0,
+}) {
+  var goals = 0;
+  var yellow = 0;
+  var red = 0;
+  var draws = 0;
+  var homeWins = 0;
+  var awayWins = 0;
+  for (final m in matches) {
+    goals += m.homeGoals + m.awayGoals;
+    if (m.homeGoals > m.awayGoals) {
+      homeWins++;
+    } else if (m.homeGoals < m.awayGoals) {
+      awayWins++;
+    } else {
+      draws++;
+    }
+    for (final n in m.notes) {
+      if (n.type == 'yellow') yellow++;
+      if (n.type == 'red') red++;
+    }
+  }
+  return LeagueNumbers(
+    matches: matches.length,
+    goals: goals,
+    yellow: yellow,
+    red: red,
+    draws: draws,
+    homeWins: homeWins,
+    awayWins: awayWins,
+    transfers: transfers,
+    moneySpent: moneySpent,
+  );
+}
+
+class ForwardLine {
+  final String playerId;
+  final int clubId;
+  final int goals;
+  final int assists;
+
+  /// Assists are only on record for this manager's own players, so a zero for
+  /// anybody else means "not on record", never "did not pass".
+  final bool assistsKnown;
+
+  const ForwardLine({
+    required this.playerId,
+    required this.clubId,
+    required this.goals,
+    required this.assists,
+    required this.assistsKnown,
+  });
+
+  int get total => goals + assists;
+}
+
+/// The best attackers in the league: goals for everyone, assists where the
+/// game actually keeps them.
+List<ForwardLine> bestForwardsOf(
+  List<PlayedMatch> matches, {
+  Map<String, int> assists = const {},
+  int limit = 100,
+}) {
+  final scorers = topScorers(matches, limit: 10000);
+  final out = <ForwardLine>[
+    for (final s in scorers)
+      ForwardLine(
+        playerId: s.playerId,
+        clubId: s.clubId,
+        goals: s.goals,
+        assists: assists[s.playerId] ?? 0,
+        assistsKnown: assists.containsKey(s.playerId),
+      ),
+  ];
+  out.sort((a, b) {
+    final byTotal = b.total.compareTo(a.total);
+    if (byTotal != 0) return byTotal;
+    return b.goals.compareTo(a.goals);
+  });
+  return out.length > limit ? out.sublist(0, limit) : out;
+}
