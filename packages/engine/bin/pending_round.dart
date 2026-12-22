@@ -1045,6 +1045,16 @@ Future<void> main(List<String> args) async {
     }
 
     var staged = await read('$root/resolver/current');
+    // A staged round that has already been played is stale: the server moves
+    // on to the coming round instead of stopping on the old one.
+    if (staged != null) {
+      final playedRound =
+          int.tryParse('${staged['fields']?['round']?['integerValue'] ?? ''}');
+      if (playedRound != null &&
+          await read('$root/resolved_rounds/$playedRound') != null) {
+        staged = null;
+      }
+    }
     if (staged == null) {
       // Nobody staged the round from a phone. The server can build it itself:
       // the season's start date, the engine's own schedule and the elevens the
