@@ -144,7 +144,12 @@ Future<void> main(List<String> args) async {
         clubs.add(home);
         clubs.add(away);
       }
-      if (played.isEmpty) return null;
+      if (played.isEmpty) {
+        buildWhy =
+            'round $roundNo: ${squads.length} squads known, '
+            '${fixtures.length} fixtures, none playable';
+        return null;
+      }
       final manifest = <String, dynamic>{
         'round': roundNo,
         'referee': 2,
