@@ -1,5 +1,16 @@
 import 'dart:math';
 
+/// How much one point of tactic bonus is worth in expected goals.
+///
+/// محمد's own calibration: a 15-point rating gap wins about 75% of matches,
+/// 7-8 points about 65%, 3 points about 55%, and a good tactic decides the
+/// close ones without overturning a big gap. The rating exponent stays at 32,
+/// where the simulation already lands on those numbers, so a full bonus of 8
+/// is worth exactly 3 rating points:
+///   32 * ln(1 + 8k) = 3  ->  k = 0.0123
+const double tacticBonusPerPoint = 0.0123;
+
+
 /// Deterministic season engine.
 ///
 /// Every number here is derived from club strength, the chosen lineup,
@@ -285,8 +296,8 @@ MatchResult simulateMatch({
   var hLambda = (neutral ? 1.22 : 1.45) * exp((hAtt - away.defence) / 32.0);
   var aLambda = 1.22 * exp((aAtt - home.defence) / 32.0);
   // a well-built tactic is worth a good chunk on top of the rating points
-  hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * 0.06);
-  aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * 0.06);
+  hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * tacticBonusPerPoint);
+  aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * tacticBonusPerPoint);
   hLambda = hLambda.clamp(0.06, 5.5).toDouble();
   aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 

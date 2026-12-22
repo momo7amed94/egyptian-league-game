@@ -58,10 +58,11 @@ void main() {
 
     // a big gap is still a big gap: the favourite wins about three in four
     expect(big.w, inInclusiveRange(210, 245));
-    // the right tactics beat the stronger side: the favourite drops under half
-    // and the underdog wins better than one in four
-    expect(bigTactics.w, inInclusiveRange(130, 170));
-    expect(bigTactics.l, greaterThanOrEqualTo(70));
+    // tactics decide the close ones, they do not overturn a big gap: the
+    // favourite still wins more than half, and the underdog stays under a
+    // quarter of the matches
+    expect(bigTactics.w, greaterThanOrEqualTo(150));
+    expect(bigTactics.l, lessThan(75));
     // a close match is close
     expect(close.w, inInclusiveRange(140, 180));
   });
