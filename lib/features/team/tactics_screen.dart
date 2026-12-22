@@ -121,13 +121,19 @@ class TacticsScreen extends StatelessWidget {
                         CardBox(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 6),
-                          child: SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: s.offsideTrap,
-                            activeThumbColor: C.accentSoft,
-                            onChanged: s.setOffsideTrap,
-                            title: Text(S.t('شغّل مصيدة التسلل', 'Enable offside trap'),
-                                style: ts(size: 16, weight: FontWeight.w600)),
+                          // The tile paints on the nearest Material, so it
+                          // needs one of its own inside the card.
+                          child: Material(
+                            color: Colors.transparent,
+                            child: SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: s.offsideTrap,
+                              activeThumbColor: C.accentSoft,
+                              onChanged: s.setOffsideTrap,
+                              title: Text(
+                                  S.t('شغّل مصيدة التسلل', 'Enable offside trap'),
+                                  style: ts(size: 16, weight: FontWeight.w600)),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 18),

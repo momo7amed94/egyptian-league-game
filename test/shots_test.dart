@@ -13,6 +13,7 @@ import 'package:egyptleague/features/extra/coach_tools_screen.dart';
 import 'package:egyptleague/features/team/player_screen.dart';
 import 'package:egyptleague/features/extra/extra_screens.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
+import 'package:egyptleague/features/team/tactics_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -139,6 +140,52 @@ void main() {
     await expectLater(
       find.byType(ClubPickScreen),
       matchesGoldenFile('goldens/club_pick.png'),
+    );
+  });
+
+  testWidgets('shot: tactics screen for Ceramica', (t) async {
+    final c = AppState.I.clubById(57439);
+    if (c != null) AppState.I.club = c;
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const TacticsScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(TacticsScreen),
+      matchesGoldenFile('goldens/tactics_ceramica.png'),
+    );
+  });
+
+  testWidgets('shot: captain sheet lists each man once', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    // A bad saved lineup: the same man left in three slots.
+    final keys = s0.slots.map((x) => x.key).toList();
+    final dup = c!.players.firstWhere((p) => p.ar.contains('بلحاج'));
+    s0.lineup.clear();
+    s0.lineup[keys[0]] = dup.id;
+    s0.lineup[keys[1]] = dup.id;
+    s0.lineup[keys[2]] = dup.id;
+    s0.fillEmptySlots();
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const TacticsScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await t.scrollUntilVisible(find.text('الكابتن'), 250,
+        scrollable: find.byType(Scrollable).first);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.byType(TextButton).first);
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/captain_sheet.png'),
     );
   });
 }

@@ -3527,6 +3527,7 @@ class AppState extends ChangeNotifier {
     lineup.clear();
     lineup.addAll(g.lineup);
     pruneLineup();
+    dedupeLineup();
     results.clear();
     for (final e in g.results.entries) {
       final parts = e.value.split('-');
@@ -4348,12 +4349,31 @@ class AppState extends ChangeNotifier {
   }
 
   List<Player> get startingXI {
+    // A player shows up once, even if a saved lineup left him in two slots.
     final out = <Player>[];
+    final seen = <String>{};
     for (final s in slots) {
       final p = playerIn(s.key);
-      if (p != null) out.add(p);
+      if (p == null) continue;
+      if (!seen.add(p.id)) continue;
+      out.add(p);
     }
     return out;
+  }
+
+  /// One player, one slot. Keeps the first slot that holds him and clears the
+  /// rest, so no lineup — saved, filled or restored — can carry a duplicate.
+  void dedupeLineup() {
+    final seen = <String>{};
+    var changed = false;
+    for (final slot in slots) {
+      final id = lineup[slot.key];
+      if (id == null) continue;
+      if (seen.add(id)) continue;
+      lineup.remove(slot.key);
+      changed = true;
+    }
+    if (changed) notifyListeners();
   }
 
   double get xiAverage {
@@ -4385,6 +4405,10 @@ class AppState extends ChangeNotifier {
   }
 
   void setSlot(String slotKey, String playerId) {
+    // He can only be in one place: drop him from wherever else he stood.
+    for (final key in lineup.keys.toList()) {
+      if (key != slotKey && lineup[key] == playerId) lineup.remove(key);
+    }
     lineup[slotKey] = playerId;
     notifyListeners();
     _persist();
