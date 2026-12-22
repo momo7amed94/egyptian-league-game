@@ -74,6 +74,18 @@ Future<void> main(List<String> args) async {
       missingOK: true,
       label: 'Read $path',
     );
+    /// The season's start date. A trial run hands the date straight in, so a
+    /// trial never has to write the shared season document the app owns.
+    Future<DateTime?> seasonStart() async {
+      final given = Platform.environment['SEASON_START'];
+      if (given != null && given.isNotEmpty) {
+        return DateTime.parse(given).toLocal();
+      }
+      final doc = await read('season/current');
+      final raw = doc?['fields']?['start_date']?['timestampValue'];
+      return raw is String ? DateTime.parse(raw).toLocal() : null;
+    }
+
     /// One round, built from what the server already holds: its fixtures from
     /// the engine's own schedule and its elevens from what the managers saved.
     var buildWhy = '';
@@ -221,13 +233,11 @@ Future<void> main(List<String> args) async {
     /// Builds the coming round from the season's own dates. Shaped like a
     /// staged round document so the rest of the resolver runs unchanged.
     Future<Map<String, dynamic>?> buildDueRound() async {
-      final seasonDoc = await read('season/current');
-      final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
-      if (startRaw is! String) {
+      final start = await seasonStart();
+      if (start == null) {
         buildWhy = 'the season has no start date';
         return null;
       }
-      final start = DateTime.parse(startRaw).toLocal();
       final clubsDoc = await request(
         http,
         'GET',
@@ -389,8 +399,9 @@ Future<void> main(List<String> args) async {
     if (args.single == '--market') {
       // The foreign faces on the market, decided by the round the server just
       // played, so every phone shows the same men at the same prices.
-      final seasonDoc = await read('season/current');
-      if (seasonDoc == null) return report(false, 'No season start date');
+      if (await seasonStart() == null) {
+        return report(false, 'No season start date');
+      }
       var played = 0;
       for (var r = 1; r <= 60; r++) {
         if (await read('$root/resolved_rounds/$r') != null) played = r;
@@ -451,9 +462,8 @@ Future<void> main(List<String> args) async {
     if (args.single == '--economy') {
       // Money for the round the server just played, worked out here so no two
       // phones can disagree about a club's balance.
-      final seasonDoc = await read('season/current');
-      final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
-      if (startRaw is! String) return report(false, 'No season start date');
+      final start = await seasonStart();
+      if (start == null) return report(false, 'No season start date');
       final clubsDoc = await request(
         http,
         'GET',

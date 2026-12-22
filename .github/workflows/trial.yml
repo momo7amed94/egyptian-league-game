@@ -10,9 +10,13 @@ on:
         required: true
         default: 'trial-1'
       stage:
-        description: 'seed | resolve | economy | market | check | wipe'
+        description: 'resolve | economy | market | check | wipe'
         required: true
         default: 'check'
+      start:
+        description: 'season start date for the trial (YYYY-MM-DD), in the past so round 1 is due'
+        required: true
+        default: '2026-12-18'
 
 permissions:
   contents: read
@@ -38,5 +42,6 @@ jobs:
           BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
           BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
           SEASON_ID: ${{ inputs.season }}
+          SEASON_START: ${{ inputs.start }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         run: dart run bin/pending_round.dart --${{ inputs.stage }}
