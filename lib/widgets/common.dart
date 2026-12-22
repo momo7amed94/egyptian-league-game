@@ -316,7 +316,9 @@ class PlayerAvatar extends StatelessWidget {
         border: Border.all(color: C.line),
       ),
       clipBehavior: Clip.antiAlias,
-      child: () {
+      child: Stack(fit: StackFit.expand, children: [
+        fallback(),
+        () {
         if (p != null && kMediaBundled) {
           return Image.asset('assets/players/${p.id}.png',
               fit: BoxFit.cover,
@@ -342,6 +344,7 @@ class PlayerAvatar extends StatelessWidget {
           errorBuilder: (_, __, ___) => fallback(),
         );
       }(),
+      ]),
     );
   }
 }

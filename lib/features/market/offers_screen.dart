@@ -436,7 +436,7 @@ class _OffersScreenState extends State<OffersScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _head(s, ar, o.playerId, o.toClubId),
+                _head(s, ar, o.playerId, o.toClubId, showOwner: false),
                 const SizedBox(height: 2),
                 Row(
                   children: [
