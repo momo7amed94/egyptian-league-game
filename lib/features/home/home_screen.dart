@@ -73,8 +73,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         controller: _left,
                         padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
                         children: [
-                          _roundButtons(context, s),
-                          const SizedBox(height: 10),
                           Center(child: _matchCard(context, s, club, wide)),
                           const SizedBox(height: 12),
                           _fourCards(context, s, club),
@@ -96,6 +94,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           _nextRoundCard(context, s, club),
                           const SizedBox(height: 12),
                           _quickStatsCard(context, s, club),
+                          const SizedBox(height: 12),
+                          _formCard(context, s, club),
                         ],
                       )),
                     ),
@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
         shaderCallback: (rect) => const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.white, Colors.white, Colors.transparent],
+          colors: [C.cream, C.cream, Colors.transparent],
           stops: [0.0, 0.95, 1.0],
         ).createShader(rect),
         blendMode: BlendMode.dstIn,
@@ -133,10 +133,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String _clockText(Duration d) {
     if (d.isNegative) return S.t('بدأت', 'Kicked off');
-    final h = d.inHours;
-    final m = d.inMinutes % 60;
-    final sec = d.inSeconds % 60;
-    return '$h${S.t('س', 'h')} $m${S.t('د', 'm')} $sec${S.t('ث', 's')}';
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
   }
 
   int _squadStatus(AppState s, Club club) {
@@ -161,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0B3355), Color(0xFF052239)],
+          colors: [Color(0xFF241338), Color(0xFF2A0F3E)],
         ),
       ),
       child: Row(
@@ -169,25 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const MenuButton(current: 'home'),
           Expanded(child: Center(child: MoneyPill(amount: s.budget))),
           Icon3D(
-            icon: Icons.videocam,
-            color: const Color(0xFF1396E6),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const LiveMatchScreen()),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Icon3D(
-            icon: Icons.work,
-            color: const Color(0xFFE0A21B),
-            count: _shortfalls(s) > 0 ? _shortfalls(s) : 0,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const FormationScreen()),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Icon3D(
             icon: Icons.notifications,
-            color: const Color(0xFFE0A21B),
+            color: const Color(0xFFF2C230),
             count: s.claimableRewards,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotificationsScreen()),
@@ -216,19 +197,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _pill(
-            context,
-            icon: Icons.notifications_active,
-            label: S.t('الإشعارات', 'Notifications'),
-            count: s.claimableRewards,
-            danger: false,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -248,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
+            colors: [Color(0xFF68299E), Color(0xFF4B1C74)],
           ),
           borderRadius: BorderRadius.circular(10),
           boxShadow: const [
@@ -264,13 +232,13 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: Colors.white),
+                Icon(icon, size: 20, color: C.cream),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ts(size: 15, weight: FontWeight.w800, color: Colors.white)),
+                      style: ts(size: 15, weight: FontWeight.w800, color: C.cream)),
                 ),
                 Container(
                   width: 24,
@@ -278,15 +246,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: count > 0
-                        ? (danger ? const Color(0xFFD93A3A) : Colors.white)
-                        : const Color(0xFF9AA7B4),
+                        ? (danger ? const Color(0xFFF0A6A6) : C.accentSoft)
+                        : const Color(0xFF757170),
                     shape: BoxShape.circle,
                   ),
                   child: Text('$count',
                       style: numStyle(
                           size: 15,
                           weight: FontWeight.w800,
-                          color: count > 0 && danger ? Colors.white : const Color(0xFF043B6E))),
+                          color: count > 0 && danger ? C.cream : C.accentDeep)),
                 ),
               ],
             ),
@@ -306,206 +274,176 @@ class _HomeScreenState extends State<HomeScreen> {
     final (label, color) = status >= 85
         ? (S.t('ممتاز', 'Excellent'), C.green)
         : status >= 65
-            ? (S.t('جيد', 'Good'), const Color(0xFF1FA34A))
+            ? (S.t('جيد', 'Good'), const Color(0xFF68299E))
             : status >= 45
-                ? (S.t('متوسط', 'Average'), const Color(0xFFE0A21B))
-                : (S.t('ضعيف', 'Poor'), const Color(0xFFD93A3A));
+                ? (S.t('متوسط', 'Average'), const Color(0xFFF2C230))
+                : (S.t('ضعيف', 'Poor'), const Color(0xFFF0A6A6));
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: wide ? 720 : 520),
-      child: Container(
-        height: wide ? 250 : 176,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE1E8F0)),
-          boxShadow: const [
-            BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4)),
-          ],
-        ),
-        child: f == null
-            ? Center(
-                child: Text(S.t('مفيش ماتش مجدول ليك في الجولة دي',
-                    'No fixture for you in this round'),
-                    style: ts(size: 16, weight: FontWeight.w700)))
-            : Stack(
-                children: [
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: (wide ? 250 : 176) * (wide ? 0.80 : 0.90),
-                    child: ClipRRect(
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(16)),
-                      child: const StadiumBackdrop(),
-                    ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: (wide ? 250 : 176) * (wide ? 0.80 : 0.90),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius:
-                            const BorderRadius.vertical(top: Radius.circular(16)),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.transparent,
-                            Colors.white.withValues(alpha: 0.92),
-                            Colors.white,
-                          ],
-                          stops: const [0.0, 0.88, 0.98, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Column(
-                children: [
-                  Container(
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: C.topBar,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.schedule, size: 14, color: Colors.white),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${S.t('الجولة ${f.round}', 'Round ${f.round}')} · ${_clockText(s.untilKickoff)}',
-                          style: numStyle(
-                              size: 15, weight: FontWeight.w700, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: wide ? 6 : 3),
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(child: _team(s, home, compact: !wide)),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _ratingCircle(home, wideRatings: wide ? 48 : 40),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                  child: Text('VS',
-                                      style: ts(
-                                          size: wide ? 32 : 22,
-                                          weight: FontWeight.w900,
-                                          color: C.accent)),
-                                ),
-                                _ratingCircle(away, wideRatings: wide ? 48 : 40),
-                              ],
-                            ),
-                          ],
-                        ),
-                        Expanded(child: _team(s, away, compact: !wide)),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: wide ? 4 : 2),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                    children: [
-                      Container(
-                        width: wide ? 24 : 20,
-                        height: wide ? 24 : 20,
-                        alignment: Alignment.center,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: wide ? 360 : 250,
+          decoration: BoxDecoration(
+            color: C.surface,
+            border: Border.all(color: const Color(0xFF433F44)),
+          ),
+          child: f == null
+              ? Center(
+                  child: Text(
+                      S.t('مفيش ماتش مجدول ليك في الجولة دي',
+                          'No fixture for you in this round'),
+                      style: ts(size: 16, weight: FontWeight.w700)))
+              : Stack(
+                  children: [
+                    const Positioned.fill(child: StadiumBackdrop()),
+                    Positioned.fill(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: C.topBar,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: C.accent, width: 1.4),
-                        ),
-                        child: Text(
-                          (s.club?.name(s.arabic) ?? '?').characters.first,
-                          style: ts(size: 15, weight: FontWeight.w800, color: Colors.white),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
-                          child: Container(
-                            height: wide ? 22 : 18,
-                            color: const Color(0xFFE8EEF5),
-                            child: FractionallySizedBox(
-                              alignment: AlignmentDirectional.centerStart,
-                              widthFactor: (status / 100).clamp(0.02, 1.0),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(colors: [
-                                    color.withValues(alpha: 0.85),
-                                    color,
-                                  ]),
-                                ),
-                              ),
-                            ),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.transparent,
+                              const Color(0xD912101A),
+                              const Color(0xFF12101A),
+                            ],
+                            stops: const [0.0, 0.42, 0.72, 1.0],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text('$label · $status%',
-                          style: numStyle(
-                              size: wide ? 15 : 13,
-                              weight: FontWeight.w800,
-                              color: color)),
-                    ],
-                  ),
-                  ),
-                ],
-              ),
-                ],
-              ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: 26,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: C.topBar,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.schedule, size: 14, color: C.cream),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${S.t('الجولة ${f.round}', 'Round ${f.round}')} · ${S.t('متبقي', 'left')} ${_clockText(s.untilKickoff)}',
+                                  style: numStyle(
+                                      size: 15,
+                                      weight: FontWeight.w700,
+                                      color: C.cream),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(child: _team(s, home, compact: !wide)),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _ratingCircle(home, wideRatings: wide ? 50 : 42),
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(horizontal: 10),
+                                    child: Text('VS',
+                                        style: ts(
+                                            size: wide ? 38 : 28,
+                                            weight: FontWeight.w900,
+                                            color: C.warning)),
+                                  ),
+                                  _ratingCircle(away, wideRatings: wide ? 50 : 42),
+                                ],
+                              ),
+                              Expanded(child: _team(s, away, compact: !wide)),
+                            ],
+                          ),
+                          SizedBox(height: wide ? 10 : 6),
+                          Container(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xCC12101A),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0x33EFE7DA)),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(11),
+                                    child: Container(
+                                      height: wide ? 22 : 18,
+                                      color: const Color(0xFF281E37),
+                                      child: FractionallySizedBox(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        widthFactor: (status / 100).clamp(0.02, 1.0),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(colors: [
+                                              color.withValues(alpha: 0.85),
+                                              color,
+                                            ]),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text('$label · $status%',
+                                    style: numStyle(
+                                        size: wide ? 15 : 13,
+                                        weight: FontWeight.w800,
+                                        color: color)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
 
   Widget _team(AppState s, Club? c, {bool compact = false}) {
     final mine = c != null && c.id == s.club?.id;
-    return Column(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.center,
+      child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClubBadge(club: c, size: compact ? 44 : 64),
+        ClubBadge(club: c, size: compact ? 56 : 72),
         SizedBox(height: compact ? 3 : 6),
-        Text(c?.name(s.arabic) ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ts(
-                size: compact ? 14 : 16,
-                weight: FontWeight.w800,
-                color: Colors.white).copyWith(shadows: const [
-              Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1)),
-            ])),
-        Text(mine ? S.t('أنت', 'You') : S.t('مدير آلي', 'CPU manager'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ts(
-                size: compact ? 11 : 13,
-                weight: FontWeight.w600,
-                color: const Color(0xE6FFFFFF)).copyWith(shadows: const [
-              Shadow(color: Color(0xB3000000), blurRadius: 3, offset: Offset(0, 1)),
-            ])),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xB3100A1C),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+              '${c?.name(s.arabic) ?? ''} · ${mine ? S.t('أنت', 'You') : S.t('مدير آلي', 'CPU')}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(
+                  size: compact ? 12 : 15,
+                  weight: FontWeight.w700,
+                  color: C.cream)),
+        ),
       ],
+      ),
     );
   }
 
@@ -517,7 +455,7 @@ class _HomeScreenState extends State<HomeScreen> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white,
+        color: C.surface,
         border: Border.all(color: C.tabActive, width: 3),
         boxShadow: const [
           BoxShadow(color: Color(0x26000000), blurRadius: 6, offset: Offset(0, 2)),
@@ -546,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.fitness_center,
-        iconColor: const Color(0xFF2E86DE),
+        iconColor: const Color(0xFFB071E8),
         title: S.t('التدريب', 'Training'),
         line: session == null
             ? S.t('مفيش حصة شغالة', 'No session running')
@@ -562,10 +500,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.sports_soccer,
-        iconColor: const Color(0xFF1FA34A),
+        iconColor: const Color(0xFF68299E),
         title: S.t('تحضير الماتش', 'Match preparation'),
         line: prepLine,
-        lineColor: gaps > 0 ? const Color(0xFFD93A3A) : C.green,
+        lineColor: gaps > 0 ? const Color(0xFFF0A6A6) : C.green,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const FormationScreen()),
         ),
@@ -573,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.swap_horiz,
-        iconColor: const Color(0xFFE0A21B),
+        iconColor: const Color(0xFFF2C230),
         title: S.t('لستة الانتقالات', 'Transfer list'),
         line: S.t('${s.myAsks.length} من ٤', '${s.myAsks.length} of 4'),
         onTap: () => Navigator.of(context).push(
@@ -583,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.emoji_events,
-        iconColor: const Color(0xFFC9A227),
+        iconColor: const Color(0xFFF2C230),
         title: S.t('الكأس', 'The cup'),
         line: s.cupChampionId != null
             ? S.t('خلصت — البطل اتحدد', 'Finished')
@@ -595,11 +533,12 @@ class _HomeScreenState extends State<HomeScreen> {
       _infoCard(
         context,
         icon: Icons.rule,
-        iconColor: const Color(0xFF7A5CF0),
+        iconColor: const Color(0xFFB071E8),
         title: S.t('قواعد الانتقالات', 'Transfer rules'),
         line: S.t('${club.players.length}/${AppState.maxSquad} لاعب',
             '${club.players.length}/${AppState.maxSquad} players'),
       ),
+      _scorersCard(context, s, club),
     ];
 
     return LayoutBuilder(
@@ -632,10 +571,10 @@ class _HomeScreenState extends State<HomeScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF2F6FA)],
+          colors: [Color(0xFF1A1821), Color(0xFF281E37)],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE1E8F0)),
+        border: Border.all(color: const Color(0xFF433F44)),
         boxShadow: const [
           BoxShadow(color: Color(0x2E000000), blurRadius: 18, offset: Offset(0, 6)),
         ],
@@ -747,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0xFF1FA34A), Color(0xFF178A3D)],
+                        colors: [Color(0xFF68299E), Color(0xFF4B1C74)],
                       ),
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: const [
@@ -759,7 +698,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     child: Text(action,
                         style: ts(
-                            size: 14, weight: FontWeight.w800, color: Colors.white)),
+                            size: 14, weight: FontWeight.w800, color: C.cream)),
                   ),
               ],
             ),
@@ -784,10 +723,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1396E6),
+                  color: const Color(0xFFB071E8),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: const Icon(Icons.flag, size: 18, color: Colors.white),
+                child: const Icon(Icons.flag, size: 18, color: C.cream),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -804,7 +743,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text('${s.claimableRewards}',
-                      style: numStyle(size: 15, weight: FontWeight.w800, color: Colors.white)),
+                      style: numStyle(size: 15, weight: FontWeight.w800, color: C.cream)),
                 ),
             ],
           ),
@@ -827,16 +766,40 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: ts(size: 15, weight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 6),
-                  Text(egpShort(m.def.reward),
-                      style: numStyle(size: 15, weight: FontWeight.w800, color: C.badgeText)),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: C.warning.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(9),
+                      border:
+                          Border.all(color: C.warning.withValues(alpha: 0.45)),
+                    ),
+                    child: Text(egpShort(m.def.reward),
+                        style: numStyle(
+                            size: 13, weight: FontWeight.w800, color: C.warning)),
+                  ),
                 ],
               ),
             ),
-          const SizedBox(height: 4),
-          GoldButton(
-            label: S.t('المهام', 'Missions'),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MissionsScreen()),
+          const SizedBox(height: 6),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SizedBox(
+              height: 30,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MissionsScreen()),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  side: const BorderSide(color: C.cardBorder),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9)),
+                ),
+                child: Text(S.t('المهام', 'Missions'),
+                    style: ts(size: 13, weight: FontWeight.w700, color: C.cream)),
+              ),
             ),
           ),
         ],
@@ -935,6 +898,90 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _scorersCard(BuildContext context, AppState s, Club club) {
+    final scored = club.players.where((p) => (p.goals ?? 0) > 0).toList()
+      ..sort((a, b) => (b.goals ?? 0).compareTo(a.goals ?? 0));
+    final byGoals = scored.isNotEmpty;
+    final list = byGoals
+        ? scored
+        : (List<Player>.from(club.players)
+          ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0)));
+    final top = list.take(3).toList();
+    Widget row(int i, Player p) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF2A2036),
+                  border: Border.all(color: C.warning.withValues(alpha: 0.6)),
+                ),
+                child: Text('${i + 1}',
+                    style: numStyle(size: 12, weight: FontWeight.w900, color: C.warning)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(s.arabic ? p.ar : p.en,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(size: 14, weight: FontWeight.w700, color: C.cream)),
+              ),
+              Text(s.arabic ? p.posAr : p.pos,
+                  style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: C.green.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: C.green.withValues(alpha: 0.5)),
+                ),
+                child: Text(
+                    byGoals ? '${p.goals} ${S.t('هدف', 'G')}' : '${p.rating ?? 0}',
+                    style: numStyle(size: 12, weight: FontWeight.w800, color: C.green)),
+              ),
+            ],
+          ),
+        );
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                    byGoals
+                        ? S.t('هدافين الفريق', 'Team scorers')
+                        : S.t('أعلى تقييم', 'Top rated'),
+                    style: ts(size: 18, weight: FontWeight.w800)),
+              ),
+              Text(
+                  byGoals
+                      ? S.t('${scored.length} لاعب سجّل', '${scored.length} scorers')
+                      : S.t('تقييم', 'Rating'),
+                  style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (top.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(S.t('مفيش أهداف لسه الموسم ده', 'No goals yet this season'),
+                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+            )
+          else
+            for (var i = 0; i < top.length; i++) row(i, top[i]),
+        ],
+      ),
+    );
+  }
+
   Widget _quickStatsCard(BuildContext context, AppState s, Club club) {
     final rank = s.rankOf(club.id);
     final row = s.table.where((r) => r.clubId == club.id).firstOrNull;
@@ -964,7 +1011,62 @@ class _HomeScreenState extends State<HomeScreen> {
           line(S.t('الترتيب', 'Rank'), '$rank', C.tabActive),
           line(S.t('النقاط', 'Points'), '${row?.points ?? 0}', C.topBar),
           line(S.t('اللياقة', 'Fitness'), '$fit%',
-              fit >= 80 ? C.green : (fit >= 55 ? C.warning : const Color(0xFFD93A3A))),
+              fit >= 80 ? C.green : (fit >= 55 ? C.warning : const Color(0xFFF0A6A6))),
+        ],
+      ),
+    );
+  }
+
+  Widget _formCard(BuildContext context, AppState s, Club club) {
+    final rows = <(int, String)>[];
+    for (final e in s.results.entries) {
+      final r = e.value;
+      final home = r.homeId == club.id;
+      if (!home && r.awayId != club.id) continue;
+      final mineGoals = home ? r.homeGoals : r.awayGoals;
+      final theirs = home ? r.awayGoals : r.homeGoals;
+      final tag = mineGoals > theirs ? 'W' : (mineGoals == theirs ? 'D' : 'L');
+      final round = int.tryParse(e.key.split('_').first) ?? 0;
+      rows.add((round, tag));
+    }
+    rows.sort((a, b) => a.$1.compareTo(b.$1));
+    final last = rows.length <= 5 ? rows : rows.sublist(rows.length - 5);
+    Color tone(String t) => t == 'W' ? C.green : (t == 'D' ? C.warning : C.red);
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.t('آخر ٥ نتائج', 'Last five'),
+              style: ts(size: 18, weight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (last.isEmpty)
+            Text(S.t('مفيش نتائج', 'No results yet'),
+                style: ts(size: 13, weight: FontWeight.w400, color: C.muted))
+          else
+            Row(
+              children: [
+                for (final r in last)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tone(r.$2).withValues(alpha: 0.22),
+                        border: Border.all(color: tone(r.$2)),
+                      ),
+                      child: Text(r.$2,
+                          style: numStyle(
+                              size: 12,
+                              weight: FontWeight.w900,
+                              color: tone(r.$2))),
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -1027,9 +1129,9 @@ class _HomeScreenState extends State<HomeScreen> {
       {required int rank, required LeagueRow row, required bool mine}) {
     final c = s.clubById(row.clubId);
     final medal = switch (rank) {
-      1 => const Color(0xFFE3B341),
-      2 => const Color(0xFFBFC5CC),
-      3 => const Color(0xFFC58A5A),
+      1 => const Color(0xFFF2C230),
+      2 => const Color(0xFFB1ABA4),
+      3 => const Color(0xFFF2C230),
       _ => null,
     };
     return Container(
@@ -1038,7 +1140,7 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: mine
             ? C.selected
-            : (rank.isEven ? const Color(0xFFF4F8FC) : Colors.white),
+            : (rank.isEven ? const Color(0xFF281E37) : C.surface),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
@@ -1056,7 +1158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: numStyle(
                     size: 15,
                     weight: FontWeight.w800,
-                    color: medal == null ? C.muted : Colors.white)),
+                    color: medal == null ? C.muted : C.cream)),
           ),
           const SizedBox(width: 7),
           ClubBadge(club: c, size: 22),

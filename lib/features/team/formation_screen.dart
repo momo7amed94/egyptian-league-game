@@ -699,7 +699,7 @@ class FormationScreen extends StatelessWidget {
                     style: ts(
                       size: 17,
                       weight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.surface,
                     ),
                   ),
                 ),
