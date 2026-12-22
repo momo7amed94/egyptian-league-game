@@ -13,6 +13,10 @@ on:
         description: 'seed-clubs | resolve | economy | market | check | wipe'
         required: true
         default: 'check'
+      now:
+        description: 'the clock the trial works by (ISO 8601 local), so a staged round is due'
+        required: false
+        default: ''
       clubs:
         description: 'club ids to claim for the trial, comma separated (empty = all)'
         required: false
@@ -48,5 +52,6 @@ jobs:
           SEASON_ID: ${{ inputs.season }}
           SEASON_START: ${{ inputs.start }}
           SEED_CLUB_IDS: ${{ inputs.clubs }}
+          TRIAL_NOW: ${{ inputs.now }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         run: dart run bin/pending_round.dart --${{ inputs.stage }}

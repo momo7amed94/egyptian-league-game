@@ -87,6 +87,14 @@ Future<void> main(List<String> args) async {
       return raw is String ? DateTime.parse(raw).toLocal() : null;
     }
 
+    /// The clock a trial run works by. Only a trial hands one in, so a trial
+    /// can stand just after a kick-off the rules let it stage for tonight.
+    DateTime nowLocal() {
+      final given = Platform.environment['TRIAL_NOW'];
+      if (given != null && given.isNotEmpty) return DateTime.parse(given).toLocal();
+      return DateTime.now();
+    }
+
     /// Who holds which club, read from the clubs the phones claimed. A club
     /// nobody claimed still plays: its own default eleven, run by the server.
     var managerUids = <int, String>{};
@@ -290,7 +298,7 @@ Future<void> main(List<String> args) async {
       }
       ids.sort();
       final schedule = generateSchedule(ids);
-      final now = DateTime.now();
+      final now = nowLocal();
       final rounds = schedule.isEmpty
           ? 0
           : schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
@@ -892,7 +900,7 @@ Future<void> main(List<String> args) async {
     final kickoff = DateTime.parse(
       fields['kickoff_at']['timestampValue'] as String,
     );
-    if (DateTime.now().isBefore(kickoff))
+    if (nowLocal().isBefore(kickoff))
       return report(false, 'Round $roundNo not due');
     final marker = '$root/resolved_rounds/$roundNo';
     if (await read(marker) != null)
