@@ -8,6 +8,7 @@ import 'package:egypt_engine/transfers.dart';
 import 'package:egypt_engine/round.dart';
 import 'package:egypt_engine/round_json.dart';
 import 'package:egypt_engine/round_schedule.dart';
+import 'package:egypt_engine/economy_day.dart';
 
 String requiredEnv(String name) {
   final v = Platform.environment[name];
@@ -17,7 +18,7 @@ String requiredEnv(String name) {
 
 Future<void> main(List<String> args) async {
   if (args.length != 1 ||
-      !['--check', '--resolve', '--transfers'].contains(args.single)) {
+      !['--check', '--resolve', '--transfers', '--economy'].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
     return;
@@ -190,6 +191,104 @@ Future<void> main(List<String> args) async {
           if (row is Map && row['document'] is Map)
             (row['document'] as Map).cast<String, dynamic>(),
       ];
+    }
+
+    if (args.single == '--economy') {
+      // Money for the round the server just played, worked out here so no two
+      // phones can disagree about a club's balance.
+      final seasonDoc = await read('season/current');
+      final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
+      if (startRaw is! String) return report(false, 'No season start date');
+      final clubsDoc = await request(
+        http,
+        'GET',
+        url('$db/clubs'),
+        token: token,
+        missingOK: true,
+        label: 'Read clubs',
+      );
+      final ids = <int>[];
+      for (final doc in (clubsDoc?['documents'] as List? ?? const [])) {
+        final id = int.tryParse((doc['name'] as String).split('/').last);
+        if (id != null) ids.add(id);
+      }
+      if (ids.length < 2) return report(false, 'No clubs on the server');
+      ids.sort();
+      final schedule = generateSchedule(ids);
+
+      // The last round the server played.
+      var played = 0;
+      for (var r = 1; r <= 60; r++) {
+        if (await read('$root/resolved_rounds/$r') != null) played = r;
+      }
+      if (played == 0) return report(false, 'No round played yet');
+
+      final results = <MatchResult>[];
+      for (final f in schedule.where((f) => f.round <= played)) {
+        final doc = await read('$root/matches/${f.id}');
+        if (doc == null) continue;
+        results.add(readScore(f, doc['fields'] as Map));
+      }
+      final table = buildTable(ids, results);
+      final place = <int, int>{
+        for (var i = 0; i < table.length; i++) table[i].clubId: i + 1,
+      };
+      final roundFixtures = schedule.where((f) => f.round == played).toList();
+
+      var paid = 0;
+      for (final id in ids) {
+        final doc = await read('$root/clubs/$id');
+        if (doc == null) continue;
+        final fields = doc['fields'] as Map? ?? const {};
+        int intOf(String key, [int fallback = 0]) =>
+            int.tryParse('${fields[key]?['integerValue']}') ?? fallback;
+        final atHome = roundFixtures.any((f) => f.homeId == id);
+        final day = economyForRound(
+          EconomyDayInput(
+            position: place[id] ?? ids.length,
+            stadiumCapacity: intOf('stadium_capacity'),
+            capacityBuildDays: intOf('capacity_build_days'),
+            squadValue: intOf('squad_value'),
+            savings: intOf('savings'),
+            playedAtHome: atHome,
+          ),
+        );
+        final budget = intOf('budget') + day.net;
+        final savings = intOf('savings') + day.interest;
+        await request(
+          http,
+          'POST',
+          url('$db:commit'),
+          token: token,
+          body: {
+            'writes': [
+              {
+                'update': {
+                  'name': '$db/$root/clubs/$id',
+                  'fields': {
+                    'budget': {'integerValue': '$budget'},
+                    'savings': {'integerValue': '$savings'},
+                    'last_economy': {'stringValue': jsonEncode(day.toJson())},
+                    'economy_round': {'integerValue': '$played'},
+                  },
+                },
+                'updateMask': {
+                  'fieldPaths': [
+                    'budget',
+                    'savings',
+                    'last_economy',
+                    'economy_round',
+                  ],
+                },
+                'currentDocument': {'exists': true},
+              },
+            ],
+          },
+          label: 'Pay club $id',
+        );
+        paid++;
+      }
+      return report(false, 'Round $played paid: $paid clubs');
     }
 
     if (args.single == '--transfers') {

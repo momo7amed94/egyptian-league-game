@@ -68,6 +68,17 @@ jobs:
         working-directory: packages/engine
         run: dart run bin/pending_round.dart --resolve
 
+      - name: Pay the round
+        if: steps.due.outputs.pending == 'true'
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          SEASON_ID: ${{ vars.SEASON_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        working-directory: packages/engine
+        run: dart run bin/pending_round.dart --economy
+
       - name: Nothing due
         if: steps.due.outcome == 'success' && steps.due.outputs.pending == 'false'
         run: echo "No round is due; nothing written."
