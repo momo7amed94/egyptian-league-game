@@ -91,6 +91,23 @@ class FirestoreLeagueRepository implements LeagueRepository {
   }
 }
 
+/// The league the app shows: the roster the phones ship with, with the
+/// server's own club data laid over it wherever the server has players.
+///
+/// The server only decides who holds which club; it never decides which
+/// clubs exist, so an empty or half-filled server still shows the whole
+/// league.
+LeagueData mergeLeague(LeagueData server, LeagueData roster) {
+  final onServer = {for (final c in server.clubs) c.id: c};
+  return LeagueData(
+    season: roster.season,
+    clubs: [
+      for (final c in roster.clubs)
+        (onServer[c.id]?.players.isNotEmpty ?? false) ? onServer[c.id]! : c,
+    ],
+  );
+}
+
 class AssetLeagueRepository implements LeagueRepository {
   @override
   Future<LeagueData> load() async {

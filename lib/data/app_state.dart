@@ -3691,16 +3691,7 @@ class AppState extends ChangeNotifier {
       // who holds which club, so a server with no clubs, or with one claim
       // written and nothing else, still shows all twenty-one clubs.
       final roster = await fallback.load();
-      final onServer = {for (final c in serverLeague.clubs) c.id: c};
-      league = LeagueData(
-        season: roster.season,
-        clubs: [
-          for (final c in roster.clubs)
-            (onServer[c.id]?.players.isNotEmpty ?? false)
-                ? onServer[c.id]!
-                : c,
-        ],
-      );
+      league = mergeLeague(serverLeague, roster);
       await loadDivisionBelow();
       _buildSchedule();
       final uid = FirebaseAuth.instance.currentUser?.uid;

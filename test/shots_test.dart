@@ -12,6 +12,7 @@ import 'package:egyptleague/features/market/scout_screen.dart';
 import 'package:egyptleague/features/extra/coach_tools_screen.dart';
 import 'package:egyptleague/features/team/player_screen.dart';
 import 'package:egyptleague/features/extra/extra_screens.dart';
+import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -120,6 +121,19 @@ void main() {
     await expectLater(
       find.byType(PlayerScreen),
       matchesGoldenFile('goldens/player_screen.png'),
+    );
+  });
+
+  testWidgets('shot: club pick screen', (t) async {
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const ClubPickScreen()));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(ClubPickScreen),
+      matchesGoldenFile('goldens/club_pick.png'),
     );
   });
 }
