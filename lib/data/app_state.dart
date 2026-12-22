@@ -2901,7 +2901,8 @@ class AppState extends ChangeNotifier {
       final wages = roundWages;
       budget -= wages;
       seasonWages += wages;
-      final sponsor = sponsorIncome;
+      // الرعاية بتتقبض على ماتشات الأرض بس (قرار ٢٢ ديسمبر).
+      final sponsor = mine.homeId == club?.id ? sponsorIncome : 0;
       budget += sponsor;
       seasonSponsor += sponsor;
       applySavingsInterest();
