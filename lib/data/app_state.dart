@@ -1859,6 +1859,46 @@ class AppState extends ChangeNotifier {
       tacklingIndex <=
       refereeColours[refereeColours.indexOf(referee)].maxTackle;
 
+  /// البريسِت الافتراضي للتكتيك (قرار محمد ٢٢ ديسمبر ٢٠٢٦): خطة وستايل جاهزين
+  /// من غير أي ملء لاعبين. ده اللي الفريق بيلعب بيه لو المدير ما غيّرش حاجة،
+  /// وزرار «رجّع للبريسِت» بيرجّع كل حاجة زي ما كانت.
+  static const String presetPlan = 'passing';
+  static const int presetPress = 50;
+  static const int presetStyle = 50;
+  static const int presetTempo = 50;
+  static const String presetLineAttack = 'attack_only';
+  static const String presetLineMid = 'stay';
+  static const String presetLineDef = 'defend_deep';
+  static const String presetMarking = 'zone';
+  static const bool presetOffsideTrap = false;
+  static const String presetTackling = 'normal';
+
+  /// هل التكتيك لسه على البريسِت الافتراضي بالظبط؟
+  bool get onDefaultTactic =>
+      plan == presetPlan &&
+      pressSlider == presetPress &&
+      styleSlider == presetStyle &&
+      tempoSlider == presetTempo &&
+      lineAttack == presetLineAttack &&
+      lineMid == presetLineMid &&
+      lineDef == presetLineDef &&
+      marking == presetMarking &&
+      offsideTrap == presetOffsideTrap &&
+      tackling == presetTackling;
+
+  void resetTacticsToPreset() => _tactics(() {
+        plan = presetPlan;
+        pressSlider = presetPress;
+        styleSlider = presetStyle;
+        tempoSlider = presetTempo;
+        lineAttack = presetLineAttack;
+        lineMid = presetLineMid;
+        lineDef = presetLineDef;
+        marking = presetMarking;
+        offsideTrap = presetOffsideTrap;
+        tackling = presetTackling;
+      });
+
   void setPlan(String v) => _tactics(() => plan = v);
   void setPressSlider(int v) => _tactics(() => pressSlider = v);
   void setStyleSlider(int v) => _tactics(() => styleSlider = v);
@@ -1905,27 +1945,35 @@ class AppState extends ChangeNotifier {
   int currentRound = 1;
   String? lastPlayedDay;
 
-  /// الوديات (٢٢ ديسمبر ٢٠٢٦): مجانية، بلا مخاطر، ٣ في اليوم، مش خصم الجولة.
-  static const int friendliesPerDay = 3;
+  /// الوديات (٢٢ ديسمبر ٢٠٢٦، آخر تعديل ١١:٠٤): مباراة واحدة في اليوم مع كل
+  /// خصم — مفيش سقف يومي إجمالي، ففي جدول ٢١ فريق ممكن ٢٠ ودية في اليوم.
+  /// بتمن ثابت للمباراة (الرقم لسه بيتحدد)، بلا مخاطر، ومش خصم الجولة.
+  static const int friendliesPerDay = 3; // مهجور: مفيش سقف يومي
   String? friendliesDay;
   int friendliesToday = 0;
   /// سجل الوديات: 'اليوم|خصم|أهدافي|أهدافه'
   final List<String> friendlyLog = [];
 
-  int get friendliesLeft =>
-      friendliesDay == todayKey ? (friendliesPerDay - friendliesToday).clamp(0, friendliesPerDay) : friendliesPerDay;
+  /// مفيش سقف يومي بقى: العدد مفتوح والفلوس هي الحد (قرار محمد ١١:٠٤).
+  int get friendliesLeft => 1 << 20;
 
   bool friendlyPlayedToday(int clubId) =>
       friendliesDay == todayKey &&
       friendlyLog.any((e) => e.split('|')[0] == todayKey && e.split('|')[1] == '$clubId');
 
-  /// الخصوم المتاحين: أندية الدوري ما عدا نادي المدير وخصم الجولة.
+  /// أندية مستبعدة من خصوم الودية: اللي مفعّل حماية (خصوصية التشكيلة) أو في
+  /// معسكر للجولة دي. بتتقرا من السيرفر (`protection_round` / `camp_round`)
+  /// وبتتملا من برة؛ الأندية اللي مالهاش مدير مالهاش الحقول دي.
+  final Set<int> friendlyBlockedClubIds = {};
+
+  /// الخصوم المتاحين: أندية الدوري ما عدا نادي المدير وخصم الجولة والمحمي والمعسكر.
   List<Club> get friendlyOpponents {
     final me = club?.id;
     final foe = myFixture;
     final skip = <int>{
       if (me != null) me,
       if (foe != null) ...[foe.homeId, foe.awayId],
+      ...friendlyBlockedClubIds,
     };
     return clubs.where((c) => !skip.contains(c.id)).toList();
   }
@@ -1935,8 +1983,7 @@ class AppState extends ChangeNotifier {
   MatchResult? playFriendly(int opponentId) {
     final c = club;
     if (c == null) return null;
-    if (friendliesLeft <= 0 || friendlyPlayedToday(opponentId)) return null;
-    if (startingXI.length < 11) return null;
+    if (friendlyPlayedToday(opponentId)) return null;
     final res = simulateRound(
       roundInputFor([Fixture(0, c.id, opponentId)], roundNo: 0),
     ).first;

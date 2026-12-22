@@ -132,9 +132,26 @@ Future<void> main(List<String> args) async {
         if (raw is String) return jsonDecode(raw) as Map<String, dynamic>;
       }
       // قرار محمد (٢٢ ديسمبر ٢٠٢٦، ١١:٠٠): «التطبيق عمره ما يملّي تشكيلة،
-      // والسيرفر كمان ما يملّيش وقت الجولة». النادي اللي مالوش تشكيلة محفوظة
-      // ما السيرفر بيصنعلهاش: الماتش بيتبني من التشكيلة اللي المدير حفظها بس.
-      return null;
+      // والسيرفر كمان ما يملّيش وقت الجولة». وقراره ١١:٠٢: «الماتش بيتلعب زي
+      // أي ماتش، بالفريق اللي موجود، والناقص بيضعّفه. مفيش تأجيل.»
+      // يعني: مفيش ملء ومفيش صناعة تشكيلة — النادي بينزل باللي اتحفظ، ولو
+      // مفيش حاجة اتحفظت بينزل فاضي وبيتضعّف، والجولة بتتحسب عادي.
+      return {
+        'club_id': clubId,
+        'name_ar': '',
+        'name_en': '',
+        'squad_rating': 0,
+        'xi_rating': 0,
+        'tactic': 'balanced',
+        'press': 'mid',
+        'style_bonus': 0,
+        'tackling': 1,
+        'human': managerUids.containsKey(clubId),
+        'position_penalty': 0,
+        'pitch_boost': 0,
+        'squad': const [],
+        'bench': const [],
+      };
     }
 
     Future<Map<String, dynamic>?> _buildFor(

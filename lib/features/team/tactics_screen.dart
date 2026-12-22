@@ -76,6 +76,8 @@ class TacticsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                         ],
+                        _presetCard(context, s),
+                        const SizedBox(height: 14),
                         _section(S.t('خطة اللعب', 'Game plan'), s.gamePlan.ar),
                         const SizedBox(height: 4),
                         SizedBox(
@@ -184,6 +186,62 @@ class TacticsScreen extends StatelessWidget {
 
   bool _linesClash(AppState s) =>
       s.lineAttack == 'attack_only' && s.lineMid == 'protect';
+
+  /// البريسِت الافتراضي: خطة وستايل جاهزين، من غير أي ملء لاعبين.
+  Widget _presetCard(BuildContext context, AppState s) {
+    final style = s.styleSlider >= 60
+        ? S.t('هجومي', 'Attacking')
+        : (s.styleSlider <= 40 ? S.t('دفاعي', 'Defensive') : S.t('متوازن', 'Balanced'));
+    final press = s.pressSlider >= 66
+        ? S.t('ضغط عالي', 'High press')
+        : (s.pressSlider <= 33 ? S.t('ضغط واطي', 'Low press') : S.t('ضغط متوسط', 'Mid press'));
+    return CardBox(
+      color: C.surface2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.tune, color: C.accentSoft, size: 20),
+              const SizedBox(width: 8),
+              Text(S.t('البريسِت الافتراضي', 'Default preset'),
+                  style: ts(size: 17, weight: FontWeight.w700)),
+              const Spacer(),
+              if (!s.onDefaultTactic)
+                TextButton(
+                  onPressed: s.resetTacticsToPreset,
+                  style: TextButton.styleFrom(
+                    foregroundColor: C.accentSoft,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 34),
+                  ),
+                  child: Text(S.t('رجّع للبريسِت', 'Reset to preset'),
+                      style: ts(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: C.accentSoft)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            S.t(
+                '${s.gamePlan.ar} · $style · $press',
+                '${s.gamePlan.en} · $style · $press'),
+            style: ts(size: 15, weight: FontWeight.w600, color: C.cream),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.onDefaultTactic
+                ? S.t('الفريق بيلعب بالبريسِت ده لو ما غيّرتش حاجة',
+                    'The team plays this unless you change it')
+                : S.t('غيّرت عن البريسِت', 'Changed from the preset'),
+            style: ts(size: 15, weight: FontWeight.w400, color: C.faint),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _section(String title, String note) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
