@@ -10,6 +10,7 @@ import 'package:egypt_engine/round_json.dart';
 import 'package:egypt_engine/round_schedule.dart';
 import 'package:egypt_engine/economy_day.dart';
 import 'package:egypt_engine/missions.dart';
+import 'package:egypt_engine/market_day.dart';
 
 String requiredEnv(String name) {
   final v = Platform.environment[name];
@@ -19,7 +20,7 @@ String requiredEnv(String name) {
 
 Future<void> main(List<String> args) async {
   if (args.length != 1 ||
-      !['--check', '--resolve', '--transfers', '--economy', '--count', '--wipe'].contains(args.single)) {
+      !['--check', '--resolve', '--transfers', '--economy', '--market', '--count', '--wipe'].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
     return;
@@ -342,6 +343,68 @@ Future<void> main(List<String> args) async {
       }
       stdout.writeln(report_.join('\n'));
       return report(false, args.single == '--count' ? 'Counted' : 'Wiped');
+    }
+
+    if (args.single == '--market') {
+      // The foreign faces on the market, decided by the round the server just
+      // played, so every phone shows the same men at the same prices.
+      final seasonDoc = await read('season/current');
+      if (seasonDoc == null) return report(false, 'No season start date');
+      var played = 0;
+      for (var r = 1; r <= 60; r++) {
+        if (await read('$root/resolved_rounds/$r') != null) played = r;
+      }
+      if (played == 0) return report(false, 'No round played yet');
+      if (played % 3 != 0) {
+        return report(false, 'Round $played brings no new faces');
+      }
+      final league = jsonDecode(
+        File('../../assets/data/league.json').existsSync()
+            ? File('../../assets/data/league.json').readAsStringSync()
+            : File('assets/data/league.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final squad = <({String group, int rating, int value})>[];
+      for (final club in (league['clubs'] as List)) {
+        for (final p in ((club as Map)['players'] as List)) {
+          final m = p as Map;
+          squad.add((
+            group: '${m['grp'] ?? 'MID'}',
+            rating: (m['rating'] as num?)?.toInt() ?? 60,
+            value: (m['value'] as num?)?.toInt() ?? 0,
+          ));
+        }
+      }
+      final wave = marketWave(
+        round: played,
+        sequenceStart: played * 2,
+        count: 2,
+        squad: squad,
+      );
+      final writes = <Map<String, dynamic>>[];
+      for (final p in wave) {
+        writes.add({
+          'update': {
+            'name': '$db/$root/market/${p.id}',
+            'fields': {
+              for (final e in p.toJson().entries)
+                e.key: e.value is int
+                    ? {'integerValue': '${e.value}'}
+                    : {'stringValue': '${e.value}'},
+            },
+          },
+          'currentDocument': {'exists': false},
+        });
+      }
+      if (writes.isEmpty) return report(false, 'Round $played brings no new faces');
+      await request(
+        http,
+        'POST',
+        url('$db:commit'),
+        token: token,
+        body: {'writes': writes},
+        label: 'Publish market',
+      );
+      return report(false, 'Round $played: ${writes.length} new faces');
     }
 
     if (args.single == '--economy') {
