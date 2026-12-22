@@ -454,7 +454,7 @@ Future<void> main(List<String> args) async {
         final listed = await request(
           http,
           'GET',
-          url('$db/$path?pageSize=1'),
+          url('$db/$path'),
           token: token,
           missingOK: true,
           label: 'Read $path',
