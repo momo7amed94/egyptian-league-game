@@ -15,6 +15,7 @@ import 'package:egypt_engine/cup_draw.dart';
 import 'package:egypt_engine/cup_day.dart';
 import 'package:egypt_engine/economy.dart';
 import 'package:egypt_engine/round_json.dart';
+import 'package:egypt_engine/training_day.dart';
 import 'package:egypt_engine/missions.dart';
 import 'package:egypt_engine/round.dart';
 import 'match_ledger.dart';
@@ -708,30 +709,26 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null) return;
     final xi = lineup.values.toSet();
+    final outcome = won
+        ? MatchOutcome.won
+        : (drew ? MatchOutcome.drew : MatchOutcome.lost);
     for (final p in c.players) {
-      final played = xi.contains(p.id);
-      // a starter spends about a third of a tank in a match and refills on
-      // the days he sits out
-      // one round is one day: the starters spend and recover a little, the
-      // rest refill properly
-      var f = fitnessPct(p.id) + 4 + (played ? -8 : 16);
-      f = f.clamp(55, 100);
-      fitness[p.id] = f;
-
-      var m = moralePct(p.id);
-      if (played) {
-        m += won ? 6 : (drew ? 1 : -6);
-      } else {
-        m -= 1;
-      }
-      morale[p.id] = m.clamp(20, 100);
-
-      if ((injuryDays[p.id] ?? 0) > 0) {
-        injuryDays[p.id] = injuryDays[p.id]! - 1;
-      }
-      if ((banDays[p.id] ?? 0) > 0) {
-        banDays[p.id] = banDays[p.id]! - 1;
-      }
+      // The same sum the server runs, so a round leaves the squad in one state
+      // whether it is worked out here or written by the resolver.
+      final day = nextPlayerDay(
+        PlayerDayInput(
+          fitness: fitnessPct(p.id),
+          morale: moralePct(p.id),
+          injuryDays: injuryDays[p.id] ?? 0,
+          banDays: banDays[p.id] ?? 0,
+          played: xi.contains(p.id),
+          outcome: outcome,
+        ),
+      );
+      fitness[p.id] = day.fitness;
+      morale[p.id] = day.morale;
+      injuryDays[p.id] = day.injuryDays;
+      banDays[p.id] = day.banDays;
     }
   }
 
