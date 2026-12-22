@@ -10,7 +10,7 @@ on:
         required: true
         default: 'trial-1'
       stage:
-        description: 'resolve | economy | market | check | wipe'
+        description: 'seed-clubs | resolve | economy | market | check | wipe'
         required: true
         default: 'check'
       start:

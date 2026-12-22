@@ -30,6 +30,7 @@ Future<void> main(List<String> args) async {
         '--wipe',
         '--seed',
         '--clear-start',
+        '--seed-clubs',
       ].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
@@ -341,6 +342,45 @@ Future<void> main(List<String> args) async {
         label: 'Seed season start',
       );
       return report(false, 'Season start set to $start');
+    }
+
+    if (args.single == '--seed-clubs') {
+      // A trial league needs the clubs claimed, exactly as the phones claim
+      // them. Every club goes to the bot, so no manager has an eleven and the
+      // round runs on the OSM rule: the club's own default eleven.
+      final uid = (auth?['localId'] as String?) ?? '';
+      if (uid.isEmpty) throw StateError('Missing bot uid');
+      final league = jsonDecode(
+        File('../../assets/data/league.json').existsSync()
+            ? File('../../assets/data/league.json').readAsStringSync()
+            : File('assets/data/league.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final now = DateTime.now().toUtc().toIso8601String();
+      final writes = <Map<String, dynamic>>[];
+      for (final club in (league['clubs'] as List)) {
+        final m = club as Map;
+        final id = (m['id'] as num).toInt();
+        writes.add({
+          'update': {
+            'name': '$db/clubs/$id',
+            'fields': {
+              'uid': {'stringValue': uid},
+              'display_name': {'stringValue': '${m['ar']}'},
+              'club_id': {'integerValue': '$id'},
+              'taken_at': {'timestampValue': now},
+            },
+          },
+        });
+      }
+      await request(
+        http,
+        'POST',
+        url('$db:commit'),
+        token: token,
+        body: {'writes': writes},
+        label: 'Seed clubs',
+      );
+      return report(false, 'Seeded ${writes.length} clubs');
     }
 
     if (args.single == '--count' || args.single == '--wipe') {
