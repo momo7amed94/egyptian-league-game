@@ -4804,6 +4804,134 @@ class AppState extends ChangeNotifier {
   /// التمريرات الحاسمة لكل لاعب (مشتقة من نتيجة الماتش، مش مدخل للمحرك).
   final Map<String, int> playerAssists = {};
 
+  /// The club's own matches, in the order they were played.
+  List<({int round, MatchResult result})> myPlayedMatches() {
+    final me = club?.id;
+    if (me == null) return const [];
+    final out = <({int round, MatchResult result})>[];
+    for (final f in schedule) {
+      if (f.homeId != me && f.awayId != me) continue;
+      final r = results[f.id];
+      if (r == null) continue;
+      out.add((round: f.round, result: r));
+    }
+    out.sort((a, b) => a.round.compareTo(b.round));
+    return out;
+  }
+
+  int _scoredByMe(MatchResult r) {
+    final me = club?.id;
+    if (me == null) return 0;
+    return r.homeId == me ? r.homeGoals : r.awayGoals;
+  }
+
+  int _concededByMe(MatchResult r) {
+    final me = club?.id;
+    if (me == null) return 0;
+    return r.homeId == me ? r.awayGoals : r.homeGoals;
+  }
+
+  /// The run of matches at the end of the list where [ok] held.
+  int _currentRun(bool Function(MatchResult) ok) {
+    var run = 0;
+    for (final m in myPlayedMatches().reversed) {
+      if (!ok(m.result)) break;
+      run++;
+    }
+    return run;
+  }
+
+  /// The longest such run anywhere in the season.
+  int _bestRun(bool Function(MatchResult) ok) {
+    var run = 0;
+    var best = 0;
+    for (final m in myPlayedMatches()) {
+      if (ok(m.result)) {
+        run++;
+        if (run > best) best = run;
+      } else {
+        run = 0;
+      }
+    }
+    return best;
+  }
+
+  /// Matches in a row without conceding: the current run and the season's best.
+  int get cleanSheetStreak =>
+      _currentRun((r) => _concededByMe(r) == 0);
+  int get bestCleanSheetStreak =>
+      _bestRun((r) => _concededByMe(r) == 0);
+
+  /// Matches in a row with at least one goal scored.
+  int get scoringStreak => _currentRun((r) => _scoredByMe(r) > 0);
+  int get bestScoringStreak => _bestRun((r) => _scoredByMe(r) > 0);
+
+  /// The men who scored, in order of goals, with the run each one is on.
+  ///
+  /// Everything here is worked out from the matches that were played, so it
+  /// can never disagree with the results or the scorers list.
+  List<PlayerStreak> get streaks {
+    final me = club?.id;
+    if (me == null) return const [];
+    final goals = <String, int>{};
+    final run = <String, int>{};
+    final best = <String, int>{};
+    for (final m in myPlayedMatches()) {
+      final today = <String>{};
+      for (final ev in m.result.events) {
+        if (ev.type != 'goal') continue;
+        if (ev.clubId != me) continue;
+        final id = ev.playerId;
+        if (id == null || id.isEmpty) continue;
+        today.add(id);
+        goals[id] = (goals[id] ?? 0) + 1;
+      }
+      for (final id in goals.keys.toList()) {
+        if (today.contains(id)) {
+          final next = (run[id] ?? 0) + 1;
+          run[id] = next;
+          if (next > (best[id] ?? 0)) best[id] = next;
+        } else {
+          run[id] = 0;
+        }
+      }
+    }
+    final out = [
+      for (final id in goals.keys)
+        PlayerStreak(
+          playerId: id,
+          goals: goals[id] ?? 0,
+          current: run[id] ?? 0,
+          best: best[id] ?? 0,
+        ),
+    ];
+    out.sort((a, b) {
+      final byRun = b.current.compareTo(a.current);
+      if (byRun != 0) return byRun;
+      final byBest = b.best.compareTo(a.best);
+      if (byBest != 0) return byBest;
+      final byGoals = b.goals.compareTo(a.goals);
+      if (byGoals != 0) return byGoals;
+      return a.playerId.compareTo(b.playerId);
+    });
+    return out;
+  }
+
+  /// The best passers, most assists first. Same numbers the assists screen
+  /// shows, ready to sit beside the streaks.
+  List<({String playerId, int assists})> get assistLeaders {
+    final rows = [
+      for (final e in playerAssists.entries)
+        if (e.value > 0) (playerId: e.key, assists: e.value),
+    ];
+    rows.sort((a, b) {
+      final byAssists = b.assists.compareTo(a.assists);
+      if (byAssists != 0) return byAssists;
+      return a.playerId.compareTo(b.playerId);
+    });
+    return rows;
+  }
+
   /// صاحب التمريرة الحاسمة لهدف [scorerId]: زميل في نفس الفريق، بوزن
   /// حسب المركز (صناعة اللعب والوسط أكتر) والتقييم. ثابت لكل ماتش.
   String? _assistFor(MatchResult res, String scorerId) {
@@ -5308,6 +5436,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _persist();
   }
+}
+
+/// A scoring run: goals, the run he is on, and the longest run this season.
+class PlayerStreak {
+  final String playerId;
+  final int goals;
+  final int current;
+  final int best;
+  const PlayerStreak({
+    required this.playerId,
+    required this.goals,
+    required this.current,
+    required this.best,
+  });
 }
 
 class Listing {
