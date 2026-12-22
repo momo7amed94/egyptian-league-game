@@ -139,26 +139,32 @@ Future<void> main(List<String> args) async {
         buildWhy = 'round $roundNo has no fixtures';
         return null;
       }
+      // The squads come from the league file in the repository: the same data
+      // every phone ships with, so the server needs nobody to be online.
       final squads = <int, List<Map<String, dynamic>>>{};
-      final playersDoc = await request(
-        http,
-        'GET',
-        url('$db/players'),
-        token: token,
-        missingOK: true,
-        label: 'Read players',
-      );
-      for (final doc in (playersDoc?['documents'] as List? ?? const [])) {
-        final f = doc['fields'] as Map? ?? const {};
-        final clubId = int.tryParse('${f['club_id']?['integerValue']}');
-        if (clubId == null) continue;
-        squads.putIfAbsent(clubId, () => []).add({
-          'id': '${f['player_id']?['stringValue'] ?? (doc['name'] as String).split('/').last}',
-          'name_ar': '${f['name_ar']?['stringValue'] ?? ''}',
-          'name_en': '${f['name_en']?['stringValue'] ?? ''}',
-          'group': '${f['position_group']?['stringValue'] ?? 'MID'}',
-          'rating': int.tryParse('${f['rating_final']?['integerValue']}') ?? 60,
-        });
+      for (final candidate in [
+        '../../assets/data/league.json',
+        'assets/data/league.json',
+        '../assets/data/league.json',
+      ]) {
+        final file = File(candidate);
+        if (!file.existsSync()) continue;
+        final league = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        for (final club in (league['clubs'] as List)) {
+          final c = club as Map<String, dynamic>;
+          final id = (c['id'] as num).toInt();
+          squads[id] = [
+            for (final p in (c['players'] as List))
+              {
+                'id': '${(p as Map)['id']}',
+                'name_ar': '${p['ar'] ?? ''}',
+                'name_en': '${p['en'] ?? ''}',
+                'group': '${p['grp'] ?? 'MID'}',
+                'rating': (p['rating'] as num?)?.toInt() ?? 60,
+              },
+          ];
+        }
+        break;
       }
       final clubs = <Map<String, dynamic>>[];
       final played = <Fixture>[];
