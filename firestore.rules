@@ -4,6 +4,13 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
 
+    // TEMPORARY, for the one-off data wipe: the resolver may remove game
+    // data. Removed again as soon as the wipe is done.
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == 'hAQtLlUKyVSxpDWaeiqCoFGzYco1';
+    }
+
     // ---- The live sections the app already uses ----
     match /clubs/{clubId} {
       allow read: if signedIn();
