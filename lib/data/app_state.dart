@@ -13,6 +13,7 @@ import 'board.dart';
 import 'news.dart';
 import 'records.dart';
 import 'league_chat.dart';
+import 'board_advice.dart';
 import 'dart:math';
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_draw.dart';
@@ -5145,6 +5146,79 @@ class AppState extends ChangeNotifier {
   /// The marks of the season: biggest win, wildest match, longest run without
   /// conceding, and the man on top of the scorers.
   List<LeagueMark> get leagueMarks => leagueMarksOf(leagueMatches);
+
+  // ---- the president's word before the next match ----
+
+  /// What the president says, each line tied to a fact the game holds. A
+  /// clean bill of health produces no line about injuries, and no line ever
+  /// carries a number the state does not have.
+  List<BoardAdvice> get boardAdviceLines {
+    final me = club;
+    if (me == null) return const [];
+    final f = myFixture;
+    String? foeAr;
+    String? foeEn;
+    int? foeRank;
+    var home = false;
+    if (f != null) {
+      final foeId = f.homeId == me.id ? f.awayId : f.homeId;
+      final foe = clubById(foeId);
+      foeAr = foe?.ar;
+      foeEn = foe?.en;
+      home = f.homeId == me.id;
+      final rows = table;
+      final at = rows.indexWhere((r) => r.clubId == foeId);
+      if (at >= 0) foeRank = at + 1;
+    }
+    // Where the squad is thin: a line for a group with nobody in it.
+    final short = <String>[];
+    for (final grp in const ['GK', 'DEF', 'MID', 'FWD']) {
+      if (me.players.any((p) => p.grp == grp)) continue;
+      short.add(switch (grp) {
+        'GK' => 'حراسة المرمى',
+        'DEF' => 'الدفاع',
+        'MID' => 'الوسط',
+        _ => 'الهجوم',
+      });
+    }
+    var injured = 0;
+    for (final p in me.players) {
+      if ((injuryDays[p.id] ?? 0) > 0) injured++;
+    }
+    var suspended = 0;
+    for (final p in me.players) {
+      if ((banDays[p.id] ?? 0) > 0) suspended++;
+    }
+    int? lowest;
+    for (final p in me.players) {
+      final v = fitness[p.id];
+      if (v == null) continue;
+      if (lowest == null || v < lowest) lowest = v;
+    }
+    final rows = table;
+    final at = rows.indexWhere((r) => r.clubId == me.id);
+    return boardAdvice(
+      BoardInput(
+        nextRound: f?.round,
+        opponentAr: foeAr,
+        opponentEn: foeEn,
+        atHome: f == null ? null : home,
+        opponentPosition: foeRank,
+        starters: startingXI.length,
+        squadSize: me.players.length,
+        shortPositions: short,
+        availableMoney: availableMoney,
+        reservedMoney: reservedMoney,
+        injured: injured,
+        suspended: suspended,
+        lowestFitness: lowest,
+        campActive: campActive,
+        position: at >= 0 ? at + 1 : 0,
+        clubsInLeague: rows.length,
+        points: at >= 0 ? rows[at].points : 0,
+      ),
+    );
+  }
 
   // ---- the league chat ----
 
