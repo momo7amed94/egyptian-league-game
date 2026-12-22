@@ -1516,9 +1516,15 @@ class AppState extends ChangeNotifier {
 
   int devPoints = 3;
   final Map<String, int> boosts = {}; // playerId -> rating boost
+
+  /// تطوير الودية المتراكم لكل لاعب (بيتقرب لأقرب نقطة في التقييم).
+  final Map<String, double> friendlyGain = {};
   final Map<String, int> progress = {}; // playerId -> 0..9 toward next +1
 
-  int ratingOf(Player p) => (p.rating ?? 50) + (boosts[p.id] ?? 0);
+  int ratingOf(Player p) => ((p.rating ?? 50) +
+          (boosts[p.id] ?? 0) +
+          (friendlyGain[p.id] ?? 0).round())
+      .clamp(30, 99);
 
   /// One value formula for every screen: rating drives it, age and position
   /// nudge it. 44-rated ≈ 160k, 83-rated ≈ 2.6M Egyptian pounds.
@@ -2007,7 +2013,9 @@ class AppState extends ChangeNotifier {
       if (foe != null) ...[foe.homeId, foe.awayId],
       ...friendlyBlockedClubIds,
     };
-    return clubs.where((c) => !skip.contains(c.id)).toList();
+    final list = clubs.where((c) => !skip.contains(c.id)).toList()
+      ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+    return list;
   }
 
   /// مين بياخد تطوير الودية (نص محمد ٢٢ ديسمبر ١١:٠٧): «التقييم بيروح لخمس
@@ -2015,8 +2023,9 @@ class AppState extends ChangeNotifier {
   /// يعني أفضل ٥ بتقييم المباراة من اللي لعبوا، والباقي صفر.
   static const int friendlyDevelopCount = 5;
 
-  /// كام نقطة تقييم بتزيد — لسه مستنيين رقم من محمد، متحطش من دماغك.
-  static const double friendlyRatingGain = 0;
+  /// +١ نقطة تقييم لكل لاعب من أحسن ٥، مضروبة في العائد المتناقص
+  /// (قرار ٢٢ ديسمبر ١١:٠٨)، وسقف تقييم اللاعب ٩٩.
+  static const double friendlyRatingGain = 1;
 
   /// أحسن [count] لاعب بتقييم المباراة من اللي لعبوا فعلًا.
   List<String> friendlyDevelopTargets(MatchResult res, {int? count}) {
@@ -2047,6 +2056,12 @@ class AppState extends ChangeNotifier {
       'r$currentRound|$opponentId|${res.homeId == c.id ? res.homeGoals : res.awayGoals}|'
       '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
     );
+    // تطوير الودية: أحسن ٥ لاعبين بتقييم المباراة ياخدوا +١ × العائد المتناقص.
+    final gain = friendlyRatingGain * friendlyReturnFactor;
+    for (final id in friendlyDevelopTargets(res)) {
+      final next = (friendlyGain[id] ?? 0) + gain;
+      friendlyGain[id] = next;
+    }
     notifyListeners();
     _persist();
     return res;
