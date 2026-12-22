@@ -7,6 +7,7 @@ import 'package:egypt_engine/cup_day.dart';
 import 'package:egypt_engine/transfers.dart';
 import 'package:egypt_engine/round.dart';
 import 'package:egypt_engine/round_json.dart';
+import 'package:egypt_engine/round_schedule.dart';
 
 String requiredEnv(String name) {
   final v = Platform.environment[name];
@@ -60,6 +61,90 @@ Future<void> main(List<String> args) async {
       missingOK: true,
       label: 'Read $path',
     );
+    /// One round, built from what the server already holds: its fixtures from
+    /// the engine's own schedule and its elevens from what the managers saved.
+    Future<Map<String, dynamic>?> _buildFor(
+      List<Fixture> schedule,
+      int roundNo,
+      DateTime start,
+      DateTime now,
+    ) async {
+      if (now.isBefore(kickoffOfRound(start, roundNo))) return null;
+      final fixtures = schedule.where((f) => f.round == roundNo).toList();
+      if (fixtures.isEmpty) return null;
+      final clubs = <Map<String, dynamic>>[];
+      final played = <Fixture>[];
+      for (final f in fixtures) {
+        final home = await read('$root/lineup_rounds/$roundNo/clubs/${f.homeId}');
+        final away = await read('$root/lineup_rounds/$roundNo/clubs/${f.awayId}');
+        if (home == null || away == null) continue;
+        played.add(f);
+        for (final doc in [home, away]) {
+          final raw = (doc['fields'] as Map)['lineup_json']['stringValue'];
+          if (raw is String) clubs.add(jsonDecode(raw) as Map<String, dynamic>);
+        }
+      }
+      if (played.isEmpty) return null;
+      final manifest = <String, dynamic>{
+        'round': roundNo,
+        'referee': 2,
+        'fixtures': [
+          for (final f in played)
+            {'round': f.round, 'home_id': f.homeId, 'away_id': f.awayId},
+        ],
+        'clubs': clubs,
+      };
+      return {
+        'fields': {
+          'round': {'integerValue': '$roundNo'},
+          'kickoff_at': {
+            'timestampValue':
+                kickoffOfRound(start, roundNo).toUtc().toIso8601String(),
+          },
+          'input_json': {'stringValue': jsonEncode(manifest)},
+          'manager_uid_by_club': {
+            'mapValue': {'fields': <String, dynamic>{}},
+          },
+        },
+      };
+    }
+
+    /// Builds the coming round from the season's own dates. Shaped like a
+    /// staged round document so the rest of the resolver runs unchanged.
+    Future<Map<String, dynamic>?> buildDueRound() async {
+      final seasonDoc = await read('season/current');
+      final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
+      if (startRaw is! String) return null;
+      final start = DateTime.parse(startRaw).toLocal();
+      final clubsDoc = await request(
+        http,
+        'GET',
+        url('$db/clubs'),
+        token: token,
+        missingOK: true,
+        label: 'Read clubs',
+      );
+      final ids = <int>[];
+      for (final doc in (clubsDoc?['documents'] as List? ?? const [])) {
+        final name = (doc['name'] as String).split('/').last;
+        final id = int.tryParse(name);
+        if (id != null) ids.add(id);
+      }
+      if (ids.length < 2) return null;
+      ids.sort();
+      final schedule = generateSchedule(ids);
+      final now = DateTime.now();
+      final rounds = schedule.isEmpty
+          ? 0
+          : schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
+      for (var r = 1; r <= rounds; r++) {
+        if (now.isBefore(kickoffOfRound(start, r))) return null;
+        if (await read('$root/resolved_rounds/$r') != null) continue;
+        return _buildFor(schedule, r, start, now);
+      }
+      return null;
+    }
+
     Future<List<Map<String, dynamic>>> queryWhere(
       String collection,
       String field,
@@ -303,8 +388,14 @@ Future<void> main(List<String> args) async {
       );
     }
 
-    final staged = await read('$root/resolver/current');
-    if (staged == null) return report(false, 'No staged round');
+    var staged = await read('$root/resolver/current');
+    if (staged == null) {
+      // Nobody staged the round from a phone. The server can build it itself:
+      // the season's start date, the engine's own schedule and the elevens the
+      // managers already saved are all it needs.
+      staged = await buildDueRound();
+      if (staged == null) return report(false, 'No round due');
+    }
     final fields = staged['fields'] as Map;
     final roundNo = int.parse(fields['round']['integerValue'] as String);
     final kickoff = DateTime.parse(
