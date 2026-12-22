@@ -3219,6 +3219,17 @@ class AppState extends ChangeNotifier {
           clubId: mine.id,
           budget: budget,
           playerIds: mine.players.map((p) => p.id).toList(),
+          // What the server needs to work out this round's money itself.
+          facts: {
+            'stadium_capacity': stadiumCapacity,
+            'capacity_build_days': capacityBuildDays,
+            'ticket_price': ticketPrice,
+            'savings': savings,
+            'squad_value': mine.players.fold<int>(
+              0,
+              (a, p) => a + marketValue(p),
+            ),
+          },
         ),
       );
     }

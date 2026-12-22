@@ -295,7 +295,8 @@ class GameRepository {
   static Map<String, Object> clubPayload({
     required int budget,
     required List<String> playerIds,
-  }) => {'budget': budget, 'player_ids': playerIds};
+    Map<String, Object> facts = const {},
+  }) => {'budget': budget, 'player_ids': playerIds, ...facts};
 
   /// Links this account to the club it manages, so the server can check who
   /// owns a listing or a purchase request.
@@ -375,6 +376,7 @@ class GameRepository {
     required int clubId,
     required int budget,
     required List<String> playerIds,
+    Map<String, Object> facts = const {},
   }) async {
     try {
       await registerManager(seasonId, uid, clubId);
@@ -384,7 +386,7 @@ class GameRepository {
           .collection('clubs')
           .doc('$clubId')
           .set(
-            clubPayload(budget: budget, playerIds: playerIds),
+            clubPayload(budget: budget, playerIds: playerIds, facts: facts),
             SetOptions(merge: true),
           );
     } catch (_) {
