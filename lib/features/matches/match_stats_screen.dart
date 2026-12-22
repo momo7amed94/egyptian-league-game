@@ -557,8 +557,8 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
         const SizedBox(height: 8),
         Expanded(
           child: entries.isEmpty
-              ? _empty('مفيش تقييمات محفوظة للماتش ده',
-                  'No ratings saved for this match')
+              ? _empty(
+                  'مفيش تقييمات للماتش ده', 'No ratings for this match')
               : _card(
                   child: ListView.separated(
                     itemCount: entries.length,
