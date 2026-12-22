@@ -96,15 +96,6 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
           const SizedBox(width: 8),
           Text(S.t('الوديات', 'Friendlies'),
               style: ts(size: 17, weight: FontWeight.w700)),
-          const SizedBox(width: 10),
-          Text(
-            S.t('الوديات', 'Friendlies'),
-            style: numStyle(
-              size: 15,
-              weight: FontWeight.w700,
-              color: s.friendliesLeft == 0 ? C.muted : C.accentSoft,
-            ),
-          ),
           const Spacer(),
           Text(
             S.t('${s.friendlyOpponents.length} خصم متاح',
