@@ -31,15 +31,17 @@ void main() {
     final s = AppState.I;
     await s.loadDemo();
     s.budget = 50000000;
-    s.lastTreatmentAt = null;
+    s.doctorUsed = 0;
     final p = s.club!.players.first;
     s.injuryDays[p.id] = 5;
     final before = s.budget;
     expect(s.treatInjury(p), isNull);
     expect(s.budget, before - AppState.doctorPrice);
-    expect(s.injuryDays[p.id]! < 5, isTrue);
-    // the eight-hour cooldown holds
+    expect(s.injuryDays[p.id], 4); // exactly one day, as the rules say
+    // twice a season, and the third visit is refused
+    expect(s.treatInjury(p), isNull);
     expect(s.treatInjury(p), 'WAIT');
+    expect(s.budget, before - 2 * AppState.doctorPrice);
   });
 
   test('a club in the red loses a player until it is back in the black',

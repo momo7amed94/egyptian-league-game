@@ -3761,58 +3761,30 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- staff: the doctor and the lawyer ----------
+  //
+  // One set of rules for both entry points (the player's sheet and the staff
+  // screen): a doctor visit costs 10% of the club account and cuts exactly one
+  // day off a knock, twice a season; an appeal costs 15% and cuts one match
+  // off a ban, twice a season (game rules §16).
   DateTime? lastTreatmentAt;
   DateTime? lastAppealAt;
-  static const int doctorPrice = 150000;
-  static const int lawyerPrice = 200000;
-  static const Duration staffCooldown = Duration(hours: 8);
+  static int get doctorPrice => Economy.doctorPrice;
+  static int get lawyerPrice => Economy.lawyerPrice;
 
-  bool get doctorReady =>
-      lastTreatmentAt == null ||
-      DateTime.now().difference(lastTreatmentAt!) >= staffCooldown;
-  bool get lawyerReady =>
-      lastAppealAt == null ||
-      DateTime.now().difference(lastAppealAt!) >= staffCooldown;
+  bool get doctorReady => doctorLeft > 0;
+  bool get lawyerReady => lawyerLeft > 0;
 
-  /// The doctor cuts one to three days off an injury, one player every eight
-  /// hours, paid from the club account.
+  /// The same visit as [useDoctor], for the player's own sheet. The code the
+  /// screen understands is kept, but the rules are the season's, not a clock.
   String? treatInjury(Player p) {
-    if (!injured(p.id)) return 'NOT_INJURED';
-    if (!doctorReady) return 'WAIT';
-    if (budget < doctorPrice) return 'MONEY';
-    budget -= doctorPrice;
-    final cut = 1 + Random().nextInt(3);
-    final left = (injuryDays[p.id] ?? 0) - cut;
-    if (left <= 0) {
-      injuryDays.remove(p.id);
-    } else {
-      injuryDays[p.id] = left;
-    }
-    lastTreatmentAt = DateTime.now();
-    notifyListeners();
-    _persist();
-    return null;
+    final code = useDoctor(p.id);
+    return code == 'LIMIT' ? 'WAIT' : code;
   }
 
-  /// The lawyer appeals a ban: it may come down by a match or stay as it is.
+  /// The same appeal as [useLawyer].
   String? appealBan(Player p) {
-    if (!suspended(p.id)) return 'NOT_SUSPENDED';
-    if (!lawyerReady) return 'WAIT';
-    if (budget < lawyerPrice) return 'MONEY';
-    budget -= lawyerPrice;
-    lastAppealAt = DateTime.now();
-    final r = Random(DateTime.now().millisecondsSinceEpoch);
-    if (r.nextBool()) {
-      final left = (banDays[p.id] ?? 0) - 1;
-      if (left <= 0) {
-        banDays.remove(p.id);
-      } else {
-        banDays[p.id] = left;
-      }
-    }
-    notifyListeners();
-    _persist();
-    return null;
+    final code = useLawyer(p.id);
+    return code == 'LIMIT' ? 'WAIT' : code;
   }
 
   /// Test hook for the debt rule.
