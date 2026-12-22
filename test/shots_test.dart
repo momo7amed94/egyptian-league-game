@@ -18,6 +18,7 @@ import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/widgets/common.dart';
 import 'package:egyptleague/features/shell/app_shell.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
+import 'package:egyptleague/features/home/home_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -328,6 +329,28 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/line_instructions.png'),
+    );
+  });
+
+  testWidgets('shot: home page says what to do now', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    // one slot left open so the page has something to ask for
+    final keys = s0.slots.map((x) => x.key).toList();
+    s0.lineup.remove(keys.first);
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const HomeScreen()));
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(HomeScreen),
+      matchesGoldenFile('goldens/home_now.png'),
     );
   });
 }

@@ -6,6 +6,10 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../extra/missions_screen.dart';
+import '../market/scout_screen.dart';
+import '../team/formation_screen.dart';
+import '../team/training_screen.dart';
+import '../team/team_screen.dart';
 import '../team/player_sheet.dart';
 import 'package:egypt_engine/engine.dart';
 
@@ -81,6 +85,12 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              // "What needs me now": the first thing on the page, so a new
+              // manager never has to guess what the game expects next.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: _nowCard(context, club),
               ),
               if (s.seasonOver)
                 Padding(
@@ -390,6 +400,105 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _nowCard(BuildContext context, Club club) {
+    final s = AppState.I;
+    final rows = <({IconData icon, String text, Widget screen})>[];
+    final missing = 11 - s.startingXI.length;
+    if (missing > 0) {
+      rows.add((
+        icon: Icons.groups_outlined,
+        text: S.t('التشكيلة ناقصة $missing لاعب', 'The lineup is missing $missing players'),
+        screen: const FormationScreen(),
+      ));
+    }
+    if (s.readyTrainingCount > 0) {
+      rows.add((
+        icon: Icons.fitness_center,
+        text: S.t('${s.readyTrainingCount} تدريب خلص ومستني', '${s.readyTrainingCount} training sessions ready'),
+        screen: const TrainingScreen(),
+      ));
+    }
+    if (s.claimableRewards > 0) {
+      rows.add((
+        icon: Icons.emoji_events_outlined,
+        text: S.t('${s.claimableRewards} مكافأة مستنية', '${s.claimableRewards} rewards waiting'),
+        screen: const MissionsScreen(),
+      ));
+    }
+    if (s.scoutReady) {
+      rows.add((
+        icon: Icons.search,
+        text: S.t('السكاوت رجع بتقريره', 'Your scout report is back'),
+        screen: const ScoutScreen(),
+      ));
+    }
+    final hurt = club.players.where((p) => s.injured(p.id)).length;
+    if (hurt > 0) {
+      rows.add((
+        icon: Icons.healing,
+        text: S.t('$hurt لاعب مصاب', '$hurt players injured'),
+        screen: const TeamScreen(),
+      ));
+    }
+
+    return CardBox(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(S.t('اعمل إيه دلوقتي', 'What to do now'),
+                  style: ts(size: 18, weight: FontWeight.w700)),
+              const Spacer(),
+              Text(
+                rows.isEmpty
+                    ? S.t('كله تمام', 'All clear')
+                    : S.t('${rows.length} حاجة', '${rows.length} things'),
+                style: ts(
+                    size: 15,
+                    weight: FontWeight.w400,
+                    color: rows.isEmpty ? C.muted : C.accentSoft),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (rows.isEmpty)
+            Text(
+              S.t('مفيش حاجة مستنياك. تقدر تتفرج على السوق أو تظبط خطة الماتش.',
+                  'Nothing is waiting. Look at the market or set your match plan.'),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.4),
+            ),
+          for (final r in rows)
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => r.screen)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  children: [
+                    Icon(r.icon, size: 20, color: C.accentSoft),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        r.text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 16, weight: FontWeight.w600),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left, size: 20, color: C.faint),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
