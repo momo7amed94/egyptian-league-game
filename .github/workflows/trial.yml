@@ -58,5 +58,6 @@ jobs:
           SEED_CLUB_IDS: ${{ inputs.clubs }}
           TRIAL_NOW: ${{ inputs.now }}
           STAGE_MINUTES: ${{ inputs.minutes }}
+          CREATE_MISSING: ${{ inputs.stage == 'economy' && '1' || '' }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
         run: dart run bin/pending_round.dart --${{ inputs.stage }}

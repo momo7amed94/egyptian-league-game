@@ -677,22 +677,61 @@ Future<void> main(List<String> args) async {
       // phones can disagree about a club's balance.
       final start = await seasonStart();
       if (start == null) return report(false, 'No season start date');
-      final clubsDoc = await request(
-        http,
-        'GET',
-        url('$db/clubs'),
-        token: token,
-        missingOK: true,
-        label: 'Read clubs',
-      );
+      // The league's clubs come from the roster file, the same list the round
+      // plays from, so a club that has no manager is still paid its money.
+      final league = jsonDecode(
+        File('../../assets/data/league.json').existsSync()
+            ? File('../../assets/data/league.json').readAsStringSync()
+            : File('assets/data/league.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final rosterSquads = <int, List<String>>{};
       final ids = <int>[];
-      for (final doc in (clubsDoc?['documents'] as List? ?? const [])) {
-        final id = int.tryParse((doc['name'] as String).split('/').last);
-        if (id != null) ids.add(id);
+      for (final club in (league['clubs'] as List)) {
+        final m = club as Map;
+        final id = (m['id'] as num).toInt();
+        ids.add(id);
+        rosterSquads[id] = [
+          for (final p in (m['players'] as List)) '${(p as Map)['id']}',
+        ];
       }
-      if (ids.length < 2) return report(false, 'No clubs on the server');
+      if (ids.length < 2) return report(false, 'No clubs in the league');
       ids.sort();
       final schedule = generateSchedule(ids);
+      // A trial league has no club documents yet; the workflow may ask for
+      // them to be opened with the roster's squad and a starting budget.
+      if (Platform.environment['CREATE_MISSING'] == '1') {
+        for (final id in ids) {
+          if (await read('$root/clubs/$id') != null) continue;
+          await request(
+            http,
+            'POST',
+            url('$db:commit'),
+            token: token,
+            body: {
+              'writes': [
+                {
+                  'update': {
+                    'name': '$db/$root/clubs/$id',
+                    'fields': {
+                      'budget': {'integerValue': '5000000'},
+                      'savings': {'integerValue': '0'},
+                      'player_ids': {
+                        'arrayValue': {
+                          'values': [
+                            for (final p in rosterSquads[id] ?? const [])
+                              {'stringValue': p},
+                          ],
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+            label: 'Open club $id',
+          );
+        }
+      }
 
       // The last round the server played.
       var played = 0;
