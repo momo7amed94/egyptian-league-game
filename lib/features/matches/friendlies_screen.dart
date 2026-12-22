@@ -393,10 +393,6 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
                 children: [
                   Text(S.t('وديات النهاردة', "Today's friendlies"),
                       style: ts(size: 16, weight: FontWeight.w700)),
-                  const Spacer(),
-                  Text('${today.length}/${AppState.friendliesPerDay}',
-                      style: numStyle(
-                          size: 15, weight: FontWeight.w700, color: C.muted)),
                 ],
               ),
             ),
