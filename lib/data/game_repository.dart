@@ -77,6 +77,9 @@ class GameState {
 
   /// The deals this club did, newest first, for the league paper.
   final List<String> recentDeals;
+
+  /// True once the manager left his club. The season is not reset.
+  final bool resigned;
   final List<String> bought;
   final List<String> sold;
   final String? seasonStart;
@@ -161,6 +164,7 @@ class GameState {
     this.clubNicknameAr,
     this.clubNicknameEn,
     this.recentDeals = const [],
+    this.resigned = false,
     this.bought = const [],
     this.sold = const [],
     this.seasonStart,
@@ -739,6 +743,7 @@ class GameRepository {
         clubNicknameAr: d['club_name_ar'] as String?,
         clubNicknameEn: d['club_name_en'] as String?,
         recentDeals: (d['recent_deals'] as List?)?.map((e) => '$e').toList() ?? const [],
+        resigned: d['resigned'] == true,
         bought: (d['bought'] as List?)?.map((e) => '$e').toList() ?? const [],
         sold: (d['sold'] as List?)?.map((e) => '$e').toList() ?? const [],
         schemaVersion: (d['schema_version'] as num?)?.toInt() ?? 1,
@@ -872,6 +877,7 @@ class GameRepository {
         'club_name_ar': s.clubNicknameAr,
         'club_name_en': s.clubNicknameEn,
         'recent_deals': s.recentDeals,
+        'resigned': s.resigned,
         'bought': s.bought,
         'sold': s.sold,
         'dev_points': s.devPoints,

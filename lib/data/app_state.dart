@@ -2961,6 +2961,7 @@ class AppState extends ChangeNotifier {
   }
 
   int syncToNow() {
+    if (resigned) return 0; // he left: the league is not his to play
     if (firebaseReady)
       return 0; // Local simulation is for the demo and tests only.
     if (schedule.isEmpty) return 0;
@@ -4144,6 +4145,7 @@ class AppState extends ChangeNotifier {
       clubNicknameAr: clubNicknameAr,
       clubNicknameEn: clubNicknameEn,
       recentDeals: recentDeals.map((d) => d.encode()).toList(),
+      resigned: resigned,
       specialists: Map<String, String>.from(specialists),
       cup: cupTies
           .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
@@ -4289,6 +4291,7 @@ class AppState extends ChangeNotifier {
     recentDeals
       ..clear()
       ..addAll(g.recentDeals.map(TransferDeal.decode).whereType<TransferDeal>());
+    resigned = g.resigned;
     specialists
       ..clear()
       ..addAll(g.specialists);
@@ -5146,6 +5149,46 @@ class AppState extends ChangeNotifier {
   /// The marks of the season: biggest win, wildest match, longest run without
   /// conceding, and the man on top of the scorers.
   List<LeagueMark> get leagueMarks => leagueMarksOf(leagueMatches);
+
+  // ---- leaving the club ----
+
+  /// True once the manager has walked out. The season carries on without him:
+  /// the league is not reset, and there is no other club to take in the same
+  /// season — clubs are one per manager and seasons come one at a time.
+  bool resigned = false;
+
+  /// Whether this manager still has a club to run.
+  bool get hasClub => club != null && !resigned;
+
+  /// What the screen shows once he has gone: the club he left, by its name.
+  String resignedClubTitle(bool arabic) {
+    final c = club;
+    if (c == null) return arabic ? 'النادي' : 'Club';
+    return arabic ? c.ar : c.en;
+  }
+
+  /// Leaves the club. Everything that was his to run stops: no lineup, no
+  /// training, no numbers on other clubs' players. The league itself is not
+  /// touched.
+  String? resign() {
+    final me = club;
+    if (me == null) return 'NO_CLUB';
+    if (resigned) return 'ALREADY';
+    for (var i = 0; i < offers.length; i++) {
+      final o = offers[i];
+      if (o.status != OfferStatus.open) continue;
+      offers[i] = o.copyWith(status: OfferStatus.withdrawn);
+    }
+    lineup.clear();
+    for (var i = 0; i < sessions.length; i++) {
+      sessions[i] = null;
+    }
+    myAsks.clear();
+    resigned = true;
+    notifyListeners();
+    _persist();
+    return null;
+  }
 
   // ---- the president's word before the next match ----
 
