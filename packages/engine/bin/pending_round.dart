@@ -111,10 +111,14 @@ Future<void> main(List<String> args) async {
 
     /// Builds the coming round from the season's own dates. Shaped like a
     /// staged round document so the rest of the resolver runs unchanged.
+    var buildWhy = '';
     Future<Map<String, dynamic>?> buildDueRound() async {
       final seasonDoc = await read('season/current');
       final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
-      if (startRaw is! String) return null;
+      if (startRaw is! String) {
+        buildWhy = 'the season has no start date';
+        return null;
+      }
       final start = DateTime.parse(startRaw).toLocal();
       final clubsDoc = await request(
         http,
@@ -130,7 +134,10 @@ Future<void> main(List<String> args) async {
         final id = int.tryParse(name);
         if (id != null) ids.add(id);
       }
-      if (ids.length < 2) return null;
+      if (ids.length < 2) {
+        buildWhy = 'only ${ids.length} clubs on the server';
+        return null;
+      }
       ids.sort();
       final schedule = generateSchedule(ids);
       final now = DateTime.now();
@@ -138,10 +145,16 @@ Future<void> main(List<String> args) async {
           ? 0
           : schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
       for (var r = 1; r <= rounds; r++) {
-        if (now.isBefore(kickoffOfRound(start, r))) return null;
+        if (now.isBefore(kickoffOfRound(start, r))) {
+          buildWhy = 'round $r kicks off at ${kickoffOfRound(start, r)}';
+          return null;
+        }
         if (await read('$root/resolved_rounds/$r') != null) continue;
-        return _buildFor(schedule, r, start, now);
+        final built = await _buildFor(schedule, r, start, now);
+        if (built == null) buildWhy = 'round $r has no elevens saved yet';
+        return built;
       }
+      buildWhy = 'the season is played out';
       return null;
     }
 
@@ -394,7 +407,7 @@ Future<void> main(List<String> args) async {
       // the season's start date, the engine's own schedule and the elevens the
       // managers already saved are all it needs.
       staged = await buildDueRound();
-      if (staged == null) return report(false, 'No round due');
+      if (staged == null) return report(false, 'No round due: $buildWhy');
     }
     final fields = staged['fields'] as Map;
     final roundNo = int.parse(fields['round']['integerValue'] as String);
