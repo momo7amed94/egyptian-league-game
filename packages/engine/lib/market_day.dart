@@ -214,3 +214,29 @@ int marketSimsElapsed(DateTime dayStart, DateTime now) {
   }
   return n;
 }
+
+/// تحديث قائمة السوق كل جولة (قرار ٢٢ ديسمبر ٢٠٢٦):
+/// - اللاعب اللي بيتباع بيتشال من القائمة ويتحط مكانه واحد جديد.
+/// - و١٨٪ من الباقي القابع على القائمة بيتغيروا كل جولة.
+class MarketRefresh {
+  /// عدد اللاعبين اللي بيتشالوا لأنهم اتباعوا (ويتعوّضوا بواحد جديد لكل واحد).
+  final int sold;
+  /// عدد اللاعبين الجدد اللي بتضاف فوق التعويض.
+  final int fresh;
+  const MarketRefresh(this.sold, this.fresh);
+
+  /// إجمالي اللي بيتكتب في القائمة الجديدة.
+  int get total => sold + fresh;
+}
+
+const double marketRoundRefreshShare = 0.18;
+
+MarketRefresh marketRoundRefresh({
+  required int listed,
+  required int sold,
+}) {
+  final remaining = listed - sold;
+  if (remaining <= 0) return MarketRefresh(sold, 0);
+  final fresh = (remaining * marketRoundRefreshShare).round();
+  return MarketRefresh(sold, fresh);
+}
