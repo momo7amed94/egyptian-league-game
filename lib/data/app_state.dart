@@ -10,6 +10,7 @@ import 'managers.dart';
 import 'season_cloud.dart';
 import 'scouting.dart';
 import 'board.dart';
+import 'news.dart';
 import 'dart:math';
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_draw.dart';
@@ -1348,6 +1349,12 @@ class AppState extends ChangeNotifier {
     market.remove(l);
     // One road closing closes the other: no numbers stay on a man who moved.
     _closeOffersFor(p.id);
+    _logDeal(
+      playerId: p.id,
+      amount: l.price,
+      fromClubId: l.clubId,
+      toClubId: club?.id ?? -1,
+    );
     myAsks.remove(p.id);
     logClubEvent(
       'transfer',
@@ -1588,6 +1595,12 @@ class AppState extends ChangeNotifier {
         'Sold ${p.en} for ${_money(r.price)}',
       );
     }
+    _logDeal(
+      playerId: offer.playerId,
+      amount: r.price,
+      fromClubId: offer.fromClubId,
+      toClubId: offer.toClubId,
+    );
     _replaceOffer(offer.copyWith(status: OfferStatus.accepted));
     _closeOffersFor(offer.playerId, except: offer.id);
     market.removeWhere((l) => l.playerId == offer.playerId);
@@ -4131,6 +4144,7 @@ class AppState extends ChangeNotifier {
       managerName: managerName,
       clubNicknameAr: clubNicknameAr,
       clubNicknameEn: clubNicknameEn,
+      recentDeals: recentDeals.map((d) => d.encode()).toList(),
       specialists: Map<String, String>.from(specialists),
       cup: cupTies
           .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
@@ -4273,6 +4287,9 @@ class AppState extends ChangeNotifier {
     managerName = g.managerName;
     clubNicknameAr = g.clubNicknameAr;
     clubNicknameEn = g.clubNicknameEn;
+    recentDeals
+      ..clear()
+      ..addAll(g.recentDeals.map(TransferDeal.decode).whereType<TransferDeal>());
     specialists
       ..clear()
       ..addAll(g.specialists);
@@ -4932,6 +4949,198 @@ class AppState extends ChangeNotifier {
     return rows;
   }
 
+  /// The deals this club has done, newest first, kept for the paper. The same
+  /// facts the club log carries, but with the numbers still separate so a
+  /// headline can be built from them without reading a sentence back.
+  final List<TransferDeal> recentDeals = [];
+  static const int recentDealCap = 20;
+
+  void _logDeal({
+    required String playerId,
+    required int amount,
+    required int fromClubId,
+    required int toClubId,
+  }) {
+    recentDeals.insert(
+      0,
+      TransferDeal(
+        playerId: playerId,
+        amount: amount,
+        fromClubId: fromClubId,
+        toClubId: toClubId,
+        round: currentRound,
+      ),
+    );
+    if (recentDeals.length > recentDealCap) {
+      recentDeals.removeRange(recentDealCap, recentDeals.length);
+    }
+  }
+
+  /// One club's record at home or away: played, won, drawn, lost, goals.
+  ClubRecord record({required bool home}) {
+    final me = club?.id;
+    var played = 0;
+    var won = 0;
+    var drawn = 0;
+    var lost = 0;
+    var goalsFor = 0;
+    var goalsAgainst = 0;
+    if (me == null) {
+      return const ClubRecord();
+    }
+    for (final f in schedule) {
+      final isHome = f.homeId == me;
+      if (f.homeId != me && f.awayId != me) continue;
+      if (isHome != home) continue;
+      final r = results[f.id];
+      if (r == null) continue;
+      final mine = isHome ? r.homeGoals : r.awayGoals;
+      final theirs = isHome ? r.awayGoals : r.homeGoals;
+      played++;
+      goalsFor += mine;
+      goalsAgainst += theirs;
+      if (mine > theirs) {
+        won++;
+      } else if (mine == theirs) {
+        drawn++;
+      } else {
+        lost++;
+      }
+    }
+    return ClubRecord(
+      played: played,
+      won: won,
+      drawn: drawn,
+      lost: lost,
+      goalsFor: goalsFor,
+      goalsAgainst: goalsAgainst,
+    );
+  }
+
+  /// What the numbers cards show, all of it read from the season itself.
+  SeasonNumbers get seasonNumbers {
+    final home = record(home: true);
+    final away = record(home: false);
+    var cards = 0;
+    for (final id in playerYellows.keys) {
+      cards += playerYellows[id] ?? 0;
+    }
+    for (final id in playerReds.keys) {
+      cards += playerReds[id] ?? 0;
+    }
+    var fees = 0;
+    var deals = 0;
+    for (final d in recentDeals) {
+      fees += d.amount;
+      deals++;
+    }
+    final matches = home.played + away.played;
+    final goals = home.goalsFor + away.goalsFor;
+    return SeasonNumbers(
+      transferLimit: maxAsks,
+      squadLimit: maxSquad,
+      availableMoney: availableMoney,
+      reservedMoney: reservedMoney,
+      deals: deals,
+      averageTransferFee: deals == 0 ? 0 : (fees / deals).round(),
+      matches: matches,
+      goals: goals,
+      goalsAgainst: home.goalsAgainst + away.goalsAgainst,
+      cards: cards,
+      home: home,
+      away: away,
+      goalsPerMatch: matches == 0 ? 0 : goals / matches,
+    );
+  }
+
+  /// The league paper, built from the season's own numbers.
+  List<NewsItem> get leagueNews {
+    final played = <int>[];
+    for (final f in schedule) {
+      if (!results.containsKey(f.id)) continue;
+      played.add(f.round);
+    }
+    played.sort();
+    final lastRound = played.isEmpty ? null : played.last;
+    final scores = <NewsScore>[];
+    if (lastRound != null) {
+      for (final f in schedule) {
+        if (f.round != lastRound) continue;
+        final r = results[f.id];
+        if (r == null) continue;
+        scores.add(
+          NewsScore(
+            homeId: r.homeId,
+            awayId: r.awayId,
+            homeGoals: r.homeGoals,
+            awayGoals: r.awayGoals,
+          ),
+        );
+      }
+    }
+    NewsPlayer named(String id, int value) {
+      final p = playerById(id);
+      return NewsPlayer(
+        nameAr: p?.ar ?? '',
+        nameEn: p?.en ?? '',
+        value: value,
+      );
+    }
+
+    final scorerRows = [
+      for (final e in playerGoals.entries)
+        if (e.value > 0) named(e.key, e.value),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    final assistRows = [
+      for (final e in playerAssists.entries)
+        if (e.value > 0) named(e.key, e.value),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    final runRows = [
+      for (final x in streaks)
+        if (x.current > 0) named(x.playerId, x.current),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+
+    final dealRows = <NewsDeal>[];
+    for (final d in recentDeals) {
+      final p = playerById(d.playerId);
+      final from = clubById(d.fromClubId);
+      final to = clubById(d.toClubId);
+      if (p == null || from == null || to == null) continue;
+      dealRows.add(
+        NewsDeal(
+          playerAr: p.ar,
+          playerEn: p.en,
+          amount: d.amount,
+          fromAr: from.ar,
+          fromEn: from.en,
+          toAr: to.ar,
+          toEn: to.en,
+        ),
+      );
+    }
+
+    return leagueNewsFrom(
+      round: lastRound,
+      scores: scores,
+      table: [
+        for (final row in table)
+          NewsRow(clubId: row.clubId, points: row.points, played: row.played),
+      ],
+      scorers: scorerRows,
+      assists: assistRows,
+      runOfGoals: runRows,
+      cleanSheetRun: cleanSheetStreak,
+      deals: dealRows,
+      clubName: (id, arabic) {
+        final c = clubById(id);
+        if (c == null) return '';
+        return arabic ? c.ar : c.en;
+      },
+      cupRound: cupRound,
+      cupChampionId: cupChampionId,
+    );
+  }
+
   /// صاحب التمريرة الحاسمة لهدف [scorerId]: زميل في نفس الفريق، بوزن
   /// حسب المركز (صناعة اللعب والوسط أكتر) والتقييم. ثابت لكل ماتش.
   String? _assistFor(MatchResult res, String scorerId) {
@@ -5435,6 +5644,94 @@ class AppState extends ChangeNotifier {
     press = p;
     notifyListeners();
     _persist();
+  }
+}
+
+/// A club's record in one half of the fixture list: home or away.
+class ClubRecord {
+  final int played;
+  final int won;
+  final int drawn;
+  final int lost;
+  final int goalsFor;
+  final int goalsAgainst;
+  const ClubRecord({
+    this.played = 0,
+    this.won = 0,
+    this.drawn = 0,
+    this.lost = 0,
+    this.goalsFor = 0,
+    this.goalsAgainst = 0,
+  });
+  int get points => won * 3 + drawn;
+  int get goalDifference => goalsFor - goalsAgainst;
+}
+
+/// Everything the numbers cards show, in one place.
+class SeasonNumbers {
+  final int transferLimit;
+  final int squadLimit;
+  final int availableMoney;
+  final int reservedMoney;
+  final int deals;
+  final int averageTransferFee;
+  final int matches;
+  final int goals;
+  final int goalsAgainst;
+  final int cards;
+  final ClubRecord home;
+  final ClubRecord away;
+  final double goalsPerMatch;
+  const SeasonNumbers({
+    required this.transferLimit,
+    required this.squadLimit,
+    required this.availableMoney,
+    required this.reservedMoney,
+    required this.deals,
+    required this.averageTransferFee,
+    required this.matches,
+    required this.goals,
+    required this.goalsAgainst,
+    required this.cards,
+    required this.home,
+    required this.away,
+    required this.goalsPerMatch,
+  });
+}
+
+/// One deal, with its numbers still separate so a headline can be built from
+/// it without reading a sentence back.
+class TransferDeal {
+  final String playerId;
+  final int amount;
+  final int fromClubId;
+  final int toClubId;
+  final int round;
+  const TransferDeal({
+    required this.playerId,
+    required this.amount,
+    required this.fromClubId,
+    required this.toClubId,
+    required this.round,
+  });
+
+  String encode() => '$playerId|$amount|$fromClubId|$toClubId|$round';
+
+  static TransferDeal? decode(String raw) {
+    final p = raw.split('|');
+    if (p.length < 5) return null;
+    final amount = int.tryParse(p[1]);
+    final from = int.tryParse(p[2]);
+    final to = int.tryParse(p[3]);
+    final round = int.tryParse(p[4]) ?? 0;
+    if (amount == null || from == null || to == null) return null;
+    return TransferDeal(
+      playerId: p[0],
+      amount: amount,
+      fromClubId: from,
+      toClubId: to,
+      round: round,
+    );
   }
 }
 

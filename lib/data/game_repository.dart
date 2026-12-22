@@ -74,6 +74,9 @@ class GameState {
   final String? managerName;
   final String? clubNicknameAr;
   final String? clubNicknameEn;
+
+  /// The deals this club did, newest first, for the league paper.
+  final List<String> recentDeals;
   final List<String> bought;
   final List<String> sold;
   final String? seasonStart;
@@ -157,6 +160,7 @@ class GameState {
     this.managerName,
     this.clubNicknameAr,
     this.clubNicknameEn,
+    this.recentDeals = const [],
     this.bought = const [],
     this.sold = const [],
     this.seasonStart,
@@ -681,6 +685,7 @@ class GameRepository {
         managerName: d['manager_name'] as String?,
         clubNicknameAr: d['club_name_ar'] as String?,
         clubNicknameEn: d['club_name_en'] as String?,
+        recentDeals: (d['recent_deals'] as List?)?.map((e) => '$e').toList() ?? const [],
         bought: (d['bought'] as List?)?.map((e) => '$e').toList() ?? const [],
         sold: (d['sold'] as List?)?.map((e) => '$e').toList() ?? const [],
         schemaVersion: (d['schema_version'] as num?)?.toInt() ?? 1,
@@ -813,6 +818,7 @@ class GameRepository {
         'manager_name': s.managerName,
         'club_name_ar': s.clubNicknameAr,
         'club_name_en': s.clubNicknameEn,
+        'recent_deals': s.recentDeals,
         'bought': s.bought,
         'sold': s.sold,
         'dev_points': s.devPoints,
