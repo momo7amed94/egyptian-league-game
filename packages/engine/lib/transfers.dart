@@ -283,7 +283,6 @@ enum OfferRejection {
 
 class OfferCheck {
   final OfferRejection rejection;
-  const OfferCheck._(this.rejection);
   const OfferCheck.ok() : rejection = OfferRejection.none;
   const OfferCheck.refused(OfferRejection r) : rejection = r;
   bool get ok => rejection == OfferRejection.none;

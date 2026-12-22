@@ -203,7 +203,6 @@ void main() {
     // both together do not.
     final first = bid(id: 'o1', amount: 600, to: 5);
     final second = bid(id: 'o2', amount: 600, to: 7);
-    final offers = [first, second];
 
     final one = settleOffer(
       offer: first,
