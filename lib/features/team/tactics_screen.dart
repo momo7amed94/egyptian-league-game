@@ -25,7 +25,7 @@ class TacticsScreen extends StatelessWidget {
                     trailing: const LangToggle(),
                     title: S.t('التكتيك', 'Tactics'),
                     subtitle: club == null
-                        ? S.t('بيتحفظ تلقائي', 'Saves automatically')
+                        ? ''
                         : '${club.name(s.arabic)} · \u2066${s.formationCode}\u2069',
                   ),
                   Expanded(
@@ -229,14 +229,6 @@ class TacticsScreen extends StatelessWidget {
                 '${s.gamePlan.ar} · $style · $press',
                 '${s.gamePlan.en} · $style · $press'),
             style: ts(size: 15, weight: FontWeight.w600, color: C.cream),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            s.onDefaultTactic
-                ? S.t('الفريق بيلعب بالبريسِت ده لو ما غيّرتش حاجة',
-                    'The team plays this unless you change it')
-                : S.t('غيّرت عن البريسِت', 'Changed from the preset'),
-            style: ts(size: 15, weight: FontWeight.w400, color: C.faint),
           ),
         ],
       ),
