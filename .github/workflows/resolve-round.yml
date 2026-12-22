@@ -58,7 +58,7 @@ jobs:
         run: dart run bin/pending_round.dart --check
 
       - name: Resolve it
-        if: steps.due.outputs.pending == 'true'
+        if: steps.due.outputs.pending == 'true' && vars.DRY_RUN != 'true'
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
@@ -69,7 +69,7 @@ jobs:
         run: dart run bin/pending_round.dart --resolve
 
       - name: Pay the round
-        if: steps.due.outputs.pending == 'true'
+        if: steps.due.outputs.pending == 'true' && vars.DRY_RUN != 'true'
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
