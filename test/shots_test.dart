@@ -14,6 +14,9 @@ import 'package:egyptleague/features/team/player_screen.dart';
 import 'package:egyptleague/features/extra/extra_screens.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 import 'package:egyptleague/features/team/tactics_screen.dart';
+import 'package:egyptleague/features/team/formation_screen.dart';
+import 'package:egyptleague/widgets/common.dart';
+import 'package:egyptleague/features/shell/app_shell.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: buildTheme(),
@@ -32,6 +35,23 @@ void main() {
           ),
         );
       await loader.load();
+    }
+    // The icon font is not in the test bundle by default: without it every
+    // icon renders as an empty box in the screenshots.
+    final sdk = Platform.environment['FLUTTER_ROOT'];
+    final iconPaths = [
+      if (sdk != null)
+        '$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      'build/flutter_assets/fonts/MaterialIcons-Regular.otf',
+    ];
+    for (final path in iconPaths) {
+      final f = File(path);
+      if (f.existsSync()) {
+        await (FontLoader('MaterialIcons')
+              ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync()))))
+            .load();
+        break;
+      }
     }
     await AppState.I.loadDemo();
     AppState.I.fillLineupByPosition();
@@ -186,6 +206,87 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/captain_sheet.png'),
+    );
+  });
+
+  // Responsive check: the same screen at three real device widths.
+  for (final size in const [
+    Size(390, 844), // phone
+    Size(834, 1112), // tablet
+    Size(1280, 900), // desktop
+  ]) {
+    final name = '${size.width.toInt()}x${size.height.toInt()}';
+    testWidgets('shot: formation screen at $name', (t) async {
+      final s0 = AppState.I;
+      final c = s0.clubById(57439);
+      if (c != null) s0.club = c;
+      s0.dedupeLineup();
+      s0.fillEmptySlots();
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1.0;
+      await t.pumpWidget(_wrap(const FormationScreen()));
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      });
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      await expectLater(
+        find.byType(FormationScreen),
+        matchesGoldenFile('goldens/formation_$name.png'),
+      );
+    });
+  }
+
+  testWidgets('shot: slot picker shows position, age, fitness, availability', (
+    t,
+  ) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    s0.dedupeLineup();
+    s0.fillEmptySlots();
+    t.view.physicalSize = const Size(420, 1180);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const FormationScreen()));
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await t.tap(find.byType(PlayerAvatar).first);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/slot_picker.png'),
+    );
+  });
+
+  testWidgets('shot: bottom nav with the team tab active', (t) async {
+    final s0 = AppState.I;
+    final c = s0.clubById(57439);
+    if (c != null) s0.club = c;
+    t.view.physicalSize = const Size(420, 900);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const AppShell(initialTab: 2)));
+    await t.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/bottom_nav.png'),
     );
   });
 }

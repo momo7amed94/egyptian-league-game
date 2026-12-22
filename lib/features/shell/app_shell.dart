@@ -80,7 +80,7 @@ class _AppShellState extends State<AppShell> {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 56,
+            height: 64,
             child: Row(
               children: [
                 _item(0, Icons.home_outlined, Icons.home, S.t('الرئيسية', 'Home')),
@@ -100,18 +100,45 @@ class _AppShellState extends State<AppShell> {
     final active = _i == i;
     return Expanded(
       child: InkWell(
+        borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() => _i = i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(active ? on : off, size: 21, color: active ? C.tabActive : C.tabIdle),
-            const SizedBox(height: 2),
-            Text(label,
-                style: ts(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              color: active
+                  ? C.accent.withValues(alpha: 0.20)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: active
+                    ? C.accent.withValues(alpha: 0.55)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  active ? on : off,
+                  size: 21,
+                  color: active ? C.tabActive : C.tabIdle,
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(
                     size: 15,
-                    weight: FontWeight.w700,
-                    color: active ? C.tabActive : C.tabIdle)),
-          ],
+                    weight: active ? FontWeight.w700 : FontWeight.w400,
+                    color: active ? C.tabActive : C.tabIdle,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

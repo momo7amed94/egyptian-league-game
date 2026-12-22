@@ -243,9 +243,22 @@ class FormationScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      Text(
-                        S.t('البنش · 7 لاعيبة', 'Bench · 7 players'),
-                        style: ts(size: 17, weight: FontWeight.w700),
+                      Row(
+                        children: [
+                          Text(
+                            S.t('البنش', 'Bench'),
+                            style: ts(size: 17, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${s.benchPlayersFor(club).length}/7',
+                            style: numStyle(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: C.muted,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       for (final p in s.benchPlayersFor(club))
@@ -307,6 +320,51 @@ class FormationScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                      for (var i = s.benchPlayersFor(club).length; i < 7; i++)
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: C.surface.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: C.accentSoft.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: C.surface2,
+                                  border: Border.all(
+                                    color: C.accentSoft.withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.add,
+                                  size: 18,
+                                  color: C.muted,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                S.t('خانة دكة فاضية', 'Empty bench place'),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 18),
                       GoldButton(
                         label: S.t('حفظ التشكيل', 'Save lineup'),
@@ -335,11 +393,23 @@ class FormationScreen extends StatelessWidget {
 
   Widget _sectionTitle(String title, String trailing) => Row(
     children: [
-      Text(title, style: ts(size: 18, weight: FontWeight.w700)),
-      const Spacer(),
-      Text(
-        trailing,
-        style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+      Flexible(
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: ts(size: 18, weight: FontWeight.w700),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(
+          trailing,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.end,
+          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+        ),
       ),
     ],
   );
@@ -482,9 +552,10 @@ class FormationScreen extends StatelessWidget {
     final s = AppState.I;
     final p = s.playerIn(slot.key);
     final col = ratingColor(p?.rating);
-    final posLabel = p == null
-        ? S.t(slot.labelAr, slot.labelEn)
-        : (s.arabic ? p.posAr : p.pos);
+    // The slot keeps its own name: the manager has to see what the place
+    // asks for, not only who is standing in it.
+    final slotLabel = S.t(slot.labelAr, slot.labelEn);
+    final fits = p == null || p.grp == slot.group;
     return Positioned(
       left: 0,
       right: 0,
@@ -590,7 +661,7 @@ class FormationScreen extends StatelessWidget {
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 86),
                           child: Text(
-                            posLabel,
+                            slotLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
@@ -598,8 +669,8 @@ class FormationScreen extends StatelessWidget {
                             style: ts(
                               size: 15,
                               weight: FontWeight.w400,
+                              color: fits ? C.muted : C.accentSoft,
                               height: 1.05,
-                              color: p == null ? C.muted : C.accentSoft,
                             ),
                           ),
                         ),
@@ -790,6 +861,33 @@ class FormationScreen extends StatelessWidget {
                                         ),
                                       ],
                                     ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        _tag(
+                                          p.grp == slot.group
+                                              ? S.t('مركزه صح', 'Right position')
+                                              : S.t('مش مركزه', 'Out of position'),
+                                          ok: p.grp == slot.group,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        _tag(
+                                          s.injured(p.id)
+                                              ? S.t('مصاب', 'Injured')
+                                              : s.suspended(p.id)
+                                                  ? S.t('موقوف', 'Suspended')
+                                                  : S.t('جاهز', 'Available'),
+                                          ok: s.available(p.id),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        _tag(
+                                          s.isStarting(p)
+                                              ? S.t('أساسي', 'Starting')
+                                              : S.t('دكة', 'Bench'),
+                                          ok: s.isStarting(p),
+                                        ),
+                                      ],
+                                    ),
                                   ],
                                 ),
                               ),
@@ -822,6 +920,25 @@ class FormationScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _tag(String label, {required bool ok}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: (ok ? C.accent : C.muted).withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: (ok ? C.accentSoft : C.muted).withValues(alpha: 0.55),
+          ),
+        ),
+        child: Text(
+          label,
+          style: ts(
+            size: 15,
+            weight: FontWeight.w700,
+            color: ok ? C.accentSoft : C.muted,
+          ),
+        ),
+      );
 
   Widget _ability(String k, String v) => Row(
     mainAxisSize: MainAxisSize.min,
