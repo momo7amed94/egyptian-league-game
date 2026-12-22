@@ -10,16 +10,31 @@ import '../extra/extra_screens.dart';
 import '../league/league_screen.dart';
 import '../matches/matches_screen.dart';
 import '../settings/settings_screen.dart';
-import '../team/team_screen.dart';
 import '../market/market_screen.dart';
 import '../market/scout_screen.dart';
 import '../team/formation_screen.dart';
+import '../team/squad_screen.dart';
 import '../team/training_screen.dart';
 
 /// The manager's home: one thing in charge (the next match), then the three
 /// places a manager acts from. State only, no instructions.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _left = ScrollController();
+  final _right = ScrollController();
+
+  @override
+  void dispose() {
+    _left.dispose();
+    _right.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +42,10 @@ class HomeScreen extends StatelessWidget {
     final club = s.club;
     if (club == null) return const SizedBox.shrink();
     // A phone held sideways has no room for the round's matches as well.
-    final tall = MediaQuery.sizeOf(context).height > 560;
+    final h = MediaQuery.sizeOf(context).height;
+    final tall = h > 560;
+    // The table grows with the window instead of leaving the column short.
+    final tableRows = h > 860 ? 12 : (tall ? 10 : 6);
 
     return Scaffold(
       body: AppBackground(
@@ -42,10 +60,13 @@ class HomeScreen extends StatelessWidget {
                     // The match is the page's centre of gravity.
                     Expanded(
                       flex: 6,
-                      child: Padding(
+                      child: Scrollbar(
+                        controller: _left,
+                        thumbVisibility: true,
+                        thickness: 3,
+                        child: ListView(
+                        controller: _left,
                         padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
-                        child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (s.roundAwaitingFirstOpen)
                             Padding(
@@ -72,29 +93,22 @@ class HomeScreen extends StatelessWidget {
                             ),
                           _hero(context, club),
                           const SizedBox(height: 14),
-                          Expanded(
-                            child: tall
-                                ? _tableBlock(context, club, fill: true)
-                                : SingleChildScrollView(
-                                    child: _tableBlock(context, club),
-                                  ),
-                          ),
+                          _tableBlock(context, club, rows: tableRows),
                         ],
                         ),
                       ),
                     ),
                     Expanded(
                       flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
-                        child: tall
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: _rightColumn(context, club, tall),
-                              )
-                            : ListView(
-                                children: _rightColumn(context, club, tall),
-                              ),
+                      child: Scrollbar(
+                        controller: _right,
+                        thumbVisibility: true,
+                        thickness: 3,
+                        child: ListView(
+                          controller: _right,
+                          padding: const EdgeInsets.fromLTRB(8, 12, 16, 16),
+                          children: _rightColumn(context, club, tall),
+                        ),
                       ),
                     ),
                   ],
@@ -119,7 +133,7 @@ class HomeScreen extends StatelessWidget {
                                     '${11 - s.startingXI.length} short')
                                 : S.t('كاملة 11 لاعب', 'Eleven set'),
                             warn: s.startingXI.length < 11,
-                            screen: const FormationScreen(),
+                            screen: const SquadScreen(),
                           ),
                           const SizedBox(height: 8),
                           _action(
@@ -153,12 +167,8 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           _statusBlock(club),
                           const SizedBox(height: 14),
-                          if (tall)
-                            Expanded(
-                              child: SingleChildScrollView(
-                                child: _resultsBlock(context),
-                              ),
-                            ),
+                          const SizedBox(height: 14),
+                          _resultsBlock(context),
                           if (s.seasonOver) ...[
                             const SizedBox(height: 14),
                             CardBox(
@@ -312,7 +322,7 @@ class HomeScreen extends StatelessWidget {
     final s = AppState.I;
     final items = <(IconData, String, String, Widget)>[
       (Icons.sports_soccer, 'الماتشات', 'Matches', const MatchesScreen()),
-      (Icons.groups, 'الفريق', 'Team', const TeamScreen()),
+      (Icons.groups, 'الفريق', 'Team', const SquadScreen()),
       (Icons.dashboard_customize, 'التشكيل', 'Line-up', const FormationScreen()),
       (Icons.fitness_center, 'التدريب', 'Training', const TrainingScreen()),
       (Icons.leaderboard, 'الدوري', 'League', const LeagueScreen()),
@@ -539,17 +549,17 @@ class HomeScreen extends StatelessWidget {
 
   // ------------------------------------------------------- the table block
 
-  Widget _tableBlock(BuildContext context, Club club, {bool fill = false}) {
+  Widget _tableBlock(BuildContext context, Club club, {int rows = 6}) {
     final s = AppState.I;
     final t = s.table;
     if (t.isEmpty) return const SizedBox.shrink();
     final me = s.rankOf(club.id);
-    final from = (me - 3).clamp(0, t.length - 1);
-    final to = (me + 2).clamp(0, t.length - 1);
-    final rows = t.sublist(from, to + 1);
+    final want = rows.clamp(1, t.length);
+    var from = me - 1 - want ~/ 2;
+    from = from.clamp(0, t.length - want);
+    final shown = t.sublist(from, from + want);
 
     return _block(
-      fill: fill,
       title: S.t('الترتيب', 'The table'),
       trailing: S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
       child: Column(
@@ -573,23 +583,13 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
-          for (var i = 0; i < rows.length; i++)
-            if (fill)
-              Expanded(
-                child: _tableRow(
-                  context,
-                  rank: from + i + 1,
-                  row: rows[i],
-                  mine: rows[i].clubId == club.id,
-                ),
-              )
-            else
-              _tableRow(
-                context,
-                rank: from + i + 1,
-                row: rows[i],
-                mine: rows[i].clubId == club.id,
-              ),
+          for (var i = 0; i < shown.length; i++)
+            _tableRow(
+              context,
+              rank: from + i + 1,
+              row: shown[i],
+              mine: shown[i].clubId == club.id,
+            ),
         ],
       ),
     );
@@ -710,12 +710,10 @@ class HomeScreen extends StatelessWidget {
       title: played.isEmpty
           ? S.t('ماتشات الجولة ${s.currentRound}', 'Matchday ${s.currentRound}')
           : S.t('نتايج الجولة $round', 'Matchday $round results'),
-      trailing: played.isEmpty
-          ? S.t('${shown.length} ماتشات', '${shown.length} matches')
-          : S.t('${played.length} ماتشات', '${played.length} matches'),
+      trailing: S.t('${shown.length} ماتشات', '${shown.length} matches'),
       child: Column(
         children: [
-          for (final f in shown)
+          for (final f in shown.take(6))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
@@ -759,57 +757,26 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _newsBlock() {
-    final s = AppState.I;
-    final ar = s.arabic;
-    final items = <String>[];
-    if (s.results.isNotEmpty) {
-      final last = s.results.entries.toList()
-        ..sort((a, b) => a.key.compareTo(b.key));
-      final r = last.last.value;
-      final h = s.clubById(r.homeId)?.name(ar) ?? '';
-      final a = s.clubById(r.awayId)?.name(ar) ?? '';
-      items.add(S.t('آخر نتيجة: $h ${r.homeGoals} - ${r.awayGoals} $a',
-          'Latest: $h ${r.homeGoals} - ${r.awayGoals} $a'));
-    }
-    final top = [...s.clubs]..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
-    if (top.isNotEmpty) {
-      items.add(S.t('أقوى قايمة: ${top.first.name(ar)} · ${(top.first.rating ?? 0).toStringAsFixed(1)}',
-          'Strongest squad: ${top.first.name(ar)} · ${(top.first.rating ?? 0).toStringAsFixed(1)}'));
-    }
-    final me = s.club;
-    if (me != null) {
-      final avg = me.players.isEmpty
-          ? 0
-          : (me.players.map((p) => p.rating ?? 0).reduce((a, b) => a + b) /
-                  me.players.length)
-              .round();
-      items.add(S.t('قايمتك: ${me.players.length} لاعب · متوسط $avg',
-          'Your squad: ${me.players.length} players · avg $avg'));
-    }
-    return _block(
-      title: S.t('أخبار', 'News'),
-      trailing: S.t('الجولة ${s.currentRound}', 'Matchday ${s.currentRound}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final line in items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-              child: Text(
-                line,
-                style: ts(size: 15, weight: FontWeight.w400, color: C.cream),
+          if (shown.length > 6)
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MatchesScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                child: Text(
+                  S.t('و ${shown.length - 6} ماتشات كمان', 'and ${shown.length - 6} more'),
+                  style: ts(
+                      size: 15, weight: FontWeight.w600, color: C.accentSoft),
+                ),
               ),
             ),
         ],
       ),
     );
   }
+
+
 
   Widget _block({
     required String title,

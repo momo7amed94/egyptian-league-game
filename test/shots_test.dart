@@ -15,6 +15,7 @@ import 'package:egyptleague/features/extra/extra_screens.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 import 'package:egyptleague/features/team/tactics_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
+import 'package:egyptleague/features/team/squad_screen.dart';
 import 'package:egyptleague/widgets/common.dart';
 import 'package:egyptleague/features/shell/app_shell.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
@@ -333,6 +334,36 @@ void main() {
       matchesGoldenFile('goldens/line_instructions.png'),
     );
   });
+
+  for (final size in const [
+    Size(844, 390),
+    Size(1112, 834),
+    Size(1280, 900),
+  ]) {
+    testWidgets('shot: squad at ${size.width.toInt()}x${size.height.toInt()}',
+        (t) async {
+      final s0 = AppState.I;
+      final c = s0.clubById(57439);
+      if (c != null) s0.club = c;
+      s0.dedupeLineup();
+      s0.fillEmptySlots();
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1.0;
+      await t.pumpWidget(_wrap(const SquadScreen()));
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      });
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      await expectLater(
+        find.byType(SquadScreen),
+        matchesGoldenFile(
+          'goldens/squad_${size.width.toInt()}x${size.height.toInt()}.png',
+        ),
+      );
+    });
+  }
 
   for (final size in const [
     Size(844, 390),
