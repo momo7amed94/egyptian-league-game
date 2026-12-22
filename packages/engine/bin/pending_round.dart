@@ -460,22 +460,29 @@ Future<void> main(List<String> args) async {
           label: 'Read $path',
         );
         final docs = (listed?['documents'] as List? ?? const []);
-        out.add('$path: ${docs.isEmpty ? 0 : 'has documents'}'
+        out.add('$path: ${docs.length} documents'
             '${docs.isEmpty ? '' : ' (first: ${(docs.first['name'] as String).split('/').last})'}');
       }
       final seasonDoc = await read('season/current');
       out.add('season/current: ${seasonDoc == null ? 'none' : seasonDoc['fields']}');
-      final trial = await request(
-        http,
-        'GET',
-        url('$db/leagues/trial-1/resolved_rounds?pageSize=100'),
-        token: token,
-        missingOK: true,
-        label: 'Read trial rounds',
-      );
-      out.add('leagues/trial-1/resolved_rounds: '
-          '${(trial?['documents'] as List? ?? const []).length}');
       stdout.writeln(out.join('\n'));
+      for (final path in ['leagues/trial-1/resolved_rounds', 'leagues/trial-1/clubs']) {
+        try {
+          final listed = await request(
+            http,
+            'GET',
+            url('$db/$path'),
+            token: token,
+            missingOK: true,
+            label: 'Read $path',
+          );
+          stdout.writeln(
+            '$path: ${(listed?['documents'] as List? ?? const []).length} documents',
+          );
+        } on Object catch (e) {
+          stdout.writeln('$path: unreadable ($e)');
+        }
+      }
       return report(false, 'Refs read');
     }
 
