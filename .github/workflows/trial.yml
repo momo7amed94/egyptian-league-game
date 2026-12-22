@@ -10,7 +10,7 @@ on:
         required: true
         default: 'trial-1'
       stage:
-        description: 'seed-clubs | seed-manager | resolve | economy | market | check | wipe'
+        description: 'refs | seed-clubs | seed-manager | resolve | economy | market | check | wipe'
         required: true
         default: 'check'
       minutes:

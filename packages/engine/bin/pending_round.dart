@@ -32,6 +32,7 @@ Future<void> main(List<String> args) async {
         '--clear-start',
         '--seed-clubs',
         '--seed-manager',
+        '--refs',
       ].contains(args.single)) {
     stderr.writeln('Usage: pending_round --check | --resolve | --transfers');
     exitCode = 2;
@@ -444,6 +445,38 @@ Future<void> main(List<String> args) async {
         label: 'Seed season start',
       );
       return report(false, 'Season start set to $start');
+    }
+
+    if (args.single == '--refs') {
+      // What the server actually holds right now, path by path.
+      final out = <String>[];
+      for (final path in ['clubs', 'players', 'season']) {
+        final listed = await request(
+          http,
+          'GET',
+          url('$db/$path?pageSize=1'),
+          token: token,
+          missingOK: true,
+          label: 'Read $path',
+        );
+        final docs = (listed?['documents'] as List? ?? const []);
+        out.add('$path: ${docs.isEmpty ? 0 : 'has documents'}'
+            '${docs.isEmpty ? '' : ' (first: ${(docs.first['name'] as String).split('/').last})'}');
+      }
+      final seasonDoc = await read('season/current');
+      out.add('season/current: ${seasonDoc == null ? 'none' : seasonDoc['fields']}');
+      final trial = await request(
+        http,
+        'GET',
+        url('$db/leagues/trial-1/resolved_rounds?pageSize=100'),
+        token: token,
+        missingOK: true,
+        label: 'Read trial rounds',
+      );
+      out.add('leagues/trial-1/resolved_rounds: '
+          '${(trial?['documents'] as List? ?? const []).length}');
+      stdout.writeln(out.join('\n'));
+      return report(false, 'Refs read');
     }
 
     if (args.single == '--seed-manager') {

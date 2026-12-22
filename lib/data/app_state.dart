@@ -3686,7 +3686,21 @@ class AppState extends ChangeNotifier {
     loadError = null;
     notifyListeners();
     try {
-      league = await repo.load();
+      final serverLeague = await repo.load();
+      // The league is the roster the phones ship with. The server only says
+      // who holds which club, so a server with no clubs, or with one claim
+      // written and nothing else, still shows all twenty-one clubs.
+      final roster = await fallback.load();
+      final onServer = {for (final c in serverLeague.clubs) c.id: c};
+      league = LeagueData(
+        season: roster.season,
+        clubs: [
+          for (final c in roster.clubs)
+            (onServer[c.id]?.players.isNotEmpty ?? false)
+                ? onServer[c.id]!
+                : c,
+        ],
+      );
       await loadDivisionBelow();
       _buildSchedule();
       final uid = FirebaseAuth.instance.currentUser?.uid;
