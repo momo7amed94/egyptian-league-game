@@ -43,49 +43,67 @@ class _LeagueTabsState extends State<LeagueTabs> {
           Container(
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFF0B2A48),
+              color: const Color(0xFF1D1130),
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: C.line),
             ),
-            child: Stack(
-              children: [
-                SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.all(3),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < tabs.length; i++)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 2),
-                        child: _chip(tabs[i], i == _tab,
-                            () => setState(() => _tab = i)),
-                      ),
-                  ],
-                ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 26,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.horizontal(
-                            left: Radius.circular(9)),
-                        gradient: LinearGradient(
-                          begin: AlignmentDirectional.centerStart,
-                          end: AlignmentDirectional.centerEnd,
-                          colors: [
-                            const Color(0xFF0B2A48),
-                            const Color(0xFF0B2A48).withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
+            child: PopupMenuButton<int>(
+              initialValue: _tab,
+              tooltip: '',
+              offset: const Offset(0, 42),
+              color: const Color(0xFF241338),
+              elevation: 8,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: const BorderSide(color: C.line),
+              ),
+              onSelected: (i) => setState(() => _tab = i),
+              itemBuilder: (context) => [
+                for (var i = 0; i < tabs.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    height: 38,
+                    child: Row(
+                      children: [
+                        Icon(
+                            i == _tab
+                                ? Icons.check_circle
+                                : Icons.circle_outlined,
+                            size: 14,
+                            color: i == _tab ? C.gold : C.muted),
+                        const SizedBox(width: 8),
+                        Text(tabs[i],
+                            style: ts(
+                                size: 13,
+                                weight:
+                                    i == _tab ? FontWeight.w800 : FontWeight.w600,
+                                color: i == _tab ? C.cream : C.muted)),
+                      ],
                     ),
                   ),
-                ),
               ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Text(S.t('القسم', 'Section'),
+                        style: ts(
+                            size: 11,
+                            weight: FontWeight.w600,
+                            color: C.muted)),
+                    const SizedBox(width: 10),
+                    Text(tabs[_tab],
+                        style: ts(
+                            size: 14,
+                            weight: FontWeight.w800,
+                            color: C.cream)),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.keyboard_arrow_down,
+                        size: 20, color: C.accentSoft),
+                    const Spacer(),
+                  ],
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 6),
