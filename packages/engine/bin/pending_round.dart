@@ -64,6 +64,46 @@ Future<void> main(List<String> args) async {
     );
     /// One round, built from what the server already holds: its fixtures from
     /// the engine's own schedule and its elevens from what the managers saved.
+    /// The eleven a club takes into a round: the one it saved for this round,
+    /// else the last one it saved, else a weak side made of its own squad. A
+    /// round is played for every club; nobody sits it out.
+    Future<Map<String, dynamic>?> _entryFor(
+      int roundNo,
+      int clubId,
+      Map<int, List<Map<String, dynamic>>> squads,
+    ) async {
+      for (var r = roundNo; r >= 1; r--) {
+        final doc = await read('$root/lineup_rounds/$r/clubs/$clubId');
+        if (doc == null) continue;
+        final raw = (doc['fields'] as Map)['lineup_json']?['stringValue'];
+        if (raw is String) return jsonDecode(raw) as Map<String, dynamic>;
+      }
+      final squad = squads[clubId];
+      if (squad == null || squad.isEmpty) return null;
+      final men = [...squad]
+        ..sort((a, b) => (a['rating'] as num).compareTo(b['rating'] as num));
+      final xi = men.take(11).toList();
+      final rating =
+          xi.fold<double>(0, (a, p) => a + (p['rating'] as num).toDouble()) /
+          xi.length;
+      return {
+        'club_id': clubId,
+        'name_ar': '',
+        'name_en': '',
+        'squad_rating': rating,
+        'xi_rating': rating,
+        'tactic': 'balanced',
+        'press': 'mid',
+        'style_bonus': 0,
+        'tackling': 1,
+        'human': true,
+        'position_penalty': 0,
+        'pitch_boost': 0,
+        'squad': xi,
+        'bench': const [],
+      };
+    }
+
     Future<Map<String, dynamic>?> _buildFor(
       List<Fixture> schedule,
       int roundNo,
@@ -73,17 +113,36 @@ Future<void> main(List<String> args) async {
       if (now.isBefore(kickoffOfRound(start, roundNo))) return null;
       final fixtures = schedule.where((f) => f.round == roundNo).toList();
       if (fixtures.isEmpty) return null;
+      final squads = <int, List<Map<String, dynamic>>>{};
+      final playersDoc = await request(
+        http,
+        'GET',
+        url('$db/players'),
+        token: token,
+        missingOK: true,
+        label: 'Read players',
+      );
+      for (final doc in (playersDoc?['documents'] as List? ?? const [])) {
+        final f = doc['fields'] as Map? ?? const {};
+        final clubId = int.tryParse('${f['club_id']?['integerValue']}');
+        if (clubId == null) continue;
+        squads.putIfAbsent(clubId, () => []).add({
+          'id': '${f['player_id']?['stringValue'] ?? (doc['name'] as String).split('/').last}',
+          'name_ar': '${f['name_ar']?['stringValue'] ?? ''}',
+          'name_en': '${f['name_en']?['stringValue'] ?? ''}',
+          'group': '${f['position_group']?['stringValue'] ?? 'MID'}',
+          'rating': int.tryParse('${f['rating_final']?['integerValue']}') ?? 60,
+        });
+      }
       final clubs = <Map<String, dynamic>>[];
       final played = <Fixture>[];
       for (final f in fixtures) {
-        final home = await read('$root/lineup_rounds/$roundNo/clubs/${f.homeId}');
-        final away = await read('$root/lineup_rounds/$roundNo/clubs/${f.awayId}');
+        final home = await _entryFor(roundNo, f.homeId, squads);
+        final away = await _entryFor(roundNo, f.awayId, squads);
         if (home == null || away == null) continue;
         played.add(f);
-        for (final doc in [home, away]) {
-          final raw = (doc['fields'] as Map)['lineup_json']['stringValue'];
-          if (raw is String) clubs.add(jsonDecode(raw) as Map<String, dynamic>);
-        }
+        clubs.add(home);
+        clubs.add(away);
       }
       if (played.isEmpty) return null;
       final manifest = <String, dynamic>{
