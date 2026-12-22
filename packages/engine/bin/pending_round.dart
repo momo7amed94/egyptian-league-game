@@ -459,7 +459,27 @@ Future<void> main(List<String> args) async {
           missingOK: true,
           label: 'Read $path',
         );
-        final docs = (listed?['documents'] as List? ?? const []);
+        var docs = (listed?['documents'] as List? ?? const []);
+        // The list comes a page at a time; walk it so the count is the whole
+        // collection, not the first hundred.
+        var page = listed?['nextPageToken'] as String?;
+        while (page != null && page.isNotEmpty) {
+          final more = await request(
+            http,
+            'GET',
+            Uri.https('firestore.googleapis.com', '/v1/$db/$path', {
+              'pageToken': page,
+            }),
+            token: token,
+            missingOK: true,
+            label: 'Read $path page',
+          );
+          docs = [
+            ...docs,
+            ...(more?['documents'] as List? ?? const []),
+          ];
+          page = more?['nextPageToken'] as String?;
+        }
         out.add('$path: ${docs.length} documents'
             '${docs.isEmpty ? '' : ' (first: ${(docs.first['name'] as String).split('/').last})'}');
       }
