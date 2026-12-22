@@ -87,6 +87,18 @@ Future<void> main(List<String> args) async {
       return raw is String ? DateTime.parse(raw).toLocal() : null;
     }
 
+    /// A staged trial kick-off: how many minutes from now the round starts.
+    /// Zero means the season's own schedule decides, as it does in play.
+    final stageMinutes = int.tryParse(Platform.environment['STAGE_MINUTES'] ?? '');
+
+    DateTime kickoffFor(DateTime start, int round) {
+      final minutes = stageMinutes;
+      if (minutes != null && minutes > 0) {
+        return DateTime.now().add(Duration(minutes: minutes));
+      }
+      return kickoffOfRound(start, round);
+    }
+
     /// The clock a trial run works by. Only a trial hands one in, so a trial
     /// can stand just after a kick-off the rules let it stage for tonight.
     DateTime nowLocal() {
@@ -170,7 +182,7 @@ Future<void> main(List<String> args) async {
       DateTime start,
       DateTime now,
     ) async {
-      if (now.isBefore(kickoffOfRound(start, roundNo))) return null;
+      if (now.isBefore(kickoffFor(start, roundNo))) return null;
       final fixtures = schedule.where((f) => f.round == roundNo).toList();
       if (fixtures.isEmpty) {
         buildWhy = 'round $roundNo has no fixtures';
@@ -233,7 +245,7 @@ Future<void> main(List<String> args) async {
           'round': {'integerValue': '$roundNo'},
           'kickoff_at': {
             'timestampValue':
-                kickoffOfRound(start, roundNo).toUtc().toIso8601String(),
+                kickoffFor(start, roundNo).toUtc().toIso8601String(),
           },
           'input_json': {'stringValue': jsonEncode(manifest)},
           'manager_uid_by_club': {
@@ -303,8 +315,8 @@ Future<void> main(List<String> args) async {
           ? 0
           : schedule.map((f) => f.round).reduce((a, b) => a > b ? a : b);
       for (var r = 1; r <= rounds; r++) {
-        if (now.isBefore(kickoffOfRound(start, r))) {
-          buildWhy = 'round $r kicks off at ${kickoffOfRound(start, r)}';
+        if (now.isBefore(kickoffFor(start, r))) {
+          buildWhy = 'round $r kicks off at ${kickoffFor(start, r)}';
           return null;
         }
         if (await read('$root/resolved_rounds/$r') != null) continue;
