@@ -8,7 +8,7 @@ import 'dart:math';
 /// where the simulation already lands on those numbers, so a full bonus of 8
 /// is worth exactly 3 rating points:
 ///   32 * ln(1 + 8k) = 3  ->  k = 0.0123
-const double tacticBonusPerPoint = 0.0123;
+const double tacticBonusPerPoint = 0.015; // قرار ٢٢ ديسمبر: أقصى أثر ±١٢٪ مع تقييد ±٨
 
 
 /// Deterministic season engine.
