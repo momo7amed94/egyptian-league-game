@@ -786,6 +786,37 @@ class AppState extends ChangeNotifier {
   /// The app never computes an official result: the server simulates the
   /// round and writes it. This only reads what the server stored, and shows
   /// "waiting" while nothing has been written yet.
+  /// Pulls the market's foreign faces from the server, which decides them.
+  Future<void> refreshMarket() async {
+    if (!firebaseReady) return;
+    final rows = await gameRepo.readMarket(seasonId);
+    if (rows.isEmpty) return;
+    var changed = false;
+    for (final r in rows) {
+      final id = '${r['id']}';
+      if (foreignPlayers.containsKey(id)) continue;
+      final p = Player(
+        id: id,
+        ar: '${r['name_ar'] ?? ''}',
+        en: '${r['name_en'] ?? ''}',
+        posAr: '${r['position_ar'] ?? ''}',
+        pos: '${r['position'] ?? ''}',
+        grp: '${r['group'] ?? 'MID'}',
+        age: (r['age'] as num?)?.toInt(),
+        nat: '${r['nationality'] ?? ''}',
+        rating: (r['rating'] as num?)?.toInt(),
+        value: (r['value'] as num?)?.toInt(),
+      );
+      foreignPlayers[id] = p;
+      market.add(Listing(id, -2, p.value ?? marketValue(p), 3));
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+      _persist();
+    }
+  }
+
   /// The last round whose money the server has written for this club.
   int economyRound = 0;
 

@@ -348,6 +348,21 @@ class GameRepository {
     }
   }
 
+  /// The foreign faces the server has put on the market. The phone shows
+  /// these; it never invents its own.
+  Future<List<Map<String, dynamic>>> readMarket(String seasonId) async {
+    try {
+      final snap = await _db
+          .collection('leagues')
+          .doc(seasonId)
+          .collection('market')
+          .get();
+      return [for (final d in snap.docs) {'id': d.id, ...d.data()}];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// Who manages which club this season, so the server knows whose saved
   /// eleven to use. Readable by any signed-in manager; it holds no secrets.
   Future<Map<String, String>> readManagers(String seasonId) async {

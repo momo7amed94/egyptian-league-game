@@ -26,6 +26,7 @@ class _AppShellState extends State<AppShell> {
     final s = AppState.I;
     unawaited(s.refreshRoundResult());
     unawaited(s.refreshEconomy());
+    unawaited(s.refreshMarket());
   }
 
   @override
