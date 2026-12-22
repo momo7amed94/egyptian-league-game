@@ -9,6 +9,7 @@ import 'notifications.dart';
 import 'managers.dart';
 import 'season_cloud.dart';
 import 'scouting.dart';
+import 'board.dart';
 import 'dart:math';
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_draw.dart';
@@ -466,6 +467,11 @@ class AppState extends ChangeNotifier {
           );
           budget += lastCupRoundReward;
           cupMoneyThisSeason += lastCupRoundReward;
+          logClubEvent(
+            'cup',
+            'الكأس: عدّيت دور $round بـ${_money(lastCupRoundReward)}',
+            'Cup: through round $round with ${_money(lastCupRoundReward)}',
+          );
         }
       }
       final winners = [
@@ -1059,10 +1065,13 @@ class AppState extends ChangeNotifier {
   bool buy(Player p) {
     final c = club;
     if (c == null || !canBuy(p)) return false;
-    budget -= marketValue(p);
+    final price = marketValue(p);
+    budget -= price;
     c.players.add(p);
     bought.add(p.id);
     sold.remove(p.id);
+    logClubEvent('transfer', 'شراء ${p.ar} بـ${_money(price)}',
+        'Signed ${p.en} for ${_money(price)}');
     notifyListeners();
     _persist();
     return true;
@@ -1088,8 +1097,11 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null || sellBlockedReason(p) != null) return false;
     c.players.removeWhere((x) => x.id == p.id);
-    budget += sellPrice(p);
+    final fee = sellPrice(p);
+    budget += fee;
     sold.add(p.id);
+    logClubEvent('transfer', 'بيع ${p.ar} بـ${_money(fee)}',
+        'Sold ${p.en} for ${_money(fee)}');
     bought.remove(p.id);
     lineup.removeWhere((k, v) => v == p.id);
     notifyListeners();
@@ -2490,6 +2502,24 @@ class AppState extends ChangeNotifier {
     final meNow = club;
     if (meNow != null) {
       topStreak = rankOf(meNow.id) == 1 ? topStreak + 1 : 0;
+      // سجل البورد: بيتسجل بس لما تقييم الإدارة يتغير.
+      final report = boardReport(
+        rank: rankOf(meNow.id),
+        points: table
+            .where((r) => r.clubId == meNow.id)
+            .fold<int>(0, (a, r) => a + r.points),
+        roundsPlayed: currentRound,
+        cupRound: cupRound,
+        budget: budget,
+      );
+      if (_lastBoardScore != report.score) {
+        _lastBoardScore = report.score;
+        logClubEvent(
+          'board',
+          'البورد: ${report.met} من ${report.objectives.length} أهداف · ${report.score}%',
+          'Board: ${report.met} of ${report.objectives.length} goals · ${report.score}%',
+        );
+      }
     }
     _maybeSplit();
     matchWatched = false;
@@ -4255,11 +4285,24 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// آخر تقييم بورد مسجل، عشان ما يتكررش نفس الحدث كل جولة.
+  int? _lastBoardScore;
+
   /// سجل النادي: مباريات، انتقالات، تطوير، إنجازات — للموسم الحالي
   /// والموسمين اللي فاتوا كحد أقصى (قرار ٢٢ ديسمبر).
   final List<ClubEvent> clubEvents = [];
 
   static const int clubEventSeasons = 3;
+
+  /// رقم مختصر للعرض في السجل: ١٢٠٠٠٠ ← «120 ألف».
+  String _money(int v) {
+    if (v >= 1000000) {
+      final m = v / 1000000;
+      return '${m == m.roundToDouble() ? m.round() : m.toStringAsFixed(1)} مليون';
+    }
+    if (v >= 1000) return '${(v / 1000).round()} ألف';
+    return '$v';
+  }
 
   void logClubEvent(String kind, String ar, String en) {
     clubEvents.insert(
