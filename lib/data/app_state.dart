@@ -1916,7 +1916,9 @@ class AppState extends ChangeNotifier {
   static const int prepDays = 3;
 
   /// Preparation only applies to the first season.
-  int get currentPrepDays => seasonNumber <= 1 ? prepDays : 0;
+  /// Every season opens with the three preparation days, not just the first
+  /// one: Mohamed, 22 December 2026 — ٣ أيام إعداد في بداية كل موسم.
+  int get currentPrepDays => prepDays;
 
   /// The real Egyptian Premier League shape: one single round of 21 rounds
   /// for 21 clubs (one club rests each round), then the table splits into a

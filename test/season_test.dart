@@ -72,7 +72,11 @@ void main() {
     expect(s.seasonIncome, 0);
     expect(s.seasonSponsor, 0);
     expect(s.nextKickoff.hour, AppState.kickoffHour);
-    expect(s.nextKickoff.day, s.seasonStart!.day,
-        reason: 'the new season has no extra preparation days');
+    // Every season opens with the same three preparation days.
+    expect(
+      s.nextKickoff.difference(s.seasonStart!).inDays,
+      AppState.prepDays,
+      reason: 'every new season opens with the three preparation days',
+    );
   });
 }
