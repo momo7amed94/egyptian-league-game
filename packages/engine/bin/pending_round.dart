@@ -64,6 +64,8 @@ Future<void> main(List<String> args) async {
     );
     /// One round, built from what the server already holds: its fixtures from
     /// the engine's own schedule and its elevens from what the managers saved.
+    var buildWhy = '';
+
     /// The eleven a club takes into a round: the one it saved for this round,
     /// else the last one it saved, else a weak side made of its own squad. A
     /// round is played for every club; nobody sits it out.
@@ -176,7 +178,6 @@ Future<void> main(List<String> args) async {
 
     /// Builds the coming round from the season's own dates. Shaped like a
     /// staged round document so the rest of the resolver runs unchanged.
-    var buildWhy = '';
     Future<Map<String, dynamic>?> buildDueRound() async {
       final seasonDoc = await read('season/current');
       final startRaw = seasonDoc?['fields']?['start_date']?['timestampValue'];
