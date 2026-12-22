@@ -11,6 +11,7 @@ import 'season_cloud.dart';
 import 'scouting.dart';
 import 'board.dart';
 import 'news.dart';
+import 'records.dart';
 import 'dart:math';
 import 'package:egypt_engine/engine.dart';
 import 'package:egypt_engine/cup_draw.dart';
@@ -5052,6 +5053,50 @@ class AppState extends ChangeNotifier {
       goalsPerMatch: matches == 0 ? 0 : goals / matches,
     );
   }
+
+  /// Every match the league has played, with the events that carry a man's
+  /// name: goals and cards. This is what the league-wide numbers are read from.
+  List<PlayedMatch> get leagueMatches {
+    final out = <PlayedMatch>[];
+    for (final f in schedule) {
+      final r = results[f.id];
+      if (r == null) continue;
+      out.add(
+        PlayedMatch(
+          round: f.round,
+          homeId: r.homeId,
+          awayId: r.awayId,
+          homeGoals: r.homeGoals,
+          awayGoals: r.awayGoals,
+          notes: [
+            for (final ev in r.events)
+              if (ev.type == 'goal' ||
+                  ev.type == 'card' ||
+                  ev.type == 'red')
+                MatchNote(
+                  type: ev.type == 'card'
+                      ? 'yellow'
+                      : (ev.type == 'red' ? 'red' : 'goal'),
+                  clubId: ev.clubId ?? -1,
+                  playerId: ev.playerId,
+                ),
+          ],
+        ),
+      );
+    }
+    out.sort((a, b) => a.round.compareTo(b.round));
+    return out;
+  }
+
+  /// The league's top hundred scorers.
+  List<ScorerLine> get leagueTopScorers => topScorers(leagueMatches);
+
+  /// The league's most-booked players.
+  List<BookedLine> get leagueTopBooked => topBooked(leagueMatches);
+
+  /// The marks of the season: biggest win, wildest match, longest run without
+  /// conceding, and the man on top of the scorers.
+  List<LeagueMark> get leagueMarks => leagueMarksOf(leagueMatches);
 
   /// The league paper, built from the season's own numbers.
   List<NewsItem> get leagueNews {
