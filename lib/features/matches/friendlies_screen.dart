@@ -141,7 +141,7 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
   Widget _row(BuildContext context, Club opponent) {
     final s = AppState.I;
     final played = s.friendlyPlayedToday(opponent.id);
-    final canPlay = !played && s.budget >= AppState.friendlyPrice;
+    final canPlay = !played; // المحفظة واحدة: الزرار شغال، والفلوس مش كفاية رسالة
     final score = played ? _scoreAgainst(opponent.id) : null;
 
     return Padding(
@@ -223,6 +223,16 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
 
   Future<void> _play(BuildContext context, Club opponent) async {
     final s = AppState.I;
+    if (s.budget < AppState.friendlyPrice) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: C.surface2,
+          content: Text(S.t('الفلوس مش كفاية', 'Not enough money'),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
+        ),
+      );
+      return;
+    }
     final res = s.playFriendly(opponent.id);
     if (res == null) return;
     setState(() {});

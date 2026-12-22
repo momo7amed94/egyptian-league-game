@@ -305,8 +305,7 @@ class _SquadScreenState extends State<SquadScreen> {
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(start: 4),
                       child: Text(
-                        S.t('فاضي · بيتحدد بعد التشكيلة',
-                            'Empty · set after the eleven'),
+                        S.t('فاضي', 'Empty'),
                         style: ts(
                             size: 15,
                             weight: FontWeight.w400,

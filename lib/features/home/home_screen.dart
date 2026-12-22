@@ -791,9 +791,15 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            Text(title, style: ts(size: 18, weight: FontWeight.w700)),
-            const Spacer(),
+            Expanded(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 18, weight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 8),
             Text(trailing,
+                maxLines: 1,
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
           ],
         ),

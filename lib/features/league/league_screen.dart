@@ -276,12 +276,6 @@ class _LeagueScreenState extends State<LeagueScreen> {
           children: [
             Text(S.t('موسم 2026/27', 'Season 2026/27'),
                 style: ts(size: 20, weight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Text(
-              S.t('21 نادي، دور واحد 21 جولة، وبعدها الموسم بيتقسم لمجموعتين.',
-                  '21 clubs, a 21-round first phase, then the season splits into two groups.'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
-            ),
           ],
         ),
       ),
