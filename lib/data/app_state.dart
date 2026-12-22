@@ -806,6 +806,13 @@ class AppState extends ChangeNotifier {
     if (balance != null) budget = balance;
     final saved = (stored['savings'] as num?)?.toInt();
     if (saved != null) savings = saved;
+    // Missions the server has already paid are the ones this club has claimed.
+    final claimed = stored['missions_claimed'];
+    if (claimed is List) {
+      claimedMissions
+        ..clear()
+        ..addAll(claimed.map((e) => '$e'));
+    }
     notifyListeners();
     _persist();
   }
