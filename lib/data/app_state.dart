@@ -80,6 +80,38 @@ class CupTie {
   ].join('-');
 }
 
+/// حدث في سجل النادي.
+class ClubEvent {
+  final int season;
+  final String day;
+  final String kind; // match | transfer | development | board | cup
+  final String ar;
+  final String en;
+  const ClubEvent({
+    required this.season,
+    required this.day,
+    required this.kind,
+    required this.ar,
+    required this.en,
+  });
+
+  Map<String, Object> toJson() => {
+        'season': season,
+        'day': day,
+        'kind': kind,
+        'ar': ar,
+        'en': en,
+      };
+
+  static ClubEvent fromJson(Map<String, dynamic> j) => ClubEvent(
+        season: (j['season'] as num?)?.toInt() ?? 0,
+        day: '${j['day'] ?? ''}',
+        kind: '${j['kind'] ?? ''}',
+        ar: '${j['ar'] ?? ''}',
+        en: '${j['en'] ?? ''}',
+      );
+}
+
 class AppState extends ChangeNotifier {
   AppState._();
   static final AppState I = AppState._();
@@ -1634,6 +1666,7 @@ class AppState extends ChangeNotifier {
     if (devPoints <= 0) return false;
     if ((boosts[p.id] ?? 0) >= devBoostCap) return false;
     devPoints--;
+    logClubEvent('development', 'تطوير: ${p.ar}', 'Development: ${p.en}');
     devProgress += devProgressPerDay;
     while (devProgress >= devProgressPerBoost &&
         (boosts[p.id] ?? 0) < devBoostCap) {
@@ -2071,6 +2104,13 @@ class AppState extends ChangeNotifier {
       'r$currentRound|$opponentId|${res.homeId == c.id ? res.homeGoals : res.awayGoals}|'
       '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
     );
+    logClubEvent(
+      'match',
+      'ودية: ${res.homeId == c.id ? res.homeGoals : res.awayGoals}-'
+          '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
+      'Friendly: ${res.homeId == c.id ? res.homeGoals : res.awayGoals}-'
+          '${res.homeId == c.id ? res.awayGoals : res.homeGoals}',
+    );
     // تطوير الودية: أحسن ٥ لاعبين بتقييم المباراة ياخدوا +١ × العائد المتناقص.
     final gain = friendlyRatingGain * friendlyReturnFactor;
     for (final id in friendlyDevelopTargets(res)) {
@@ -2289,6 +2329,7 @@ class AppState extends ChangeNotifier {
     _rollSeasonOver();
     results.clear();
     playerGoals.clear();
+    playerAssists.clear();
     playerApps.clear();
     playerYellows.clear();
     playerReds.clear();
@@ -2885,11 +2926,31 @@ class AppState extends ChangeNotifier {
     }
     final myRes = results[mine.id];
     if (myRes != null) {
+      final meClub = club;
+      if (meClub != null) {
+        final mineGoals =
+            myRes.homeId == meClub.id ? myRes.homeGoals : myRes.awayGoals;
+        final theirsGoals =
+            myRes.homeId == meClub.id ? myRes.awayGoals : myRes.homeGoals;
+        final foe = clubById(
+            myRes.homeId == meClub.id ? myRes.awayId : myRes.homeId);
+        logClubEvent(
+          'match',
+          'الجولة $currentRound: $mineGoals-$theirsGoals مع ${foe?.ar ?? ''}',
+          'Round $currentRound: $mineGoals-$theirsGoals vs ${foe?.en ?? ''}',
+        );
+      }
       for (final ev in myRes.events) {
         final pid = ev.playerId;
         if (pid == null) continue;
         if (ev.type == 'goal') {
           playerGoals[pid] = (playerGoals[pid] ?? 0) + 1;
+          // التمريرة الحاسمة (بند OSM): بتتحدد بعد الهدف، ومش بتأثر على أي
+          // حساب تاني — قيمة مشتقة بس.
+          final assist = _assistFor(myRes, pid);
+          if (assist != null) {
+            playerAssists[assist] = (playerAssists[assist] ?? 0) + 1;
+          }
         } else if (ev.type == 'card') {
           playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
         } else if (ev.type == 'red') {
@@ -4192,6 +4253,64 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _persist();
     return true;
+  }
+
+  /// سجل النادي: مباريات، انتقالات، تطوير، إنجازات — للموسم الحالي
+  /// والموسمين اللي فاتوا كحد أقصى (قرار ٢٢ ديسمبر).
+  final List<ClubEvent> clubEvents = [];
+
+  static const int clubEventSeasons = 3;
+
+  void logClubEvent(String kind, String ar, String en) {
+    clubEvents.insert(
+      0,
+      ClubEvent(
+        season: seasonNumber,
+        day: todayKey,
+        kind: kind,
+        ar: ar,
+        en: en,
+      ),
+    );
+    // امسح أي حدث أقدم من الموسمين اللي فاتوا
+    clubEvents.removeWhere((e) => e.season < seasonNumber - (clubEventSeasons - 1));
+  }
+
+  /// التمريرات الحاسمة لكل لاعب (مشتقة من نتيجة الماتش، مش مدخل للمحرك).
+  final Map<String, int> playerAssists = {};
+
+  /// صاحب التمريرة الحاسمة لهدف [scorerId]: زميل في نفس الفريق، بوزن
+  /// حسب المركز (صناعة اللعب والوسط أكتر) والتقييم. ثابت لكل ماتش.
+  String? _assistFor(MatchResult res, String scorerId) {
+    final xi = startingXI;
+    if (xi.length < 2) return null;
+    final scorer = xi.where((p) => p.id == scorerId).firstOrNull;
+    if (scorer == null) return null;
+    final candidates = xi.where((p) => p.id != scorerId).toList();
+    if (candidates.isEmpty) return null;
+    final r = Random(res.homeGoals * 97 +
+        res.awayGoals * 31 +
+        currentRound * 13 +
+        scorerId.hashCode);
+    final weights = <int>[];
+    for (final p in candidates) {
+      final grp = p.grp;
+      final base = switch (grp) {
+        'MID' => 3,
+        'FWD' => 2,
+        'DEF' => 1,
+        _ => 0,
+      };
+      weights.add(base * 2 + (p.rating ?? 50) ~/ 20);
+    }
+    final total = weights.fold<int>(0, (a, b) => a + b);
+    if (total <= 0) return null;
+    var pick = r.nextInt(total);
+    for (var i = 0; i < candidates.length; i++) {
+      pick -= weights[i];
+      if (pick < 0) return candidates[i].id;
+    }
+    return candidates.last.id;
   }
 
   /// جولات متصلة على قمة الجدول (قرار ٢٢ ديسمبر: مهمة «قمة الجدول» = ٣ متصلة).
