@@ -85,7 +85,8 @@ class CupTie {
 class ClubEvent {
   final int season;
   final String day;
-  final String kind; // match | transfer | development | board | cup
+  // match | transfer | development | board | cup | training | injury | standings
+  final String kind;
   final String ar;
   final String en;
   const ClubEvent({
@@ -667,6 +668,10 @@ class AppState extends ChangeNotifier {
   /// Mission ids whose reward has already been paid. Persisted; the progress
   /// itself is always recomputed from results, so it cannot drift.
   final Set<String> claimedMissions = {};
+
+  /// Where the club stood after the last round, so a move in the table can be
+  /// logged once and not on every tick.
+  int lastPosition = 0;
 
   // ---- Stadium and facilities (OSM: capacity, pitch, training ground) ----
   static const List<int> capacityCost = Economy.capacityCost;
@@ -1863,6 +1868,17 @@ class AppState extends ChangeNotifier {
         }
       }
       x.settled = true;
+      if (p != null) {
+        logClubEvent(
+          'training',
+          x.gainedRating
+              ? 'تدريب: ${p.ar} +١ تقييم'
+              : 'تدريب: ${p.ar} +${x.points} نقطة',
+          x.gainedRating
+              ? 'Training: ${p.en} +1 rating'
+              : 'Training: ${p.en} +${x.points} points',
+        );
+      }
       changed = true;
     }
     if (changed) {
@@ -2159,6 +2175,87 @@ class AppState extends ChangeNotifier {
     stadiumName = name.trim();
     notifyListeners();
     _persist();
+  }
+
+  // ---------- the manager and his club ----------
+  /// What the manager is called on screen. Empty means the plain word.
+  String? managerName;
+
+  /// What the manager calls his own club. Empty means the club's real name,
+  /// which never changes: the league still knows the club by it.
+  String? clubNicknameAr;
+  String? clubNicknameEn;
+
+  /// A name long enough to break a header is refused, not cut.
+  static const int nameMaxLength = 24;
+
+  String managerTitle(bool arabic) {
+    final named = managerName?.trim() ?? '';
+    if (named.isNotEmpty) return named;
+    return arabic ? 'المدير' : 'Manager';
+  }
+
+  /// The name this manager gave his club, or the club's own name.
+  String clubTitle(bool arabic) {
+    final named = (arabic ? clubNicknameAr : clubNicknameEn)?.trim() ?? '';
+    if (named.isNotEmpty) return named;
+    final c = club;
+    if (c == null) return arabic ? 'النادي' : 'Club';
+    return arabic ? c.ar : c.en;
+  }
+
+  /// The club's real name. Anything that talks about the league, a result or
+  /// another club keeps using this one.
+  String clubRealTitle(bool arabic) {
+    final c = club;
+    if (c == null) return arabic ? 'النادي' : 'Club';
+    return arabic ? c.ar : c.en;
+  }
+
+  String? _nameRefusal(String name) {
+    if (name.isEmpty) return 'EMPTY';
+    if (name.runes.length > nameMaxLength) return 'LONG';
+    return null;
+  }
+
+  /// Renames this manager's club on screen. It costs nothing and it does not
+  /// touch the real club: the league, the table and the results keep the club
+  /// it always was.
+  String? renameClub(String arabic, {String? english}) {
+    final name = arabic.trim();
+    final refusal = _nameRefusal(name);
+    if (refusal != null) return refusal;
+    final en = english?.trim() ?? '';
+    if (en.isNotEmpty) {
+      final other = _nameRefusal(en);
+      if (other != null) return other;
+    }
+    clubNicknameAr = name;
+    if (en.isNotEmpty) clubNicknameEn = en;
+    logClubEvent(
+      'board',
+      'اسم النادي بقى $name',
+      'Club name set to ${en.isNotEmpty ? en : name}',
+    );
+    notifyListeners();
+    _persist();
+    return null;
+  }
+
+  /// Sets the name the manager is shown by.
+  String? renameManager(String name) {
+    final trimmed = name.trim();
+    final refusal = _nameRefusal(trimmed);
+    if (refusal != null) return refusal;
+    managerName = trimmed;
+    logClubEvent(
+      'board',
+      'اسم المدير بقى $trimmed',
+      'Manager name set to $trimmed',
+    );
+    notifyListeners();
+    _persist();
+    return null;
   }
 
   int get stadiumCapacity => baseCapacity + capacityLevel * seatsPerLevel;
@@ -2868,6 +2965,23 @@ class AppState extends ChangeNotifier {
         );
       }
     }
+    // Where the round left this club in the table. Only a real move is worth
+    // a line: the same place twice says nothing. It is worked out here, after
+    // the round, so a round the club rests in still counts.
+    if (meNow != null) {
+      final rows = table;
+      final position = rows.indexWhere((row) => row.clubId == meNow.id) + 1;
+      if (position > 0) {
+        if (lastPosition > 0 && position != lastPosition) {
+          logClubEvent(
+            'standings',
+            'الترتيب: $position من ${rows.length}',
+            'Table: $position of ${rows.length}',
+          );
+        }
+        lastPosition = position;
+      }
+    }
     _maybeSplit();
     matchWatched = false;
     if (currentRound < maxRoundNo) currentRound++;
@@ -3332,6 +3446,15 @@ class AppState extends ChangeNotifier {
           playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
         } else if (ev.type == 'red') {
           playerReds[pid] = (playerReds[pid] ?? 0) + 1;
+        } else if (ev.type == 'injury' && ev.clubId == c.id) {
+          final hurt = playerById(pid);
+          if (hurt != null) {
+            logClubEvent(
+              'injury',
+              'إصابة: ${hurt.ar} — الدقيقة ${ev.minute}',
+              'Injury: ${hurt.en} — minute ${ev.minute}',
+            );
+          }
         }
       }
       for (final id in lineup.values) {
@@ -4004,6 +4127,10 @@ class AppState extends ChangeNotifier {
       market: market.map((l) => l.encode()).toList(),
       asks: Map<String, int>.from(myAsks),
       offers: offers.map((o) => o.encode()).toList(),
+      lastPosition: lastPosition,
+      managerName: managerName,
+      clubNicknameAr: clubNicknameAr,
+      clubNicknameEn: clubNicknameEn,
       specialists: Map<String, String>.from(specialists),
       cup: cupTies
           .map((t) => '${t.round}|${t.homeId}|${t.awayId}|${t.encode()}')
@@ -4142,6 +4269,10 @@ class AppState extends ChangeNotifier {
     offers
       ..clear()
       ..addAll(g.offers.map(Offer.decode).whereType<Offer>());
+    lastPosition = g.lastPosition;
+    managerName = g.managerName;
+    clubNicknameAr = g.clubNicknameAr;
+    clubNicknameEn = g.clubNicknameEn;
     specialists
       ..clear()
       ..addAll(g.specialists);

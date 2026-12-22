@@ -64,6 +64,16 @@ class GameState {
   /// Every offer on the table, encoded one per entry. Nothing is reserved
   /// here: the reservation is worked out from the open ones.
   final List<String> offers;
+
+  /// Where the club stood after the last round, so a move in the table is
+  /// logged once and not on every tick.
+  final int lastPosition;
+
+  /// The names this manager gave himself and his club. The club's real name
+  /// is never touched.
+  final String? managerName;
+  final String? clubNicknameAr;
+  final String? clubNicknameEn;
   final List<String> bought;
   final List<String> sold;
   final String? seasonStart;
@@ -143,6 +153,10 @@ class GameState {
     this.market = const [],
     this.asks = const {},
     this.offers = const [],
+    this.lastPosition = 0,
+    this.managerName,
+    this.clubNicknameAr,
+    this.clubNicknameEn,
     this.bought = const [],
     this.sold = const [],
     this.seasonStart,
@@ -663,6 +677,10 @@ class GameRepository {
               const {},
         ),
         offers: (d['offers'] as List?)?.map((e) => '$e').toList() ?? const [],
+        lastPosition: (d['last_position'] as num?)?.toInt() ?? 0,
+        managerName: d['manager_name'] as String?,
+        clubNicknameAr: d['club_name_ar'] as String?,
+        clubNicknameEn: d['club_name_en'] as String?,
         bought: (d['bought'] as List?)?.map((e) => '$e').toList() ?? const [],
         sold: (d['sold'] as List?)?.map((e) => '$e').toList() ?? const [],
         schemaVersion: (d['schema_version'] as num?)?.toInt() ?? 1,
@@ -791,6 +809,10 @@ class GameRepository {
         'market': s.market,
         'asks': s.asks,
         'offers': s.offers,
+        'last_position': s.lastPosition,
+        'manager_name': s.managerName,
+        'club_name_ar': s.clubNicknameAr,
+        'club_name_en': s.clubNicknameEn,
         'bought': s.bought,
         'sold': s.sold,
         'dev_points': s.devPoints,
