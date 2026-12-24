@@ -476,6 +476,10 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                       const SizedBox(width: 5),
                       Icon(icon, size: 12, color: tone),
                       const SizedBox(width: 4),
+                      if (player == null && club != null) ...[
+                        ClubBadge(club: club, size: 12),
+                        const SizedBox(width: 3),
+                      ],
                       Flexible(
                         child: Text(who,
                             maxLines: 1,

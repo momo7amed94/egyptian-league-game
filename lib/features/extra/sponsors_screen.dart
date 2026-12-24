@@ -90,6 +90,8 @@ class SponsorsScreen extends StatelessWidget {
 
   Widget _season(AppState s, int perRound, int roundsLeft) {
     final expected = perRound * roundsLeft;
+    final total = s.seasonSponsor + expected;
+    final pct = total <= 0 ? 0.0 : (s.seasonSponsor / total).clamp(0.0, 1.0);
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,8 +104,44 @@ class SponsorsScreen extends StatelessWidget {
               egp(expected),
               color: C.accentSoft),
           const SizedBox(height: 8),
-          StatTile(S.t('إجمالي الموسم', 'Season total'),
-              egp(s.seasonSponsor + expected)),
+          StatTile(S.t('إجمالي الموسم', 'Season total'), egp(total)),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Stack(
+              children: [
+                Container(height: 10, color: C.surface2),
+                FractionallySizedBox(
+                  widthFactor: pct,
+                  child: Container(height: 10, color: C.accentSoft),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text('\u2066${(pct * 100).round()}%\u2069',
+                  style: numStyle(
+                      size: 13, weight: FontWeight.w700, color: C.accentSoft)),
+              const Spacer(),
+              Text(S.t('اتقبض من إجمالي الموسم', 'Collected of the season'),
+                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: StatTile(
+                    S.t('باقي جولات', 'Rounds left'), '\u2066$roundsLeft\u2069'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: StatTile(S.t('لكل جولة', 'Each round'), egpShort(perRound)),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -135,6 +173,11 @@ class SponsorsScreen extends StatelessWidget {
                             weight: FontWeight.w700,
                             color: p == place ? C.accentSoft : C.muted)),
                   ),
+                  ClubBadge(
+                      club: s.clubById(
+                          s.table.length >= p ? s.table[p - 1].clubId : -1),
+                      size: 18),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       s.clubById(s.table.length >= p ? s.table[p - 1].clubId : -1)
@@ -155,6 +198,7 @@ class SponsorsScreen extends StatelessWidget {
                 ],
               ),
             ),
+          const SizedBox(height: 6),
         ],
       ),
     );

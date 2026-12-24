@@ -35,9 +35,24 @@ class PlayerScreen extends StatelessWidget {
                 children: [
                   ScreenHeader(
                     title: ar ? player.ar : player.en,
-                    subtitle: club == null
-                        ? ''
-                        : S.t(club.name(true), club.name(false)),
+                    subtitleWidget: club == null
+                        ? null
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClubBadge(club: club, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                S.t(club.name(true), club.name(false)),
+                                style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted,
+                                ),
+                              ),
+                            ],
+                          ),
                     showBack: true,
                   ),
                   Expanded(
@@ -176,6 +191,7 @@ class PlayerScreen extends StatelessWidget {
                               _row(
                                 S.t('النادي', 'Club'),
                                 club == null ? '—' : club.name(ar),
+                                badge: club,
                               ),
                             ],
                           ),
@@ -741,7 +757,7 @@ class PlayerScreen extends StatelessWidget {
     ),
   );
 
-  Widget _row(String k, String v) => Row(
+  Widget _row(String k, String v, {Club? badge}) => Row(
     children: [
       Expanded(
         child: Text(
@@ -749,6 +765,10 @@ class PlayerScreen extends StatelessWidget {
           style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
         ),
       ),
+      if (badge != null) ...[
+        ClubBadge(club: badge, size: 18),
+        const SizedBox(width: 6),
+      ],
       Text(v, style: ts(size: 16, weight: FontWeight.w600)),
     ],
   );

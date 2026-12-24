@@ -159,6 +159,7 @@ class BrandHeader extends StatelessWidget {
 class ScreenHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final Widget? subtitleWidget;
   final Widget? leading;
   final Widget? trailing;
   final bool showBack;
@@ -167,6 +168,7 @@ class ScreenHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.subtitleWidget,
     this.leading,
     this.trailing,
     this.showBack = true,
@@ -185,7 +187,12 @@ class ScreenHeader extends StatelessWidget {
               Text(title,
                   textAlign: TextAlign.center,
                   style: titleStyle(size: 28)),
-              if (subtitle != null)
+              if (subtitleWidget != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: subtitleWidget!,
+                )
+              else if (subtitle != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(subtitle!,

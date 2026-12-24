@@ -148,15 +148,25 @@ class _TransfersScreenState extends State<TransfersScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: ts(size: 16, weight: FontWeight.w700),
                       ),
-                      Text(
-                        '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${p.posAr} · ${s.ratingOf(p)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(
-                          size: 15,
-                          weight: FontWeight.w400,
-                          color: C.muted,
-                        ),
+                      Row(
+                        children: [
+                          if (l.clubId != -2 && from != null) ...[
+                            ClubBadge(club: from, size: 14),
+                            const SizedBox(width: 4),
+                          ],
+                          Flexible(
+                            child: Text(
+                              '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${p.posAr} · ${s.ratingOf(p)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(
+                                size: 15,
+                                weight: FontWeight.w400,
+                                color: C.muted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(
