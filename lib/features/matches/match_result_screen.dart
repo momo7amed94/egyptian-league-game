@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../data/tactics.dart';
 import '../../widgets/common.dart';
 import 'match_stats_screen.dart';
+import 'match_view_screen.dart';
 
 /// The match summary: the final score, the referee, the man of the match and
 /// the two pundit rows that read the first and the second half back.
@@ -64,6 +65,13 @@ class MatchResultScreen extends StatelessWidget {
                               S.t('تمام', 'Done'),
                               () => Navigator.of(context).maybePop(),
                               false);
+                          final replayBtn = _button(
+                              S.t('إعادة', 'Replay'),
+                              () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          MatchViewScreen(fixture: f, result: r))),
+                              false);
                           if (box.maxHeight < 420) {
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,12 +86,12 @@ class MatchResultScreen extends StatelessWidget {
                                               compact: true)),
                                       const SizedBox(height: 6),
                                       Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
                                         children: [
-                                          statsBtn,
-                                          const SizedBox(width: 8),
-                                          doneBtn,
+                                          Expanded(child: statsBtn),
+                                          const SizedBox(width: 5),
+                                          Expanded(child: replayBtn),
+                                          const SizedBox(width: 5),
+                                          Expanded(child: doneBtn),
                                         ],
                                       ),
                                     ],
@@ -163,6 +171,14 @@ class MatchResultScreen extends StatelessWidget {
                                               builder: (_) => MatchStatsScreen(
                                                   fixture: f))),
                                       true),
+                                  const SizedBox(width: 10),
+                                  _button(
+                                      S.t('إعادة', 'Replay'),
+                                      () => Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                              builder: (_) => MatchViewScreen(
+                                                  fixture: f, result: r))),
+                                      false),
                                   const SizedBox(width: 10),
                                   _button(
                                       S.t('تمام', 'Done'),
@@ -544,9 +560,11 @@ class MatchResultScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Center(
                 child: Text(label,
+                    maxLines: 1,
+                    softWrap: false,
                     style: ts(
                         size: 13,
                         weight: FontWeight.w800,

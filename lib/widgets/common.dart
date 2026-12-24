@@ -322,6 +322,7 @@ class PlayerAvatar extends StatelessWidget {
         if (p != null && kMediaBundled) {
           return Image.asset('assets/players/${p.id}.png',
               fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
               filterQuality: FilterQuality.high,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => _networkOrFallback(p, fallback));
@@ -330,6 +331,7 @@ class PlayerAvatar extends StatelessWidget {
         if (local != null) {
           return Image.file(local,
               fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
               filterQuality: FilterQuality.high,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => fallback());
@@ -338,6 +340,7 @@ class PlayerAvatar extends StatelessWidget {
         return Image.network(
           p.photo!,
           fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
           filterQuality: FilterQuality.high,
           gaplessPlayback: true,
           loadingBuilder: (c, child, prog) => prog == null ? child : fallback(),

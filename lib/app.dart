@@ -36,6 +36,9 @@ import 'features/matches/live_match_screen.dart';
 import 'features/matches/match_studio_screen.dart';
 import 'features/extra/sponsors_screen.dart';
 import 'features/extra/board_screen.dart';
+import 'features/extra/league_chat_screen.dart';
+import 'features/extra/records_screen.dart';
+import 'features/extra/season_xi_screen.dart';
 import 'features/extra/store_screen.dart';
 import 'features/extra/messages_screen.dart';
 import 'features/extra/notifications_screen.dart';
@@ -216,6 +219,12 @@ Widget _demoHome(AppState s) {
       return const SplitStandingsScreen();
     case 'numbers':
       return const SeasonNumbersScreen();
+    case 'leaguechat':
+      return const LeagueChatScreen();
+    case 'records':
+      return const RecordsScreen();
+    case 'seasonxi':
+      return const SeasonXiScreen();
     case 'managers':
       return const ManagersScreen();
     case 'scouting':

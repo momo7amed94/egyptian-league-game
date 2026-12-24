@@ -32,6 +32,9 @@ import '../features/league/league_tabs.dart';
 import '../features/extra/cup_screen.dart';
 import '../features/extra/board_screen.dart';
 import '../features/extra/missions_screen.dart';
+import '../features/extra/league_chat_screen.dart';
+import '../features/extra/records_screen.dart';
+import '../features/extra/season_xi_screen.dart';
 import '../features/settings/settings_screen.dart';
 
 class MenuEntry {
@@ -126,12 +129,18 @@ List<MenuEntry> menuFooter() => [
           () => const SizedBox.shrink()),
       MenuEntry('league', Icons.leaderboard_outlined, 'الإحصائيات', 'Statistics',
           () => const LeagueTabsScreen()),
+      MenuEntry('records', Icons.emoji_events_outlined, 'الأرقام القياسية',
+          'Records', () => const RecordsScreen()),
+      MenuEntry('seasonxi', Icons.grid_view_outlined, 'لاعيبة الموسم', 'Season XI',
+          () => const SeasonXiScreen()),
       MenuEntry('cup', Icons.emoji_events_outlined, 'الكأس', 'Cup',
           () => const CupScreen()),
       MenuEntry('missions', Icons.flag_outlined, 'المهام', 'Missions',
           () => const MissionsScreen()),
       MenuEntry('messages', Icons.forum_outlined, 'الرسايل', 'Messages',
           () => const MessagesScreen()),
+      MenuEntry('leaguechat', Icons.forum, 'شات الدوري', 'League chat',
+          () => const LeagueChatScreen()),
       MenuEntry('settings', Icons.settings_outlined, 'الإعدادات', 'Settings',
           () => const SettingsScreen()),
     ];

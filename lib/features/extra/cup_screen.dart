@@ -224,6 +224,8 @@ class _CupScreenState extends State<CupScreen> {
           const Icon(Icons.check_circle, size: 16, color: C.accentSoft),
           const SizedBox(width: 4),
         ],
+        ClubBadge(club: c, size: 18),
+        const SizedBox(width: 6),
         Flexible(
           child: Text(
             c?.name(ar) ?? '',
@@ -313,6 +315,8 @@ class _CupScreenState extends State<CupScreen> {
             else ...[
               Row(
                 children: [
+                  ClubBadge(club: home, size: 22),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       home.name(s.arabic),
@@ -320,12 +324,26 @@ class _CupScreenState extends State<CupScreen> {
                       style: ts(size: 16, weight: FontWeight.w700),
                     ),
                   ),
-                  Text(
-                    s.superHomeGoals == null
-                        ? S.t('لسه', 'TBD')
-                        : '\u2066${s.superHomeGoals} - ${s.superAwayGoals}\u2069',
-                    style: numStyle(size: 18, weight: FontWeight.w700),
-                  ),
+                  if (s.superHomeGoals == null)
+                    Text(S.t('لسه', 'TBD'),
+                        style: numStyle(size: 18, weight: FontWeight.w700))
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${s.superHomeGoals}',
+                            style:
+                                numStyle(size: 18, weight: FontWeight.w700)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Text('-',
+                              style: numStyle(size: 15, color: C.muted)),
+                        ),
+                        Text('${s.superAwayGoals}',
+                            style:
+                                numStyle(size: 18, weight: FontWeight.w700)),
+                      ],
+                    ),
                   Expanded(
                     child: Text(
                       away.name(s.arabic),
@@ -334,6 +352,8 @@ class _CupScreenState extends State<CupScreen> {
                       style: ts(size: 16, weight: FontWeight.w700),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  ClubBadge(club: away, size: 22),
                 ],
               ),
               if (s.superEtHome != null)

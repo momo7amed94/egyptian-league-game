@@ -311,11 +311,19 @@ class _OffersScreenState extends State<OffersScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: ts(size: 15, weight: FontWeight.w700)),
               if (showOwner)
-                Text(club == null ? '' : club.name(ar),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(
-                        size: 12, weight: FontWeight.w500, color: C.faint)),
+                Row(
+                  children: [
+                    ClubBadge(club: club, size: 14),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(club == null ? '' : club.name(ar),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(
+                              size: 12, weight: FontWeight.w500, color: C.faint)),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -440,6 +448,8 @@ class _OffersScreenState extends State<OffersScreen> {
                 const SizedBox(height: 2),
                 Row(
                   children: [
+                    ClubBadge(club: toClub, size: 14),
+                    const SizedBox(width: 4),
                     Text(toClub == null ? '' : toClub.name(ar),
                         style: ts(
                             size: 12, weight: FontWeight.w500, color: C.faint)),

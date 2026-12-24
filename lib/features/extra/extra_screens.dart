@@ -82,6 +82,8 @@ class ClubValueScreen extends StatelessWidget {
                                   style: numStyle(size: 15, color: C.muted),
                                 ),
                               ),
+                              ClubBadge(club: rows[i], size: 22),
+                              const SizedBox(width: 8),
                               SizedBox(
                                 width: 108,
                                 child: Text(
@@ -149,6 +151,8 @@ class SquadSizeScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
+                            ClubBadge(club: c, size: 22),
+                            const SizedBox(width: 8),
                             SizedBox(
                               width: 108,
                               child: Text(
