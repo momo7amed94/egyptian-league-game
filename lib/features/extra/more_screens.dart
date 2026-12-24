@@ -762,6 +762,21 @@ class SeasonSummaryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppState.I;
     final club = s.club;
+    var played = 0;
+    var points = 0;
+    if (club != null) {
+      for (final r in s.table) {
+        if (r.clubId == club.id) {
+          played = r.played;
+          points = r.points;
+          break;
+        }
+      }
+    }
+    final place = club == null ? null : s.rankOf(club.id);
+    // Money: nothing is held back while an offer is open, so the whole
+    // balance is what can be spent.
+    final available = s.budget;
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -775,21 +790,22 @@ class SeasonSummaryScreen extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
-                    CardBox(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            S.t(
-                              'الموسم لسه ما بدأش',
-                              'The season has not started',
+                    if (played == 0)
+                      CardBox(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              S.t(
+                                'الموسم لسه ما بدأش',
+                                'The season has not started',
+                              ),
+                              style: ts(size: 20, weight: FontWeight.w700),
                             ),
-                            style: ts(size: 20, weight: FontWeight.w700),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
+                    if (played == 0) const SizedBox(height: 14),
                     CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,22 +825,106 @@ class SeasonSummaryScreen extends StatelessWidget {
                                   style: ts(size: 17, weight: FontWeight.w700),
                                 ),
                               ),
-                              Text(
-                                S.t('لسه', 'TBD'),
-                                style: ts(
-                                  size: 15,
-                                  weight: FontWeight.w400,
-                                  color: C.muted,
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
-                          _kv(S.t('ماتشات ملعوبة', 'Matches played'), '0'),
-                          _kv(S.t('نقاط', 'Points'), '0'),
-                          _kv(S.t('مركز', 'Position'), '—'),
+                          _kv(S.t('ماتشات ملعوبة', 'Matches played'), '$played'),
+                          _kv(S.t('نقاط', 'Points'), '$points'),
+                          _kv(S.t('مركز', 'Position'),
+                              place == null ? '—' : '\u2066$place\u2069'),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: CardBox(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.t('حد الانتقالات', 'Transfer limit'),
+                                  style: ts(size: 17, weight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '\u2066${AppState.maxAsks}\u2069',
+                                      style: numStyle(
+                                          size: 24,
+                                          weight: FontWeight.w800,
+                                          color: C.accentSoft),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 3),
+                                      child: Text(
+                                        S.t('لاعيبة', 'players'),
+                                        style: ts(
+                                            size: 14,
+                                            weight: FontWeight.w600,
+                                            color: C.muted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  S.t(
+                                    'أقصى عدد انتقالات في الجولة',
+                                    'Most transfers in a round',
+                                  ),
+                                  maxLines: 2,
+                                  style: ts(
+                                      size: 13,
+                                      weight: FontWeight.w400,
+                                      color: C.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CardBox(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.t('الأموال المتاحة', 'Money available'),
+                                  style: ts(size: 17, weight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  egp(available),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: numStyle(
+                                      size: 24,
+                                      weight: FontWeight.w800,
+                                      color: C.accentSoft),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  S.t(
+                                    'الرصيد كله، من غير أي حجز',
+                                    'The whole balance, nothing held back',
+                                  ),
+                                  maxLines: 2,
+                                  style: ts(
+                                      size: 13,
+                                      weight: FontWeight.w400,
+                                      color: C.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -839,12 +939,13 @@ class SeasonSummaryScreen extends StatelessWidget {
   Widget _kv(String k, String v) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Text(
           k,
           style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
         ),
+        const SizedBox(width: 10),
         Text(v, style: numStyle(size: 15, weight: FontWeight.w700)),
       ],
     ),
