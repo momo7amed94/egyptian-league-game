@@ -33,10 +33,6 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
   }
 
   @override
-  /// A landscape phone leaves about 120 logical pixels under the search box,
-  /// so the cards shrink there instead of hanging below the fold.
-  bool get _short => MediaQuery.sizeOf(context).height < 520;
-
   int get _cols {
     final w = MediaQuery.sizeOf(context).width;
     if (w >= 1100) return 6;
@@ -58,8 +54,13 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
+          // One scroll for the whole page: the title and the search box ride
+          // up with the clubs, so the full list is reachable.
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
               ScreenHeader(
                 title: S.t('اختر ناديك', 'Pick your club'),
                 subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
@@ -102,23 +103,24 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  // Landscape screens are wide and short: three tall columns
-                  // left a single card row taller than the space under the
-                  // search box. The grid follows the width instead.
+                  ],
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                sliver: SliverGrid(
+                  // The grid follows the width: a landscape phone gets more
+                  // columns instead of three cards taller than the screen.
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: _cols,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: _short
-                        ? 1.3
-                        : (_cols >= 5 ? 1.0 : (_cols == 4 ? 0.86 : 0.74)),
+                    childAspectRatio: _cols >= 5 ? 1.0 : (_cols == 4 ? 0.86 : 0.74),
                   ),
-                  itemCount: clubs.length,
-                  itemBuilder: (context, i) => _clubTile(clubs[i]),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => _clubTile(clubs[i]),
+                    childCount: clubs.length,
+                  ),
                 ),
               ),
             ],
@@ -144,16 +146,15 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: taken ? C.rowDivider : C.line),
           ),
-          padding: EdgeInsets.symmetric(
-              vertical: _short ? 6 : 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Opacity(
                 opacity: taken ? 0.35 : 1,
-                child: ClubBadge(club: c, size: _short ? 32 : 42),
+                child: ClubBadge(club: c, size: 42),
               ),
-              SizedBox(height: _short ? 4 : 8),
+              const SizedBox(height: 8),
               Flexible(
                 child: Text(
                   c.name(AppState.I.arabic),
@@ -175,7 +176,7 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                           weight: FontWeight.w700,
                           color: C.accentSoft)),
                 ),
-              SizedBox(height: _short ? 2 : 4),
+              const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

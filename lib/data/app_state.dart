@@ -3893,6 +3893,9 @@ class AppState extends ChangeNotifier {
   }
 
   void advanceRound() {
+    // One round a day at most: a second call on the same calendar day does
+    // nothing, so no path can make four rounds land in two days.
+    if (playedToday) return;
     final maxRound = schedule.isEmpty
         ? 1
         : schedule.map((f) => f.round).reduce(max);
@@ -4762,7 +4765,6 @@ class AppState extends ChangeNotifier {
   Future<bool> pickClub(Club c) async {
     lastClaim = ClaimOutcome.ok;
     if (firebaseReady) {
-      final start = await SeasonCloud.I.ensureSeasonStart();
       final uid = _uid();
       if (uid != null) {
         final claim = await SeasonCloud.I.claimClub(
@@ -4773,18 +4775,13 @@ class AppState extends ChangeNotifier {
         lastClaim = claim;
         if (claim != ClaimOutcome.ok) return false;
       }
-      // One season for everybody: a manager who joins late joins the calendar
-      // where it is today and plays the rounds that are left.
-      seasonStart = start ?? DateTime.now();
-      currentRound = SeasonCloud.I.roundFor(
-        seasonStart!,
-        prepDays: currentPrepDays,
-        maxRound: leagueRounds,
-      );
-    } else {
-      seasonStart = DateTime.now();
-      currentRound = 1;
     }
+    // محمد (٢٤ ديسمبر ٢٠٢٦): الدوري بيبدأ بلحظة ما بيسجل ويختار ناديه — مش
+    // بيدخل على موسم بدأ قبله فيلاقي جولات عدّت. بعده ٣ أيام إعداد، وبعدهم
+    // جولة واحدة كل يوم في ميعاد ثابت.
+    seasonStart = DateTime.now();
+    currentRound = 1;
+    lastPlayedDay = null;
     club = c;
     lastOfficialRound = 0;
     _publishProfile(c);

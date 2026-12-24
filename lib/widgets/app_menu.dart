@@ -148,12 +148,20 @@ List<MenuEntry> menuFooter() => [
           () => const SettingsScreen()),
     ];
 
+/// True once a manager is signed in and has a club: before that there is no
+/// game to navigate, so the menu is not offered at all.
+bool menuAvailable() {
+  final s = AppState.I;
+  return s.user != null && s.club != null;
+}
+
 class MenuButton extends StatelessWidget {
   final String? current;
   const MenuButton({super.key, this.current});
 
   @override
   Widget build(BuildContext context) {
+    if (!menuAvailable()) return const SizedBox(width: 40, height: 40);
     return Material(
       color: C.surface2.withValues(alpha: 0.75),
       shape: const CircleBorder(side: BorderSide(color: C.line)),
