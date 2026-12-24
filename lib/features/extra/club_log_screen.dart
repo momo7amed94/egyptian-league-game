@@ -240,6 +240,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../widgets/common.dart';
 
@@ -94,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text('1.3.0',
+                        child: Text(appVersion,
                             textAlign: TextAlign.center,
                             style: numStyle(size: 15, color: C.muted)),
                       ),

@@ -82,3 +82,7 @@ String rewardsReadyAr(int n) {
   if (n >= 3 && n <= 10) return '$n مكافآت جاهزة للاستلام';
   return '$n مكافأة جاهزة للاستلام';
 }
+
+/// The version the settings screen shows. `test/version_test.dart` keeps it
+/// equal to the `version:` line in pubspec.yaml, so it can never drift again.
+const String appVersion = '1.9.1+22';

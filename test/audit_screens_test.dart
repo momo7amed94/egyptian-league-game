@@ -110,6 +110,10 @@ void main() {
     final err = t.takeException();
     if (err != null) {
       auditProblems.add('$name: ${err.toString().split('\n').first}');
+      if (name == 'match_studio') {
+        // ignore: avoid_print
+        print('STUDIO_ERR ${err.toString()}');
+      }
     }
     await expectLater(
         find.byWidgetPredicate((w) => w.runtimeType == screen.runtimeType),

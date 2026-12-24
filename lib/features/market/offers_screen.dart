@@ -136,8 +136,9 @@ class _OffersScreenState extends State<OffersScreen> {
                 title: S.t('عروض واردة', 'Offers in'),
                 count: incoming.length,
                 child: incoming.isEmpty
-                    ? _empty(S.t('مفيش عروض جاية دلوقتي',
-                        'No offers came in'))
+                    ? _empty(S.t(
+                        'مفيش عروض على لاعيبتك دلوقتي — أول ما نادي يبعت عرض على لاعب من عندك هيظهر هنا.',
+                        'No offers on your players yet — the first club that bids for one of them shows up here.'))
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,7 +183,9 @@ class _OffersScreenState extends State<OffersScreen> {
                     _chips(mine),
                     const SizedBox(height: 4),
                     if (shown.isEmpty)
-                      _empty(S.t('مفيش عروض بعتها', 'You sent no offers'))
+                      _empty(S.t(
+                          'لسه مابعتش عروض — افتح لاعب من نادي تاني وابعتله عرض من هناك.',
+                          'You sent no offers — open a player at another club and bid from there.'))
                     else
                       for (var i = 0; i < shown.length; i++) ...[
                         if (i > 0)

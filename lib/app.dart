@@ -294,6 +294,13 @@ Widget? screenForRoute(String route) {
       return const AppShell(initialTab: 1);
     case 'home':
       return const AppShell(initialTab: 0);
+    case 'league':
+      // A manager joined the league: the notice opens the managers list.
+      return const ManagersScreen();
+    case 'messages':
+      return const MessagesScreen();
+    case 'notifications':
+      return const NotificationsScreen();
     default:
       return null;
   }

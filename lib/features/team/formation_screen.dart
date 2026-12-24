@@ -376,20 +376,22 @@ class FormationScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 12),
+                      // The lineup saves itself on every change: the button
+                      // only closes the sheet, and it says so.
+                      Text(
+                        S.t('التشكيل بيتحفظ تلقائيًا مع أي تغيير.',
+                            'The lineup saves itself with every change.'),
+                        textAlign: TextAlign.center,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w400,
+                            color: C.muted),
+                      ),
+                      const SizedBox(height: 12),
                       GoldButton(
-                        label: S.t('حفظ التشكيل', 'Save lineup'),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                S.t('التشكيل اتحفظ', 'Lineup saved'),
-                              ),
-                              backgroundColor: C.surface2,
-                            ),
-                          );
-                          Navigator.of(context).maybePop();
-                        },
+                        label: S.t('تمام', 'Done'),
+                        onTap: () => Navigator.of(context).maybePop(),
                       ),
                     ],
                   ),

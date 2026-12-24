@@ -121,7 +121,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(S.t('الأندية الـ21', 'The 21 clubs'),
+                          Text(S.t('الأندية اللي معاها مدير', 'Clubs with a manager'),
                               style: ts(size: 18, weight: FontWeight.w700)),
                           const SizedBox(height: 8),
                           for (final c in s.clubs
@@ -185,8 +185,9 @@ class _ManagersScreenState extends State<ManagersScreen> {
                       )
                     else if (_rows.isEmpty)
                       EmptyNote(
-                        text: S.t('لسه مفيش مديرين غيرك.',
-                            'No other managers yet.'),
+                        text: S.t(
+                            'لسه مفيش مديرين غيرك — أول ما حد تاني يسجل ويختار ناديه هتلاقيه هنا.',
+                            'No other managers yet — anyone who signs up and picks a club shows up here.'),
                         icon: Icons.groups_outlined,
                       )
                     else

@@ -3270,6 +3270,11 @@ class AppState extends ChangeNotifier {
   /// counts with the back line. The formation moves them (more men in a line
   /// makes that line stronger and leaves less elsewhere) and the line
   /// instructions lean them forward or back.
+  /// A club without a manager still plays a shape: one per club, the same all
+  /// season, so the other clubs' lines never follow the manager's formation.
+  String _aiShape(Club c) =>
+      const ['4-4-2', '4-3-3', '3-5-2'][c.id.abs() % 3];
+
   ({double def, double mid, double att}) lineStrengthsFor(
     Club c, {
     required bool human,
@@ -3287,7 +3292,9 @@ class AppState extends ChangeNotifier {
     final mid = xi.where((p) => p.grp == 'MID').toList();
     final att = xi.where((p) => p.grp == 'FWD').toList();
     // the formation: every man above the shape's base adds to his line
-    final shapeCount = shapeCounts(shape ?? formationCode);
+    // Each club keeps a shape of its own: the manager's shape is his alone,
+    // it never leaks into the other clubs' lines (باج اتصلح ٢٤ ديسمبر).
+    final shapeCount = shapeCounts(shape ?? (human ? formationCode : _aiShape(c)));
     final defBonus = (shapeCount.def - 4) * 0.8;
     final midBonus = (shapeCount.mid - 4) * 0.8;
     final attBonus = (shapeCount.att - 2) * 1.0;
@@ -4082,6 +4089,12 @@ class AppState extends ChangeNotifier {
     final round = currentRound;
     final fixtures = schedule.where((f) => f.round == round).toList();
     if (fixtures.isEmpty) return;
+    // An eleven short of eleven cannot be staged: the server would reject the
+    // whole round and nobody in the league would see a result.
+    if (!lineupComplete) {
+      Notifications.I.push(GameNotices.missingPlayers(11 - startingXI.length));
+      return;
+    }
     final kickoff = kickoffFor(round);
     if (!DateTime.now().isBefore(kickoff)) return;
     final managers = await gameRepo.readManagers(seasonId);
