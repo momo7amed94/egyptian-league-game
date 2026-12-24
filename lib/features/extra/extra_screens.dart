@@ -603,7 +603,7 @@ class NewsScreen extends StatelessWidget {
     // The paper writes what actually happened: the last round's results, the
     // biggest win, the man on top of the scoring list, and where the table
     // stands. Nothing here is a fixed headline.
-    final items = <(String, String)>[];
+    final items = <(String, String, Club?, Widget?)>[];
     final played = s.results.entries.toList();
     if (played.isEmpty) {
       items.add((
@@ -612,6 +612,8 @@ class NewsScreen extends StatelessWidget {
           'أول جولة لسه قدام. الجورنال هيكتب النتايج أول ما الكورة تتدحرج.',
           'The first round is still ahead. The paper writes once the ball rolls.',
         ),
+        null,
+        null,
       ));
     } else {
       // the last round that was played
@@ -624,6 +626,11 @@ class NewsScreen extends StatelessWidget {
           .toList();
       var bigLine = '';
       var bigGap = -1;
+      Club? bigClub;
+      Club? bigWinnerClub;
+      Club? bigLoserClub;
+      var bigHigh = 0;
+      var bigLow = 0;
       for (final f in last) {
         final r = s.results[f.id]!;
         final gapGoals = (r.homeGoals - r.awayGoals).abs();
@@ -633,6 +640,11 @@ class NewsScreen extends StatelessWidget {
           final loser = r.homeGoals > r.awayGoals ? f.awayId : f.homeId;
           final high = r.homeGoals > r.awayGoals ? r.homeGoals : r.awayGoals;
           final low = r.homeGoals > r.awayGoals ? r.awayGoals : r.homeGoals;
+          bigClub = s.clubById(winner);
+          bigWinnerClub = s.clubById(winner);
+          bigLoserClub = s.clubById(loser);
+          bigHigh = high;
+          bigLow = low;
           bigLine = S.t(
             '${s.clubById(winner)?.name(true) ?? ''} $high-$low ${s.clubById(loser)?.name(true) ?? ''}',
             '${s.clubById(winner)?.name(false) ?? ''} $high-$low ${s.clubById(loser)?.name(false) ?? ''}',
@@ -642,9 +654,40 @@ class NewsScreen extends StatelessWidget {
       items.add((
         S.t('الجولة $lastRound خلصت', 'Round $lastRound is done'),
         S.t(
-          '${last.length} ماتشات اتلعبت. أكبر نتيجة: $bigLine',
-          '${last.length} matches played. Biggest score: $bigLine',
+          '${last.length} ماتشات اتلعبت. أكبر نتيجة:',
+          '${last.length} matches played. Biggest score:',
         ),
+        null,
+        bigWinnerClub == null
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClubBadge(club: bigWinnerClub, size: 20),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(bigWinnerClub.name(ar),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 15, weight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('\u2066$bigHigh-$bigLow\u2069',
+                      style: numStyle(
+                          size: 15,
+                          weight: FontWeight.w800,
+                          color: C.accentSoft)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(bigLoserClub?.name(ar) ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 15, weight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 6),
+                  ClubBadge(club: bigLoserClub, size: 20),
+                ],
+              ),
       ));
       // the man on top of the scoring list
       final scorers = s.playerGoals.entries.toList()
@@ -658,6 +701,8 @@ class NewsScreen extends StatelessWidget {
               '${scorers.first.value} هدف، وأقرب واحد وراه ${scorers.length > 1 ? scorers[1].value : 0}.',
               '${scorers.first.value} goals, the next man on ${scorers.length > 1 ? scorers[1].value : 0}.',
             ),
+            s.clubOfPlayer(top.id),
+            null,
           ));
         }
       }
@@ -674,6 +719,8 @@ class NewsScreen extends StatelessWidget {
             '${table.first.points} نقطة بعد ${table.first.played} ماتش.',
             '${table.first.points} points from ${table.first.played} matches.',
           ),
+          leader,
+          null,
         ));
       }
     }
@@ -698,13 +745,23 @@ class NewsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          items[i].$1,
-                          style: ts(
-                            size: 17,
-                            weight: FontWeight.w700,
-                            height: 1.3,
-                          ),
+                        Row(
+                          children: [
+                            if (items[i].$3 != null) ...[
+                              ClubBadge(club: items[i].$3, size: 22),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                              child: Text(
+                                items[i].$1,
+                                style: ts(
+                                  size: 17,
+                                  weight: FontWeight.w700,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -716,6 +773,10 @@ class NewsScreen extends StatelessWidget {
                             height: 1.5,
                           ),
                         ),
+                        if (items[i].$4 != null) ...[
+                          const SizedBox(height: 6),
+                          items[i].$4!,
+                        ],
                       ],
                     ),
                   ),

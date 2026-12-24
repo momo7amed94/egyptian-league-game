@@ -765,7 +765,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
 
   Widget _zonesPage(
       AppState s, MatchResult r, Club? home, Club? away, bool ar) {
-    Widget zoneBar(String title, List<int> zones, Color tone) {
+    Widget zoneBar(String title, List<int> zones, Color tone, {Club? club}) {
       final labels = [
         S.t('دفاع', 'Def'),
         S.t('وسط', 'Mid'),
@@ -774,8 +774,21 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+          Row(
+            children: [
+              if (club != null) ...[
+                ClubBadge(club: club, size: 16),
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+              ),
+            ],
+          ),
           const SizedBox(height: 5),
           Row(
             children: [
@@ -802,22 +815,60 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
       );
     }
 
+    // The card keeps the height of what it holds, and the one line of
+    // summary above the bars is read straight off the zone numbers.
+    final hz = r.homeZones;
+    final az = r.awayZones;
+    final homeMid = hz.length > 1 ? hz[1] : 0;
+    final awayMid = az.length > 1 ? az[1] : 0;
+    final midLeads = homeMid == awayMid ? null : (homeMid > awayMid ? home : away);
+    final midHigh = homeMid >= awayMid ? homeMid : awayMid;
+    final midLow = homeMid >= awayMid ? awayMid : homeMid;
     return Column(
       children: [
         _teamHeader(home, away, ar),
         const SizedBox(height: 8),
-        Expanded(
-          child: _card(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                zoneBar(home?.name(ar) ?? '', r.homeZones,
-                    const Color(0xFFF2C230)),
-                const SizedBox(height: 12),
-                zoneBar(away?.name(ar) ?? '', r.awayZones,
-                    const Color(0xFFB071E8)),
-              ],
-            ),
+        _card(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (midLeads != null)
+                Row(
+                  children: [
+                    ClubBadge(club: midLeads, size: 18),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        S.t(
+                          '${midLeads.name(ar)} بيسيطر على الوسط · \u2066$midHigh%\u2069 مقابل \u2066$midLow%\u2069',
+                          '${midLeads.name(false)} controls midfield · \u2066$midHigh%\u2069 to \u2066$midLow%\u2069',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                            size: 14,
+                            weight: FontWeight.w700,
+                            color: C.cream),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  S.t('الوسط متقاسم بين الفريقين',
+                      'Midfield is split between the two'),
+                  style:
+                      ts(size: 14, weight: FontWeight.w700, color: C.cream),
+                ),
+              const SizedBox(height: 14),
+              zoneBar(home?.name(ar) ?? '', hz,
+                  const Color(0xFFF2C230), club: home),
+              const SizedBox(height: 12),
+              zoneBar(away?.name(ar) ?? '', az,
+                  const Color(0xFFB071E8), club: away),
+              const SizedBox(height: 4),
+            ],
           ),
         ),
       ],
