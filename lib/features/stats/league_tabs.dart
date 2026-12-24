@@ -44,7 +44,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
         S.t('قائمة المديرين', 'Managers'),
         S.t('قيمة الفريق', 'Squad value'),
         S.t('الهدافون', 'Scorers'),
-        S.t('تمريرات الهدف', 'Assists'),
+        S.t('صناعة الأهداف', 'Assists'),
         S.t('أفضل مهاجمين', 'Contributors'),
         S.t('أعلى تقييمات', 'Ratings'),
         S.t('السلسلات', 'Streaks'),
@@ -468,7 +468,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
           Expanded(flex: 3, child: Text(S.t('اللاعب', 'Player'), style: _h())),
           Expanded(flex: 2, child: Text(S.t('نادي', 'Club'), style: _h())),
           _cell(S.t('المباريات', 'Apps'), 58, head: true),
-          _cell(S.t('تمريرات', 'Assists'), 60, head: true),
+          _cell(S.t('صناعة', 'Assists'), 60, head: true),
           _cell(S.t('المعدل', 'Rate'), _wAvg, head: true),
         ]),
         for (final r in shown)
@@ -518,7 +518,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
           Expanded(flex: 2, child: Text(S.t('نادي', 'Club'), style: _h())),
           _cell(S.t('المباريات', 'Apps'), 58, head: true),
           _cell(S.t('أهداف', 'G'), 32, head: true),
-          _cell(S.t('تمريرات', 'A'), 44, head: true),
+          _cell(S.t('صناعة', 'A'), 44, head: true),
           _cell(S.t('الإجمالي', 'Total'), 50, head: true),
         ]),
         for (final r in shown)

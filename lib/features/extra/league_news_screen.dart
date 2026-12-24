@@ -94,7 +94,7 @@ class LeagueNewsScreen extends StatelessWidget {
       'round' => (S.t('الجولة', 'Round'), const Color(0xFFB071E8)),
       'table' => (S.t('الجدول', 'Table'), const Color(0xFFF2C230)),
       'scorers' => (S.t('هدافين', 'Scorers'), const Color(0xFF3FBF7F)),
-      'assists' => (S.t('تمريرات', 'Assists'), const Color(0xFF6FB3F2)),
+      'assists' => (S.t('صناعة', 'Assists'), const Color(0xFF6FB3F2)),
       'run' => (S.t('سلسلة', 'Run'), const Color(0xFFE07A5F)),
       'transfer' => (S.t('انتقالات', 'Transfers'), const Color(0xFFB071E8)),
       'cup' => (S.t('الكأس', 'Cup'), const Color(0xFFF2C230)),
