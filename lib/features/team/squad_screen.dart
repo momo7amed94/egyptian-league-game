@@ -162,7 +162,7 @@ class _SquadScreenState extends State<SquadScreen> {
             },
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         _benchRow(context, club),
       ],
     );
@@ -279,13 +279,12 @@ class _SquadScreenState extends State<SquadScreen> {
   Widget _benchRow(BuildContext context, Club club) {
     final s = AppState.I;
     final compact = MediaQuery.sizeOf(context).height < 460;
-    final chipW = compact ? 104.0 : 152.0;
+    final chipW = compact ? 150.0 : 196.0;
     final bench =
         s.startingXI.isEmpty ? const <Player>[] : s.benchPlayersFor(club);
     final slots = [...bench, for (var i = bench.length; i < 7; i++) null];
     return Container(
-      height: 62,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       decoration: BoxDecoration(
         color: C.surface,
         borderRadius: BorderRadius.circular(12),
@@ -293,126 +292,119 @@ class _SquadScreenState extends State<SquadScreen> {
       ),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 6, right: 2),
-            child: Text(S.t('البنش', 'Bench'),
-                style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
-          ),
+          Text(S.t('البنش', 'Bench'),
+              style: ts(size: 11.5, weight: FontWeight.w700, color: C.muted)),
+          const SizedBox(width: 8),
           Expanded(
-            child: bench.isEmpty
-                ? Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 4),
-                      child: Text(
-                        S.t('فاضي', 'Empty'),
-                        style: ts(
-                            size: 15,
-                            weight: FontWeight.w400,
-                            color: C.faint),
-                      ),
-                    ),
-                  )
-                : Stack(
-              children: [
-                ListView.separated(
-              padding: const EdgeInsetsDirectional.only(end: 18),
-              controller: _bench,
-              scrollDirection: Axis.horizontal,
-              itemCount: slots.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (ctx, i) {
-                final p = slots[i];
-                if (p == null) {
-                  return Container(
-                    width: chipW,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: C.surface2.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                          color: C.accentSoft.withValues(alpha: 0.3)),
-                    ),
-                    child: Text(S.t('خانة', 'Slot'),
-                        style: ts(
-                            size: 15, weight: FontWeight.w400, color: C.faint)),
-                  );
-                }
-                return InkWell(
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => PlayerScreen(player: p)),
-                  ),
-                  child: Container(
-                    width: chipW,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    decoration: BoxDecoration(
-                      color: C.surface2,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: C.line),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: SizedBox(
+              height: compact ? 30 : 34,
+              child: bench.isEmpty
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(S.t('فاضي', 'Empty'),
+                          style: ts(
+                              size: 13,
+                              weight: FontWeight.w400,
+                              color: C.faint)),
+                    )
+                  : Stack(
                       children: [
-                        Text(
-                          takeChars(s.arabic ? p.ar : p.en, 14),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ts(size: 15, weight: FontWeight.w600),
+                        ListView.separated(
+                          padding: const EdgeInsetsDirectional.only(end: 18),
+                          controller: _bench,
+                          scrollDirection: Axis.horizontal,
+                          itemCount: slots.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 6),
+                          itemBuilder: (ctx, i) {
+                            final p = slots[i];
+                            if (p == null) {
+                              return Container(
+                                width: chipW,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: C.surface2.withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                      color:
+                                          C.accentSoft.withValues(alpha: 0.3)),
+                                ),
+                                child: Text(S.t('خانة', 'Slot'),
+                                    style: ts(
+                                        size: 12.5,
+                                        weight: FontWeight.w400,
+                                        color: C.faint)),
+                              );
+                            }
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(9),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => PlayerScreen(player: p)),
+                              ),
+                              child: Container(
+                                width: chipW,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                decoration: BoxDecoration(
+                                  color: C.surface2,
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(color: C.line),
+                                ),
+                                child: Row(
+                                  children: [
+                                    PlayerAvatar(
+                                        player: p, size: compact ? 20 : 24),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        takeChars(s.arabic ? p.ar : p.en, 14),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ts(
+                                            size: compact ? 12 : 13.5,
+                                            weight: FontWeight.w600),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text('${p.rating}',
+                                        style: numStyle(
+                                            size: compact ? 12 : 13.5,
+                                            weight: FontWeight.w700,
+                                            color: ratingColor(p.rating))),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                S.t(p.posAr, p.pos),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: ts(
-                                    size: 15,
-                                    weight: FontWeight.w400,
-                                    color: C.muted),
+                        PositionedDirectional(
+                          end: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: 22,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: AlignmentDirectional.centerStart,
+                                  end: AlignmentDirectional.centerEnd,
+                                  colors: [
+                                    C.surface,
+                                    C.surface.withValues(alpha: 0)
+                                  ],
+                                ),
                               ),
                             ),
-                            Text('${p.rating}',
-                                style: numStyle(
-                                    size: 15,
-                                    weight: FontWeight.w700,
-                                    color: ratingColor(p.rating))),
-                          ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
-                PositionedDirectional(
-                  end: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 22,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: AlignmentDirectional.centerStart,
-                          end: AlignmentDirectional.centerEnd,
-                          colors: [C.surface, C.surface.withValues(alpha: 0)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
       ),
     );
   }
-
-  // ---------------------------------------------------------------- list
 
   Widget _listPane(BuildContext context, Club club) {
     final rows = club.players
@@ -510,7 +502,6 @@ class _SquadScreenState extends State<SquadScreen> {
       child: Row(
         children: [
           Expanded(child: Text(S.t('اللاعب', 'Player'), style: h())),
-          c(38, S.t('سن', 'Age')),
           c(86, S.t('مركز', 'Pos')),
           c(38, S.t('تقييم', 'Rt')),
           c(58, S.t('لياقة', 'Fit')),
@@ -540,18 +531,24 @@ class _SquadScreenState extends State<SquadScreen> {
             PlayerAvatar(player: p, size: 26),
             const SizedBox(width: 7),
             Expanded(
-              child: Text(
-                takeChars(s.arabic ? p.ar : p.en, 18),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ts(size: 16, weight: FontWeight.w600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    s.arabic ? p.ar : p.en,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(size: 16, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    S.t('${p.age ?? '—'} سنة', '${p.age ?? '—'} yrs'),
+                    style: ts(
+                        size: 12.5, weight: FontWeight.w400, color: C.faint),
+                  ),
+                ],
               ),
-            ),
-            c(
-              38,
-              Text('${p.age ?? '—'}',
-                  style: numStyle(
-                      size: 15, weight: FontWeight.w400, color: C.muted)),
             ),
             c(
               86,

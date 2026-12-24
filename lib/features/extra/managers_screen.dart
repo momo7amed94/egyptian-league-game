@@ -23,6 +23,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
   String? _error;
   List<({String name, int clubId, DateTime? joined})> _rows = const [];
   Map<int, String> _taken = const {};
+  bool _showFree = false;
 
   @override
   void initState() {
@@ -40,15 +41,19 @@ class _ManagersScreenState extends State<ManagersScreen> {
       final s = AppState.I;
       final ids = s.clubs.take(3).map((c) => c.id).toList();
       if (!mounted) return;
+      final demoRows = [
+        for (var i = 0; i < ids.length; i++)
+          (
+            name: ['محمد', 'أحمد', 'كريم'][i % 3],
+            clubId: ids[i],
+            joined: now.subtract(Duration(days: i)),
+          ),
+      ];
       setState(() {
-        _rows = [
-          for (var i = 0; i < ids.length; i++)
-            (
-              name: ['محمد', 'أحمد', 'كريم'][i % 3],
-              clubId: ids[i],
-              joined: now.subtract(Duration(days: i)),
-            ),
-        ];
+        _rows = demoRows;
+        // The club list reads the same three names the manager list shows, so
+        // the demo screen tells one story.
+        _taken = {for (final r in demoRows) r.clubId: r.name};
         _loading = false;
       });
       return;
@@ -119,35 +124,50 @@ class _ManagersScreenState extends State<ManagersScreen> {
                           Text(S.t('الأندية الـ21', 'The 21 clubs'),
                               style: ts(size: 18, weight: FontWeight.w700)),
                           const SizedBox(height: 8),
-                          for (final c in s.clubs)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                children: [
-                                  ClubBadge(club: c, size: 24),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(c.name(ar),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                          for (final c in s.clubs
+                              .where((c) => _taken[c.id]?.isNotEmpty == true))
+                            _clubRow(s, c, ar),
+                          // The clubs nobody has taken fold away: the list
+                          // opens with the managers who are playing.
+                          if (s.clubs
+                              .where((c) => _taken[c.id]?.isNotEmpty != true)
+                              .isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            InkWell(
+                              onTap: () => setState(() => _showFree = !_showFree),
+                              borderRadius: BorderRadius.circular(9),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 7),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                        _showFree
+                                            ? Icons.expand_less
+                                            : Icons.expand_more,
+                                        size: 20,
+                                        color: C.muted),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        S.t(
+                                            'أندية بدون مدير (${s.clubs.where((c) => _taken[c.id]?.isNotEmpty != true).length})',
+                                            'Clubs without a manager (${s.clubs.where((c) => _taken[c.id]?.isNotEmpty != true).length})'),
                                         style: ts(
-                                            size: 15,
-                                            weight: FontWeight.w600)),
-                                  ),
-                                  Text(
-                                      _taken[c.id]?.isNotEmpty == true
-                                          ? _taken[c.id]!
-                                          : S.t('فاضي', 'Free'),
-                                      style: ts(
-                                          size: 15,
-                                          weight: FontWeight.w400,
-                                          color: _taken[c.id]?.isNotEmpty ==
-                                                  true
-                                              ? C.accentSoft
-                                              : C.muted)),
-                                ],
+                                            size: 14,
+                                            weight: FontWeight.w600,
+                                            color: C.muted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                            if (_showFree)
+                              for (final c in s.clubs.where((c) =>
+                                  _taken[c.id]?.isNotEmpty != true))
+                                _clubRow(s, c, ar),
+                          ],
                         ],
                       ),
                     ),
@@ -226,6 +246,34 @@ class _ManagersScreenState extends State<ManagersScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _clubRow(AppState s, dynamic c, bool ar) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          ClubBadge(club: c, size: 24),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(c.name(ar),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(size: 15, weight: FontWeight.w600)),
+          ),
+          Text(
+              _taken[c.id]?.isNotEmpty == true
+                  ? _taken[c.id]!
+                  : S.t('فاضي', 'Free'),
+              style: ts(
+                  size: 15,
+                  weight: FontWeight.w400,
+                  color: _taken[c.id]?.isNotEmpty == true
+                      ? C.accentSoft
+                      : C.muted)),
+        ],
       ),
     );
   }

@@ -807,31 +807,37 @@ class SeasonSummaryScreen extends StatelessWidget {
                       ),
                     if (played == 0) const SizedBox(height: 14),
                     CardBox(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            S.t('موسمك', 'Your season'),
-                            style: ts(size: 17, weight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
+                          ClubBadge(club: club, size: 40),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              ClubBadge(club: club, size: 40),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  club?.name(s.arabic) ?? '—',
-                                  style: ts(size: 17, weight: FontWeight.w700),
-                                ),
+                              Text(
+                                club?.name(s.arabic) ?? '—',
+                                style: ts(size: 17, weight: FontWeight.w700),
+                              ),
+                              Text(
+                                S.t('موسمك', 'Your season'),
+                                style: ts(
+                                    size: 13,
+                                    weight: FontWeight.w400,
+                                    color: C.muted),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          _kv(S.t('ماتشات ملعوبة', 'Matches played'), '$played'),
-                          _kv(S.t('نقاط', 'Points'), '$points'),
-                          _kv(S.t('مركز', 'Position'),
-                              place == null ? '—' : '\u2066$place\u2069'),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                _stat(S.t('ماتشات ملعوبة', 'Played'), '$played'),
+                                _stat(S.t('نقاط', 'Points'), '$points'),
+                                _stat(S.t('مركز', 'Position'),
+                                    place == null ? '—' : '\u2066$place\u2069'),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -863,7 +869,7 @@ class SeasonSummaryScreen extends StatelessWidget {
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 3),
                                       child: Text(
-                                        S.t('لاعيبة', 'players'),
+                                        S.t('انتقالات', 'transfers'),
                                         style: ts(
                                             size: 14,
                                             weight: FontWeight.w600,
@@ -936,18 +942,23 @@ class SeasonSummaryScreen extends StatelessWidget {
     );
   }
 
-  Widget _kv(String k, String v) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
-        Text(
-          k,
-          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+  /// One figure of the season: the number first, its label under it, so the
+  /// strip fills the card at every width.
+  Widget _stat(String label, String value) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(value,
+                maxLines: 1,
+                style: numStyle(size: 22, weight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(size: 13, weight: FontWeight.w400, color: C.muted),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Text(v, style: numStyle(size: 15, weight: FontWeight.w700)),
-      ],
-    ),
-  );
+      );
 }
