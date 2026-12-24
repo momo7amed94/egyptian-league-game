@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   trial:
@@ -41,6 +42,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Authenticate to Google Cloud
+        id: gcp
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/303761148586/locations/global/workloadIdentityPools/github/providers/github-provider
+          service_account: resolver@egyptian-league-7a6c4.iam.gserviceaccount.com
+          token_format: access_token
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: 3.14.3
@@ -50,9 +58,7 @@ jobs:
       - name: Run the stage
         working-directory: packages/engine
         env:
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-          BOT_EMAIL: ${{ secrets.BOT_EMAIL }}
-          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          GOOGLE_ACCESS_TOKEN: ${{ steps.gcp.outputs.access_token }}
           SEASON_ID: ${{ inputs.season }}
           SEASON_START: ${{ inputs.start }}
           SEED_CLUB_IDS: ${{ inputs.clubs }}

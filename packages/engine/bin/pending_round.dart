@@ -17,6 +17,39 @@ String requiredEnv(String name) {
   return v;
 }
 
+/// The bearer token the resolver writes with. A runner hands in a short-lived
+/// OAuth token for the resolver service account; anything else falls back to
+/// the email/password sign-in used for local runs.
+Future<String> _accessToken(HttpClient http) async {
+  final given = Platform.environment['GOOGLE_ACCESS_TOKEN']?.trim();
+  if (given != null && given.isNotEmpty) return given;
+  final botEmail = requiredEnv('BOT_EMAIL');
+  final auth = await request(
+    http,
+    'POST',
+    Uri.https(
+      'identitytoolkit.googleapis.com',
+      '/v1/accounts:signInWithPassword',
+      {'key': requiredEnv('FIREBASE_API_KEY')},
+    ),
+    body: {
+      'email': botEmail,
+      'password': requiredEnv('BOT_PASSWORD'),
+      'returnSecureToken': true,
+    },
+    label: 'Bot sign-in',
+    describeFailure: (body) => describeAuthFailure(body, botEmail),
+  );
+  final token = auth?['idToken'];
+  if (token is! String || token.isEmpty)
+    throw StateError('Missing bot ID token');
+  _lastAuth = auth;
+  return token;
+}
+
+/// The legacy sign-in's answer, kept only for the uid the seed steps need.
+Map<String, dynamic>? _lastAuth;
+
 Future<void> main(List<String> args) async {
   if (args.length != 1 ||
       ![
@@ -46,26 +79,11 @@ Future<void> main(List<String> args) async {
         !RegExp(r'^[a-z0-9-]+$').hasMatch(project)) {
       throw StateError('Invalid project or season identifier');
     }
-    final botEmail = requiredEnv('BOT_EMAIL');
-    final auth = await request(
-      http,
-      'POST',
-      Uri.https(
-        'identitytoolkit.googleapis.com',
-        '/v1/accounts:signInWithPassword',
-        {'key': requiredEnv('FIREBASE_API_KEY')},
-      ),
-      body: {
-        'email': botEmail,
-        'password': requiredEnv('BOT_PASSWORD'),
-        'returnSecureToken': true,
-      },
-      label: 'Bot sign-in',
-      describeFailure: (body) => describeAuthFailure(body, botEmail),
-    );
-    final token = auth?['idToken'];
-    if (token is! String || token.isEmpty)
-      throw StateError('Missing bot ID token');
+    // The server's own identity: a short-lived OAuth token from the runner's
+    // workload identity (GOOGLE_ACCESS_TOKEN), so the resolver needs no
+    // Firebase user account at all. A local run may still hand in the old
+    // email/password bot sign-in.
+    final token = await _accessToken(http);
     final db = 'projects/$project/databases/(default)/documents';
     final root = 'leagues/$season';
     Uri url(String path) => Uri.https('firestore.googleapis.com', '/v1/$path');
@@ -517,7 +535,9 @@ Future<void> main(List<String> args) async {
     if (args.single == '--seed-manager') {
       // One manager on a trial league, so the money and the missions have
       // somebody to belong to. The club is written on the trial path only.
-      final uid = (auth?['localId'] as String?) ?? '';
+      final uid = (Platform.environment['SEED_UID'] ??
+              (_lastAuth?['localId'] as String? ?? ''))
+          .trim();
       if (uid.isEmpty) throw StateError('Missing bot uid');
       final clubId = int.tryParse(Platform.environment['SEED_CLUB_ID'] ?? '7') ?? 7;
       final league = jsonDecode(
@@ -573,7 +593,9 @@ Future<void> main(List<String> args) async {
       // A trial league needs the clubs claimed, exactly as the phones claim
       // them. Every club goes to the bot, so no manager has an eleven and the
       // round runs on the OSM rule: the club's own default eleven.
-      final uid = (auth?['localId'] as String?) ?? '';
+      final uid = (Platform.environment['SEED_UID'] ??
+              (_lastAuth?['localId'] as String? ?? ''))
+          .trim();
       if (uid.isEmpty) throw StateError('Missing bot uid');
       final league = jsonDecode(
         File('../../assets/data/league.json').existsSync()
