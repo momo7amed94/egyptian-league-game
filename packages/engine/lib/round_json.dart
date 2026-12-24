@@ -23,6 +23,10 @@ RoundInput parseRoundInput(Map<String, dynamic> input) {
         tackling: (m['tackling'] as num?)?.toInt() ?? 1,
         human: (m['human'] as bool?) ?? false,
         positionPenalty: (m['position_penalty'] as num?)?.toDouble() ?? 0,
+        defCount: (m['def_count'] as num?)?.toInt() ?? 4,
+        midCount: (m['mid_count'] as num?)?.toInt() ?? 4,
+        attCount: (m['att_count'] as num?)?.toInt() ?? 2,
+        plan: (m['plan'] as String?) ?? 'passing',
       ),
       squad: [
         for (final p in (m['squad'] as List))
@@ -88,6 +92,10 @@ Map<String, Object> clubRoundJson(ClubRoundInput club) {
     'tackling': setup.tackling,
     'human': setup.human,
     'position_penalty': setup.positionPenalty,
+    'def_count': setup.defCount,
+    'mid_count': setup.midCount,
+    'att_count': setup.attCount,
+    'plan': setup.plan,
     'pitch_boost': club.pitchBoost,
     'squad': club.squad.map(player).toList(),
     'bench': club.bench.map(player).toList(),

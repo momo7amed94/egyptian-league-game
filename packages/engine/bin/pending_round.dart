@@ -242,7 +242,7 @@ Future<void> main(List<String> args) async {
       }
       final manifest = <String, dynamic>{
         'round': roundNo,
-        'referee': 2,
+        'referee': refereeForRound(roundNo),
         'fixtures': [
           for (final f in played)
             {'round': f.round, 'home_id': f.homeId, 'away_id': f.awayId},

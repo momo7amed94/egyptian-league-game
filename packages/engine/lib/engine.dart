@@ -38,6 +38,13 @@ class TeamSetup {
   final int tackling; // 0 careful .. 3 reckless
   final bool human;
 
+  /// How many men stand in each line, and the plan in hand. Both default to
+  /// the plain 4-4-2 with a passing game, so an older caller keeps working.
+  final int defCount;
+  final int midCount;
+  final int attCount;
+  final String plan;
+
   /// Points taken off both the attack and the defence because players are
   /// standing outside their own position. Summed over the eleven.
   final double positionPenalty;
@@ -57,6 +64,10 @@ class TeamSetup {
     this.tackling = 1,
     this.human = false,
     this.positionPenalty = 0,
+    this.defCount = 4,
+    this.midCount = 4,
+    this.attCount = 2,
+    this.plan = 'passing',
   }) : defRating = defRating ?? xiRating,
        midRating = midRating ?? xiRating,
        attRating = attRating ?? xiRating;
@@ -84,6 +95,37 @@ class TeamSetup {
     return d;
   }
 }
+
+/// The plan that has the better of another one. Small on purpose: it leans a
+/// match, it does not decide it.
+const Map<String, String> _planBeats = {
+  'wings': 'passing',
+  'passing': 'longball',
+  'longball': 'counter',
+  'counter': 'wings',
+  'shoot': 'wings',
+};
+
+/// How many rating points a team's shape and plan are worth against this
+/// opponent: ±2 for the shape, ±1.5 for the plan.
+double shapeEdge(TeamSetup me, TeamSetup them) {
+  // Counted from both sides at once, so two teams in the same shape are worth
+  // nothing to each other and the total never drifts.
+  final front =
+      (me.attCount - them.defCount) - (them.attCount - me.defCount);
+  final middle = me.midCount - them.midCount;
+  return (front * 1.0 + middle * 0.5).clamp(-2.0, 2.0);
+}
+
+double planEdge(TeamSetup me, TeamSetup them) {
+  if (_planBeats[me.plan] == them.plan) return 1.5;
+  if (_planBeats[them.plan] == me.plan) return -1.5;
+  return 0.0;
+}
+
+/// The referee a round gets: the same man on every device, worked out from
+/// the round number alone (1 lenient .. 3 strict).
+int refereeForRound(int round) => 1 + (round * 7) % 3;
 
 class MatchEvent {
   final int minute;
@@ -288,8 +330,14 @@ MatchResult simulateMatch({
   final hOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
   final aOff = r.nextDouble() < 0.10 ? 1.5 : 0.0;
   final hAtt =
-      (home.attack - hOff) * (1 + (neutral ? 0 : homePitchBoost)) + homeEdge;
-  final aAtt = away.attack - aOff;
+      (home.attack - hOff) * (1 + (neutral ? 0 : homePitchBoost)) +
+      homeEdge +
+      shapeEdge(home, away) +
+      planEdge(home, away);
+  final aAtt = away.attack -
+      aOff +
+      shapeEdge(away, home) +
+      planEdge(away, home);
 
   // Strength is the boss. Expected goals grow exponentially with the rating
   // gap, so a much stronger side really does dominate (OSM-like), while the
@@ -405,8 +453,8 @@ MatchResult simulateMatch({
   var hg = _poisson(r, hLambda);
   var ag = _poisson(r, aLambda);
 
-  // possession follows the strength gap, then shots follow possession
-  final gap = (home.xiRating - away.xiRating);
+  // possession is won in the middle of the pitch, not by the eleven's average
+  final gap = (home.midRating - away.midRating);
   var hPoss =
       (50 +
               gap * 0.9 +

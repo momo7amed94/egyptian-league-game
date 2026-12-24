@@ -2460,11 +2460,10 @@ class AppState extends ChangeNotifier {
       tacklingLevels.indexWhere((t) => t.id == tackling).clamp(0, 3);
 
   /// Referee for the next fixture, stable per fixture id.
-  RefereeColour get referee {
-    final f = myFixture;
-    final seed = f == null ? 0 : f.id.hashCode.abs();
-    return refereeColours[seed % refereeColours.length];
-  }
+  /// The referee of the round: the same man on every device, taken from the
+  /// round number alone (قرار ٢٤ ديسمبر: الحكم مش ثابت على ٢).
+  RefereeColour get referee =>
+      refereeColours[(currentRound * 7) % refereeColours.length];
 
   bool get tackleSafe =>
       tacklingIndex <=
@@ -3378,6 +3377,10 @@ class AppState extends ChangeNotifier {
       tackling: human ? tacklingIndex : 1,
       human: human,
       positionPenalty: human ? lineupPenalty : 0,
+      defCount: shapeCounts(human ? formationCode : _aiShape(c)).def,
+      midCount: shapeCounts(human ? formationCode : _aiShape(c)).mid,
+      attCount: shapeCounts(human ? formationCode : _aiShape(c)).att,
+      plan: human ? plan : _aiPlanFor(c),
     );
   }
 
@@ -3927,7 +3930,12 @@ class AppState extends ChangeNotifier {
         ),
       );
     }
-    return _byName([...groupTable(champGroup), ...groupTable(relGroup)]);
+    // Each group is sorted inside itself: a championship club never falls
+    // below a relegation club, whatever the points say after the split.
+    return [
+      ..._byName(groupTable(champGroup)),
+      ..._byName(groupTable(relGroup)),
+    ];
   }
 
   /// The engine breaks a full tie (same points, goal difference and goals
