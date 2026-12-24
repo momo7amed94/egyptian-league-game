@@ -930,6 +930,36 @@ class AppState extends ChangeNotifier {
     _persist();
   }
 
+  /// One played match into the season's own numbers.
+  ///
+  /// [starters] is the eleven that began the match. Anyone who came on is read
+  /// from the match's own substitution events, and each goal's assist comes
+  /// from [_assistFor] — one assist per goal, never the scorer himself, and
+  /// never counted twice.
+  void countMatchInto(MatchResult res, {required Set<String> starters}) {
+    final me = club?.id;
+    if (me == null) return;
+    final appeared = <String>{...starters};
+    for (final ev in res.events) {
+      if (ev.type != 'sub') continue;
+      if (ev.clubId != me) continue;
+      final id = ev.playerId;
+      if (id != null && id.isNotEmpty) appeared.add(id);
+    }
+    for (final id in appeared) {
+      playerApps[id] = (playerApps[id] ?? 0) + 1;
+    }
+    for (final ev in res.events) {
+      if (ev.type != 'goal') continue;
+      if (ev.clubId != me) continue;
+      final scorer = ev.playerId;
+      if (scorer == null || scorer.isEmpty) continue;
+      final assist = _assistFor(res, scorer);
+      if (assist == null || assist == scorer) continue;
+      playerAssists[assist] = (playerAssists[assist] ?? 0) + 1;
+    }
+  }
+
   void _applyDiscipline(MatchResult res) {
     final c = club;
     if (c == null) return;
@@ -3507,12 +3537,6 @@ class AppState extends ChangeNotifier {
         if (pid == null) continue;
         if (ev.type == 'goal') {
           playerGoals[pid] = (playerGoals[pid] ?? 0) + 1;
-          // التمريرة الحاسمة (بند OSM): بتتحدد بعد الهدف، ومش بتأثر على أي
-          // حساب تاني — قيمة مشتقة بس.
-          final assist = _assistFor(myRes, pid);
-          if (assist != null) {
-            playerAssists[assist] = (playerAssists[assist] ?? 0) + 1;
-          }
         } else if (ev.type == 'card') {
           playerYellows[pid] = (playerYellows[pid] ?? 0) + 1;
         } else if (ev.type == 'red') {
@@ -3528,9 +3552,9 @@ class AppState extends ChangeNotifier {
           }
         }
       }
-      for (final id in lineup.values) {
-        playerApps[id] = (playerApps[id] ?? 0) + 1;
-      }
+      // Appearances and assists are read off the match itself, never off a
+      // summary: the eleven that started, plus every man who came on.
+      countMatchInto(myRes, starters: lineup.values.toSet());
       _applyDiscipline(myRes);
       final won =
           (myRes.homeId == c.id ? myRes.homeGoals : myRes.awayGoals) >

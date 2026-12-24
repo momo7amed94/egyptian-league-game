@@ -552,6 +552,7 @@ MatchResult simulateMatch({
           p.home ? home.clubId : away.clubId,
           'تبديل تلقائي: ${replacement.nameAr} نزل مكان ${p.hurt.nameAr}',
           'Automatic substitution: ${replacement.nameEn} on for ${p.hurt.nameEn}',
+          playerId: replacement.id,
         ),
       );
     }
