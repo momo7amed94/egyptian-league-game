@@ -9,7 +9,7 @@ import '../../data/records.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../team/player_screen.dart';
-import 'club_page_screen.dart';
+import '../league/club_page_screen.dart';
 
 /// The league block: a row of tabs across the top — the table, the managers,
 /// squad value, scorers, assists, the best attackers, ratings, the runs clubs
@@ -429,10 +429,19 @@ class _LeagueTabsState extends State<LeagueTabs> {
                 mine: r.clubId == s.club?.id),
             Expanded(
               flex: 2,
-              child: Text(s.clubById(r.clubId)?.name(s.arabic) ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+              child: Row(
+                children: [
+                  ClubBadge(club: s.clubById(r.clubId), size: 14),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(s.clubById(r.clubId)?.name(s.arabic) ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+                  ),
+                ],
+              ),
             ),
             _cell('${s.playerById(r.playerId)?.apps ?? 0}', 58),
             _cell('${r.goals}', 48, bold: true, color: C.accentSoft),
@@ -473,11 +482,19 @@ class _LeagueTabsState extends State<LeagueTabs> {
               _playerCell(p, mine: mine),
               Expanded(
                 flex: 2,
-                child: Text(club?.name(s.arabic) ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+                child: Row(
+                  children: [
+                    ClubBadge(club: club, size: 14),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(club?.name(s.arabic) ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 13,
+                              weight: FontWeight.w500, color: C.muted)),
+                    ),
+                  ],
+                ),
               ),
               _cell('${p?.apps ?? 0}', 58),
               _cell('${r.assists}', 60, bold: true, color: C.accentSoft),
@@ -514,11 +531,19 @@ class _LeagueTabsState extends State<LeagueTabs> {
               _playerCell(p, mine: mine),
               Expanded(
                 flex: 2,
-                child: Text(s.clubById(r.clubId)?.name(s.arabic) ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+                child: Row(
+                  children: [
+                    ClubBadge(club: s.clubById(r.clubId), size: 14),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(s.clubById(r.clubId)?.name(s.arabic) ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(size: 13,
+                              weight: FontWeight.w500, color: C.muted)),
+                    ),
+                  ],
+                ),
               ),
               _cell('${p?.apps ?? 0}', 58),
               _cell('${r.goals}', 32),
@@ -557,10 +582,19 @@ class _LeagueTabsState extends State<LeagueTabs> {
             _playerCell(e.$1, mine: e.$2.id == s.club?.id),
             Expanded(
               flex: 2,
-              child: Text(e.$2.name(s.arabic),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+              child: Row(
+                children: [
+                  ClubBadge(club: e.$2, size: 14),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(e.$2.name(s.arabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 13,
+                            weight: FontWeight.w500, color: C.muted)),
+                  ),
+                ],
+              ),
             ),
             _cell('${e.$1.apps ?? 0}', 58),
             _cell('${e.$1.rating ?? 0}', 54, bold: true, color: C.accentSoft),

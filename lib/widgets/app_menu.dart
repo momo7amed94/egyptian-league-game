@@ -28,7 +28,7 @@ import '../features/market/offers_screen.dart';
 import '../features/extra/my_transfers_screen.dart';
 import '../features/extra/store_screen.dart';
 import '../features/extra/messages_screen.dart';
-import '../features/league/league_tabs.dart';
+import '../features/stats/league_tabs.dart';
 import '../features/extra/cup_screen.dart';
 import '../features/extra/board_screen.dart';
 import '../features/extra/missions_screen.dart';

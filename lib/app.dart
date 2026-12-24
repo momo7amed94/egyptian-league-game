@@ -51,6 +51,7 @@ import 'features/matches/friendlies_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/matches/matches_screen.dart';
 import 'features/league/league_screen.dart';
+import 'features/stats/league_tabs.dart';
 import 'features/market/market_screen.dart';
 import 'main.dart' show demoMode;
 
@@ -221,6 +222,8 @@ Widget _demoHome(AppState s) {
       return const SeasonNumbersScreen();
     case 'leaguechat':
       return const LeagueChatScreen();
+    case 'leaguetabs':
+      return const LeagueTabsScreen();
     case 'records':
       return const RecordsScreen();
     case 'seasonxi':

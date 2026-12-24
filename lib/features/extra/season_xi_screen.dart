@@ -118,7 +118,7 @@ class _Pitch extends StatelessWidget {
               ),
               Positioned.fill(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
                   child: Row(
                     children: [
                       Expanded(child: _column(gk, avatar)),
@@ -141,7 +141,9 @@ class _Pitch extends StatelessWidget {
         children: [for (final e in line) _node(e, avatar)],
       );
 
-  Widget _node(_Pick e, double avatar) => Column(
+  Widget _node(_Pick e, double avatar) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Stack(
@@ -168,6 +170,7 @@ class _Pitch extends StatelessWidget {
             ),
           ),
         ],
+        ),
       );
 
   Widget _ratingTag(int? rating) {

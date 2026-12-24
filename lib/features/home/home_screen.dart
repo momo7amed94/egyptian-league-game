@@ -17,7 +17,7 @@ import '../extra/more_screens.dart';
 import '../extra/missions_screen.dart';
 import '../extra/notifications_screen.dart';
 import '../extra/cup_screen.dart';
-import '../league/league_tabs.dart';
+import '../stats/league_tabs.dart';
 
 /// The manager's home, built the way the reference screens are: a navy bar,
 /// the two round buttons, the match card with a live countdown and the squad
