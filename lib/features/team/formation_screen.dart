@@ -93,9 +93,20 @@ class FormationScreen extends StatelessWidget {
               ScreenHeader(
                 trailing: const LangToggle(),
                 title: S.t('التشكيل والتكتيك', 'Lineup & tactics'),
-                subtitle: S.t(
-                  '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
-                  '${club.name(s.arabic)} · ${s.formationCode}',
+                subtitleWidget: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClubBadge(club: club, size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      S.t(
+                        '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
+                        '${club.name(s.arabic)} · ${s.formationCode}',
+                      ),
+                      style: ts(
+                          size: 15, weight: FontWeight.w400, color: C.muted),
+                    ),
+                  ],
                 ),
                 leading: GoldChip(label: _iso(s.formationCode)),
               ),

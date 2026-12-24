@@ -104,6 +104,7 @@ class _Column extends StatelessWidget {
 class TopBar extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final Widget? subtitleWidget;
   final Widget? trailing;
   final bool showBack;
   final bool showMoney;
@@ -114,6 +115,7 @@ class TopBar extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.subtitleWidget,
     this.trailing,
     this.showBack = true,
     this.showMoney = true,
@@ -146,7 +148,9 @@ class TopBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ts(size: 17, weight: FontWeight.w700)),
-                if (subtitle != null)
+                if (subtitleWidget != null)
+                  subtitleWidget!
+                else if (subtitle != null)
                   Text(subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -213,6 +217,7 @@ class MoneyPill extends StatelessWidget {
 class PageShell extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final Widget? subtitleWidget;
   final Widget? trailing;
   final List<UiCard> cards;
   final Widget? body;
@@ -225,6 +230,7 @@ class PageShell extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.subtitleWidget,
     this.trailing,
     this.cards = const [],
     this.body,
@@ -246,6 +252,7 @@ class PageShell extends StatelessWidget {
                 TopBar(
                   title: title,
                   subtitle: subtitle,
+                  subtitleWidget: subtitleWidget,
                   trailing: trailing,
                   showBack: showBack,
                   showMoney: showMoney,

@@ -226,6 +226,8 @@ class CompetitivenessScreen extends StatelessWidget {
                           children: [
                             Row(
                               children: [
+                                ClubBadge(club: c, size: 22),
+                                const SizedBox(width: 8),
                                 SizedBox(
                                   width: 108,
                                   child: Text(
@@ -296,7 +298,20 @@ class FinanceScreen extends StatelessWidget {
             children: [
               ScreenHeader(
                 title: S.t('المالية', 'Finances'),
-                subtitle: club?.name(s.arabic) ?? '',
+                subtitleWidget: club == null
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ClubBadge(club: club, size: 18),
+                          const SizedBox(width: 6),
+                          Text(club.name(s.arabic),
+                              style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted)),
+                        ],
+                      ),
               ),
               Expanded(
                 child: ListView(

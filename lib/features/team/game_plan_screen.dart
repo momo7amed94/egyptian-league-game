@@ -18,9 +18,18 @@ class GamePlanScreen extends StatelessWidget {
     return PageShell(
       current: 'plan',
       title: S.t('خطة اللعب', 'Game plan'),
-      subtitle: club == null
+      subtitleWidget: club == null
           ? null
-          : '${club.name(s.arabic)} · \u2066${s.formationCode}\u2069',
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClubBadge(club: club, size: 16),
+                const SizedBox(width: 6),
+                Text('${club.name(s.arabic)} · \u2066${s.formationCode}\u2069',
+                    style: ts(
+                        size: 15, weight: FontWeight.w400, color: C.muted)),
+              ],
+            ),
       cards: [
         if (s.lineupLocked)
           UiCard(

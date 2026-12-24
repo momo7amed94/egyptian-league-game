@@ -156,6 +156,46 @@ class BrandHeader extends StatelessWidget {
   }
 }
 
+/// A club name rendered as text, with the club's crest in front of it.
+/// The game rule is that no club name appears without its crest.
+class ClubNameLine extends StatelessWidget {
+  final String text;
+  final Club? club;
+  final double badgeSize;
+  final TextStyle? style;
+  final int maxLines;
+  final TextAlign? align;
+  const ClubNameLine(
+    this.text, {
+    super.key,
+    this.club,
+    this.badgeSize = 15,
+    this.style,
+    this.maxLines = 1,
+    this.align,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(
+      text,
+      maxLines: maxLines,
+      overflow: maxLines == 1 ? TextOverflow.ellipsis : null,
+      textAlign: align,
+      style: style ?? ts(size: 15, weight: FontWeight.w400, color: C.muted),
+    );
+    if (club == null) return label;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClubBadge(club: club, size: badgeSize),
+        const SizedBox(width: 5),
+        Flexible(child: label),
+      ],
+    );
+  }
+}
+
 class ScreenHeader extends StatelessWidget {
   final String title;
   final String? subtitle;

@@ -45,9 +45,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   : (s.user?.name ?? '—'),
                               style: ts(size: 16, weight: FontWeight.w600)),
                           const SizedBox(height: 2),
-                          Text(
+                          ClubNameLine(
                             S.t('النادي: ${s.club?.name(s.arabic) ?? '—'}',
                                 'Club: ${s.club?.name(s.arabic) ?? '—'}'),
+                            club: s.club,
                             style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
                           ),
                         ],
