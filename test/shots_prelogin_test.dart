@@ -97,4 +97,28 @@ void main() {
     await expectLater(find.byType(LoginScreen),
         matchesGoldenFile('goldens/prelogin_login_844x390.png'));
   });
+
+  testWidgets('shot: club pick landscape 844x390', (t) async {
+    t.view.physicalSize = const Size(844, 390);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const ClubPickScreen()));
+    await t.pump();
+    await warmCrests(t, find.byType(ClubPickScreen));
+    await expectLater(find.byType(ClubPickScreen),
+        matchesGoldenFile('goldens/prelogin_club_pick_844x390.png'));
+  });
+
+  testWidgets('shot: club pick landscape scrolled 844x390', (t) async {
+    t.view.physicalSize = const Size(844, 390);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(_wrap(const ClubPickScreen()));
+    await t.pump();
+    await warmCrests(t, find.byType(ClubPickScreen));
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -260));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(find.byType(ClubPickScreen),
+        matchesGoldenFile('goldens/prelogin_club_pick_scrolled_844x390.png'));
+  });
 }
