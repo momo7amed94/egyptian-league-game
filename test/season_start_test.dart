@@ -1,37 +1,48 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
+import 'package:egyptleague/data/season_cloud.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the season starts the day the manager picks his club', () async {
-    final s = AppState.I;
-    await s.loadDemo();
-    s.club = null;
-    s.seasonStart = DateTime.now().subtract(const Duration(days: 12));
-    s.currentRound = 6;
-    final club = s.clubs.first;
-    await s.pickClub(club);
-
-    expect(s.club!.id, club.id);
-    // His own day one, not the older shared calendar he never played.
-    expect(s.seasonDay, 1);
-    expect(s.currentRound, 1);
+  test('a manager who joins late lands on the round the calendar is on',
+      () async {
+    // A season that started six days ago, with three preparation days: the
+    // league is on round 4, and that is where a new manager enters.
+    final start = DateTime.now().subtract(const Duration(days: 6));
+    expect(
+      SeasonCloud.I.roundFor(start,
+          prepDays: AppState.prepDays, maxRound: AppState.leagueRounds),
+      4,
+    );
+    // The day it starts there is no round yet: preparation.
+    expect(
+      SeasonCloud.I.roundFor(DateTime.now(),
+          prepDays: AppState.prepDays, maxRound: AppState.leagueRounds),
+      1,
+    );
+    // And it never runs past the last round of the season.
+    expect(
+      SeasonCloud.I.roundFor(
+          DateTime.now().subtract(const Duration(days: 200)),
+          prepDays: AppState.prepDays,
+          maxRound: AppState.leagueRounds),
+      AppState.leagueRounds,
+    );
   });
 
-  test('three days of preparation before the opening round', () async {
+  test('the opening round comes after the preparation days', () async {
     final s = AppState.I;
     await s.loadDemo();
     s.club = null;
     await s.pickClub(s.clubs.first);
 
     expect(AppState.prepDays, 3);
-    final first = s.kickoffFor(1);
     final day1 = DateTime(s.seasonStart!.year, s.seasonStart!.month,
         s.seasonStart!.day, AppState.kickoffHour);
-    expect(first.difference(day1).inDays, AppState.prepDays);
-    expect(s.matchDue, isFalse);
-    expect(s.inPrep, isTrue);
+    expect(s.kickoffFor(1).difference(day1).inDays, AppState.prepDays);
+    // Round two is exactly one day after round one: one round a day.
+    expect(s.kickoffFor(2).difference(s.kickoffFor(1)).inDays, 1);
   });
 
   test('a second round cannot land on the same day', () async {
