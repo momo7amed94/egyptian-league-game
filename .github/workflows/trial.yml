@@ -62,6 +62,7 @@ jobs:
           SEASON_ID: ${{ inputs.season }}
           SEASON_START: ${{ inputs.start }}
           SEED_CLUB_IDS: ${{ inputs.clubs }}
+          SEED_UID: resolver-bot
           TRIAL_NOW: ${{ inputs.now }}
           STAGE_MINUTES: ${{ inputs.minutes }}
           CREATE_MISSING: ${{ inputs.stage == 'economy' && '1' || '' }}
