@@ -72,13 +72,29 @@ class _CupScreenState extends State<CupScreen> {
                 ),
                 const SizedBox(height: 12),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                    children: [
-                      if (_tab == 0) ..._bracket(s),
-                      if (_tab == 1) ..._super(s),
-                    ],
-                  ),
+                  child: LayoutBuilder(builder: (ctx, cs) {
+                    if (_tab == 1) {
+                      return ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                        children: _super(s),
+                      );
+                    }
+                    // With a short bracket the tie rows grow to take the
+                    // height, so the tab never ends in a dead half-screen.
+                    var ties = 0;
+                    for (var r = 0; r < 5; r++) {
+                      ties += s.tiesForRound(r).length;
+                    }
+                    double? rowH;
+                    if (ties > 0 && ties <= 8) {
+                      final avail = cs.maxHeight - 96;
+                      rowH = (avail / ties - 8).clamp(58.0, 84.0);
+                    }
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      children: _bracket(s, rowH: rowH),
+                    );
+                  }),
                 ),
               ],
             ),
@@ -120,7 +136,7 @@ class _CupScreenState extends State<CupScreen> {
     );
   }
 
-  List<Widget> _bracket(AppState s) {
+  List<Widget> _bracket(AppState s, {double? rowH}) {
     final out = <Widget>[];
     if (s.cupTies.isEmpty) {
       return [
@@ -167,7 +183,10 @@ class _CupScreenState extends State<CupScreen> {
         ),
       );
       for (final t in ties) {
-        out.add(_tieRow(s, t));
+        final row = _tieRow(s, t);
+        out.add(rowH == null
+            ? row
+            : SizedBox(height: rowH, child: Center(child: row)));
       }
       out.add(const SizedBox(height: 10));
     }

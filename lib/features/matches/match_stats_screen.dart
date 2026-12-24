@@ -765,12 +765,47 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
 
   Widget _zonesPage(
       AppState s, MatchResult r, Club? home, Club? away, bool ar) {
+    final labels = [
+      S.t('دفاع', 'Def'),
+      S.t('وسط', 'Mid'),
+      S.t('هجوم', 'Att'),
+    ];
+    final hz = r.homeZones;
+    final az = r.awayZones;
+    final homeMid = hz.length > 1 ? hz[1] : 0;
+    final awayMid = az.length > 1 ? az[1] : 0;
+    final midLeads =
+        homeMid == awayMid ? null : (homeMid > awayMid ? home : away);
+    final midHigh = homeMid >= awayMid ? homeMid : awayMid;
+    final midLow = homeMid >= awayMid ? awayMid : homeMid;
+    const gold = Color(0xFFF2C230);
+    const purple = Color(0xFFB071E8);
+
+    Widget summary() => midLeads != null
+        ? Row(
+            children: [
+              ClubBadge(club: midLeads, size: 18),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  S.t(
+                    '${midLeads.name(ar)} بيسيطر على الوسط · \u2066$midHigh%\u2069 مقابل \u2066$midLow%\u2069',
+                    '${midLeads.name(false)} controls midfield · \u2066$midHigh%\u2069 to \u2066$midLow%\u2069',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 14, weight: FontWeight.w700, color: C.cream),
+                ),
+              ),
+            ],
+          )
+        : Text(
+            S.t('الوسط متقاسم بين الفريقين', 'Midfield is split between the two'),
+            style: ts(size: 14, weight: FontWeight.w700, color: C.cream),
+          );
+
+    // Compact: two short zone rows under the one-line summary.
     Widget zoneBar(String title, List<int> zones, Color tone, {Club? club}) {
-      final labels = [
-        S.t('دفاع', 'Def'),
-        S.t('وسط', 'Mid'),
-        S.t('هجوم', 'Att')
-      ];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -815,63 +850,33 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
       );
     }
 
-    // The card keeps the height of what it holds, and the one line of
-    // summary above the bars is read straight off the zone numbers.
-    final hz = r.homeZones;
-    final az = r.awayZones;
-    final homeMid = hz.length > 1 ? hz[1] : 0;
-    final awayMid = az.length > 1 ? az[1] : 0;
-    final midLeads = homeMid == awayMid ? null : (homeMid > awayMid ? home : away);
-    final midHigh = homeMid >= awayMid ? homeMid : awayMid;
-    final midLow = homeMid >= awayMid ? awayMid : homeMid;
-    return Column(
-      children: [
-        _teamHeader(home, away, ar),
-        const SizedBox(height: 8),
-        _card(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (midLeads != null)
-                Row(
+              _teamHeader(home, away, ar),
+              const SizedBox(height: 8),
+              _card(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClubBadge(club: midLeads, size: 18),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        S.t(
-                          '${midLeads.name(ar)} بيسيطر على الوسط · \u2066$midHigh%\u2069 مقابل \u2066$midLow%\u2069',
-                          '${midLeads.name(false)} controls midfield · \u2066$midHigh%\u2069 to \u2066$midLow%\u2069',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(
-                            size: 14,
-                            weight: FontWeight.w700,
-                            color: C.cream),
-                      ),
-                    ),
+                    summary(),
+                    const SizedBox(height: 14),
+                    zoneBar(home?.name(ar) ?? '', hz, gold, club: home),
+                    const SizedBox(height: 12),
+                    zoneBar(away?.name(ar) ?? '', az, purple, club: away),
+                    const SizedBox(height: 4),
                   ],
-                )
-              else
-                Text(
-                  S.t('الوسط متقاسم بين الفريقين',
-                      'Midfield is split between the two'),
-                  style:
-                      ts(size: 14, weight: FontWeight.w700, color: C.cream),
                 ),
-              const SizedBox(height: 14),
-              zoneBar(home?.name(ar) ?? '', hz,
-                  const Color(0xFFF2C230), club: home),
-              const SizedBox(height: 12),
-              zoneBar(away?.name(ar) ?? '', az,
-                  const Color(0xFFB071E8), club: away),
-              const SizedBox(height: 4),
+              ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
