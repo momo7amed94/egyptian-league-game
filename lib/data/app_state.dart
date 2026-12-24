@@ -4406,6 +4406,12 @@ class AppState extends ChangeNotifier {
       _buildSchedule();
       if (clubs.isNotEmpty) {
         club = clubs.first;
+        // ---- development tools, not part of the game ----
+        // Everything under this line is reached only by a query parameter on a
+        // debug build, used to set up a screenshot. A player who simply opens
+        // the app never runs any of it, and none of it makes up a number: the
+        // rounds it plays are played by the real engine.
+        // ?club=<id> — open the game on any club (dev tool only)
         // Screenshot builds can point at any club: ?club=<id>
         final demoClub = int.tryParse(Uri.base.queryParameters['club'] ?? '');
         if (demoClub != null) {
@@ -4442,6 +4448,7 @@ class AppState extends ChangeNotifier {
         // The cup draw is seeded by the season start, so draw it after it.
         _buildCup();
         lastTickDayNo = 0;
+        // ?played=<rounds> — play real rounds with the real engine (dev tool)
         final played =
             int.tryParse(Uri.base.queryParameters['played'] ?? '') ?? 0;
         for (var i = 0; i < played; i++) {
@@ -4454,10 +4461,10 @@ class AppState extends ChangeNotifier {
           currentRound++;
         }
         if (played > 0) _syncCup();
-        // Screenshot build: ?today=1 plays the current round as well, so the
-        // match report can be opened and read.
-        // Screenshot build: the two league-ledger states, without waiting for
-        // a second device to write a result.
+        // ?today=1 — play the current round too, by the real engine, so the
+        // match report can be opened (dev tool only).
+        // ?ledger=<state> — the league-ledger states without a second device
+        // (dev tool only).
         if (Uri.base.queryParameters['legends'] == '1') {
           currentRound = 5;
           seasonStart = DateTime.now();
