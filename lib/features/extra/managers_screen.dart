@@ -200,10 +200,10 @@ class _ManagersScreenState extends State<ManagersScreen> {
                                               style: ts(
                                                   size: 16,
                                                   weight: FontWeight.w700)),
-                                          Text(
-                                              s.clubById(r.clubId)
-                                                      ?.name(ar) ??
+                                          ClubNameLine(
+                                              s.clubById(r.clubId)?.name(ar) ??
                                                   '',
+                                              club: s.clubById(r.clubId),
                                               style: ts(
                                                   size: 15,
                                                   weight: FontWeight.w400,

@@ -408,10 +408,11 @@ class _ScoutScreenState extends State<ScoutScreen> {
                     style: ts(size: 16, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  ClubNameLine(
                     '${ar ? p.posAr : p.pos} · ${from?.name(ar) ?? ''} · ${s.ratingOf(p)}',
+                    club: from,
+                    badgeSize: 14,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: ts(
                       size: 15,
                       weight: FontWeight.w400,

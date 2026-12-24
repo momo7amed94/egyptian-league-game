@@ -357,9 +357,11 @@ class _OffersScreenState extends State<OffersScreen> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
+          ClubNameLine(
             S.t('من ${fromClub?.name(true) ?? ''}',
                 'From ${fromClub?.name(false) ?? ''}'),
+            club: fromClub,
+            badgeSize: 13,
             style: ts(size: 12, weight: FontWeight.w500, color: C.faint),
           ),
           const SizedBox(height: 6),

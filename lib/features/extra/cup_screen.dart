@@ -35,11 +35,29 @@ class _CupScreenState extends State<CupScreen> {
               children: [
                 ScreenHeader(
                   title: S.t('كأس مصر', 'Egypt Cup'),
-                  subtitle: s.cupChampionId == null
-                      ? S.t('خروج المغلوب · 32 نادي', 'Knockout · 32 clubs')
-                      : S.t(
-                          'البطل: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
-                          'Winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}',
+                  subtitleWidget: s.cupChampionId == null
+                      ? Text(S.t('خروج المغلوب · 32 نادي', 'Knockout · 32 clubs'),
+                          style: ts(
+                              size: 15,
+                              weight: FontWeight.w400,
+                              color: C.muted))
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ClubBadge(
+                                club: s.clubById(s.cupChampionId!), size: 18),
+                            const SizedBox(width: 6),
+                            Text(
+                              S.t(
+                                'البطل: ${s.clubById(s.cupChampionId!)?.name(s.arabic) ?? ''}',
+                                'Winner: ${s.clubById(s.cupChampionId!)?.name(false) ?? ''}',
+                              ),
+                              style: ts(
+                                  size: 15,
+                                  weight: FontWeight.w400,
+                                  color: C.muted),
+                            ),
+                          ],
                         ),
                 ),
                 Padding(
@@ -160,6 +178,8 @@ class _CupScreenState extends State<CupScreen> {
             children: [
               const Icon(Icons.emoji_events, color: C.accentSoft, size: 22),
               const SizedBox(width: 10),
+              ClubBadge(club: s.clubById(s.cupChampionId!), size: 24),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   S.t(

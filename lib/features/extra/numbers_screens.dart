@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
+import '../../data/models.dart';
 import '../../widgets/common.dart';
 
 /// 27 — the two groups after the split
@@ -138,11 +139,14 @@ class SeasonNumbersScreen extends StatelessWidget {
                               style: ts(size: 17, weight: FontWeight.w700)),
                           const SizedBox(height: 10),
                           _line(S.t('أقوى قايمة', 'Strongest squad'),
-                              strongest.first.name(s.arabic)),
+                              strongest.first.name(s.arabic),
+                              club: strongest.first),
                           _line(S.t('أكبر قايمة', 'Largest squad'),
-                              '${biggest.first.name(s.arabic)} · ${biggest.first.players.length}'),
+                              '${biggest.first.name(s.arabic)} · ${biggest.first.players.length}',
+                              club: biggest.first),
                           _line(S.t('أصغر قايمة', 'Smallest squad'),
-                              '${biggest.last.name(s.arabic)} · ${biggest.last.players.length}'),
+                              '${biggest.last.name(s.arabic)} · ${biggest.last.players.length}',
+                              club: biggest.last),
                         ],
                       ),
                     ),
@@ -164,18 +168,29 @@ class SeasonNumbersScreen extends StatelessWidget {
         ],
       );
 
-  Widget _line(String k, String v) => Padding(
+  Widget _line(String k, String v, {Club? club}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(k, style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
             Flexible(
-              child: Text(v,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: ts(size: 15, weight: FontWeight.w600)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (club != null) ...[
+                    ClubBadge(club: club, size: 16),
+                    const SizedBox(width: 5),
+                  ],
+                  Flexible(
+                    child: Text(v,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: ts(size: 15, weight: FontWeight.w600)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
