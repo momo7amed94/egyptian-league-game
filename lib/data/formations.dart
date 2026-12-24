@@ -30,6 +30,16 @@ List<List<String>> _labels(String kind, int n) {
   switch (kind) {
     case 'def':
       if (n == 3) return [l('قلب دفاع', 'CB'), l('قلب دفاع', 'CB'), l('قلب دفاع', 'CB')];
+      if (n == 6) {
+        return [
+          l('ظهير أيسر', 'LWB'),
+          l('قلب دفاع', 'CB'),
+          l('قلب دفاع', 'CB'),
+          l('قلب دفاع', 'CB'),
+          l('قلب دفاع', 'CB'),
+          l('ظهير أيمن', 'RWB'),
+        ];
+      }
       if (n == 5) {
         return [
           l('ظهير أيسر', 'LWB'),
@@ -81,6 +91,15 @@ List<List<String>> _labels(String kind, int n) {
         l('صناعة أيمن', 'AMR'),
       ];
     case 'fwd':
+      if (n == 5) {
+        return [
+          l('مهاجم أيسر', 'LF'),
+          l('مهاجم', 'ST'),
+          l('مهاجم', 'ST'),
+          l('مهاجم', 'ST'),
+          l('مهاجم أيمن', 'RF'),
+        ];
+      }
       if (n == 1) return [l('مهاجم صريح', 'ST')];
       if (n == 2) return [l('مهاجم', 'ST'), l('مهاجم', 'ST')];
       if (n == 3) return [l('مهاجم أيسر', 'LW'), l('مهاجم صريح', 'ST'), l('مهاجم أيمن', 'RW')];
@@ -132,7 +151,8 @@ Formation _build(String code, String nameAr, String nameEn, List<String> kinds) 
   return Formation(code, nameAr, nameEn, slots);
 }
 
-/// The twenty formations the game ships with.
+/// Every shape the game ships with, in one list: the screens and the sheets
+/// are built from it, so adding a shape is one line here.
 final List<Formation> formations = [
   _build('4-4-2', '4-4-2', '4-4-2', ['def:4', 'mid:4', 'fwd:2']),
   _build('4-4-1-1', '4-4-1-1', '4-4-1-1', ['def:4', 'mid:4', 'am:1', 'fwd:1']),
@@ -158,6 +178,12 @@ final List<Formation> formations = [
   _build('4-1-3-2', '4-1-3-2', '4-1-3-2', ['def:4', 'dm:1', 'mid:3', 'fwd:2']),
   _build('4-2-1-3', '4-2-1-3', '4-2-1-3', ['def:4', 'dm:2', 'am:1', 'fwd:3']),
   _build('5-3-1-1', '5-3-1-1', '5-3-1-1', ['def:5', 'mid:3', 'am:1', 'fwd:1']),
+  // The four shapes the rules document names (قسم ٢٠، جدول ٢) and the game
+  // did not ship yet.
+  _build('6-3-1', '6-3-1', '6-3-1', ['def:6', 'mid:3', 'fwd:1']),
+  _build('3-2-5', '3-2-5', '3-2-5', ['def:3', 'dm:2', 'fwd:5']),
+  _build('3-3-4', '3-3-4', '3-3-4', ['def:3', 'mid:3', 'fwd:4']),
+  _build('3-3-2-2', '3-3-2-2', '3-3-2-2', ['def:3', 'mid:3', 'am:2', 'fwd:2']),
 ];
 
 Formation formationFor(String code) =>
