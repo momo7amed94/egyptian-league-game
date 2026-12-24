@@ -320,10 +320,18 @@ final List<PlayStyle> playStyles = [
 PlayStyle styleFor(String id) =>
     playStyles.firstWhere((s) => s.id == id, orElse: () => playStyles.last);
 
-/// +1 fits, -1 clashes, 0 neutral.
-int styleFit(String styleId, String formationCode) {
+/// How well a style sits with a shape: 1.0 for the shapes it is built for,
+/// 0.5 for a neutral one and 0.0 for a clash. Never negative — قرار محمد
+/// (٢٤ ديسمبر ٢٠٢٦): مفيش أسلوب بيخصم، كل أسلوب بيضيف.
+double styleFitScore(String styleId, String formationCode) {
   final s = styleFor(styleId);
-  if (s.good.contains(formationCode)) return 1;
-  if (s.bad.contains(formationCode)) return -1;
-  return 0;
+  if (s.good.contains(formationCode)) return 1.0;
+  if (s.bad.contains(formationCode)) return 0.0;
+  return 0.5;
 }
+
+/// The same fit as a whole number, for anything that shows it as a count.
+int styleFit(String styleId, String formationCode) =>
+    styleFitScore(styleId, formationCode) >= 1.0
+        ? 1
+        : (styleFitScore(styleId, formationCode) > 0 ? 0 : 0);

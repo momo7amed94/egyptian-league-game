@@ -35,7 +35,177 @@ class FormationScreen extends StatelessWidget {
 
   /// One shape with the three lines it gives the current eleven, so the
   /// manager sees the effect before he picks it.
-  Widget _shapeRow(BuildContext context, AppState s, Club club, Formation f) {
+  /// One box that shows what is chosen now and opens its list.
+  Widget _picker(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: C.surface2.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: C.line),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w400,
+                            color: C.muted)),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 18, weight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.expand_more, size: 20, color: C.accentSoft),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The sixteen shapes, each with its own line strength, in a sheet that
+  /// scrolls on a landscape phone.
+  Future<void> _openShapeSheet(
+      BuildContext context, AppState s, Club club) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        minChildSize: 0.5,
+        builder: (ctx, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Text(S.t('التشكيلات', 'Formations'),
+                style: ts(size: 19, weight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(S.t('قوة خطوط كل شكل بنفس اللاعيبة',
+                'Each shape\'s line strength with the same players'),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            const SizedBox(height: 10),
+            for (final f in formations)
+              _shapeRow(context, s, club, f, closeOnPick: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The five styles, each with how well it sits with the shape in hand.
+  Future<void> _openStyleSheet(
+      BuildContext context, AppState s, Club club) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: C.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        minChildSize: 0.5,
+        builder: (ctx, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Text(S.t('الأسلوب', 'Style'),
+                style: ts(size: 19, weight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(S.t('كل أسلوب بيضيف — الأنسب لشكلك بياخد أكتر',
+                'Every style adds; the one that suits your shape adds most'),
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            const SizedBox(height: 10),
+            for (final st in playStyles)
+              _styleRow(ctx, s, st),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _styleRow(BuildContext context, AppState s, PlayStyle st) {
+    final on = st.id == s.styleId;
+    final fit = styleFitScore(st.id, s.formationCode);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: on ? C.accent.withValues(alpha: 0.18) : C.surface2.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            s.setStyle(st.id);
+            Navigator.of(context).pop();
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: on ? C.accent : C.line),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(st.ar,
+                          style: ts(
+                              size: 17,
+                              weight: on ? FontWeight.w800 : FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(st.descAr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(
+                              size: 15,
+                              weight: FontWeight.w400,
+                              color: C.muted)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('+${(fit * 0.6).toStringAsFixed(1)}',
+                    style: numStyle(
+                        size: 17, color: on ? C.accentSoft : C.muted)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _shapeRow(BuildContext context, AppState s, Club club, Formation f,
+      {bool closeOnPick = false}) {
     final on = f.code == s.formationCode;
     final lines = s.lineStrengthsFor(club, human: true, shape: f.code);
     Widget cell(String label, double v) => Expanded(
@@ -54,7 +224,10 @@ class FormationScreen extends StatelessWidget {
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => s.setFormation(f.code),
+      onTap: () {
+        s.setFormation(f.code);
+        if (closeOnPick) Navigator.of(context).pop();
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -167,41 +340,32 @@ class FormationScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       _sectionTitle(
-                        S.t('التشكيلة', 'Formation'),
-                        S.t(
-                          '${formations.length} تشكيلة',
-                          '${formations.length} shapes',
-                        ),
+                        S.t('الشكل والأسلوب', 'Shape and style'),
+                        S.t('اضغط على أي مربع تختار من قايمته',
+                            'Tap a box to pick from its list'),
                       ),
                       const SizedBox(height: 10),
-                      SizedBox(
-                        height: 46,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: formations.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (c, i) {
-                            final f = formations[i];
-                            final on = f.code == s.formationCode;
-                            return _chip(
-                              label: _iso(f.code),
-                              on: on,
-                              onTap: () => s.setFormation(f.code),
-                            );
-                          },
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _picker(
+                              context,
+                              label: S.t('التشكيل', 'Formation'),
+                              value: _iso(s.formationCode),
+                              onTap: () => _openShapeSheet(context, s, club),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _picker(
+                              context,
+                              label: S.t('الأسلوب', 'Style'),
+                              value: s.style.ar,
+                              onTap: () => _openStyleSheet(context, s, club),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 18),
-                      _sectionTitle(
-                        S.t('قوة الخطوط', 'Line strength'),
-                        S.t(
-                          'أرقام كل شكل قبل ما تختار — نفس اللاعيبة، تأثير مختلف',
-                          'Each shape\'s numbers before you pick: same players, a different effect',
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final f in formations)
-                        _shapeRow(context, s, club, f),
                       const SizedBox(height: 8),
                       GoldButton(
                         label: S.t(

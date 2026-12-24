@@ -3396,6 +3396,8 @@ class AppState extends ChangeNotifier {
     b += _specialistBonus;
     final g = gamePlan.goodFormations;
     if (g.contains(formationCode)) b += 0.6;
+    // الأسلوب بيضيف من نفس السقف: الأنسب لشكلك ياخد +0.6، الأقل أقل، ومفيش سالب.
+    b += styleFitScore(styleId, formationCode) * 0.6;
     return b;
   }
 

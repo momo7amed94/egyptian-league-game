@@ -160,7 +160,10 @@ class SpecialistsScreen extends StatelessWidget {
                 child: Text(S.t('بونص الجنسية', 'Nationality bonus'),
                     style: ts(size: 17, weight: FontWeight.w700)),
               ),
-              Text('${s.sameNationCount}/6',
+              // The bonus needs six of one nation; the count itself can be
+              // higher than six, so the card shows the target, not a number
+              // bigger than its own limit.
+              Text('${s.sameNationCount > 6 ? 6 : s.sameNationCount}/6',
                   style: numStyle(
                       size: 17,
                       weight: FontWeight.w700,

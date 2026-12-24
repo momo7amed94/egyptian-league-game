@@ -136,6 +136,38 @@ Future<void> main(List<String> args) async {
       // أي ماتش، بالفريق اللي موجود، والناقص بيضعّفه. مفيش تأجيل.»
       // يعني: مفيش ملء ومفيش صناعة تشكيلة — النادي بينزل باللي اتحفظ، ولو
       // مفيش حاجة اتحفظت بينزل فاضي وبيتضعّف، والجولة بتتحسب عادي.
+      // Nobody saved an eleven for this club: it plays the squad the league
+      // file already ships, best eleven first. A round is never lost because
+      // no phone was open before kickoff (قرار ٢٤ ديسمبر ٢٠٢٦).
+      final squad = squads[clubId] ?? const <Map<String, dynamic>>[];
+      if (squad.isNotEmpty) {
+        final ranked = [...squad]..sort((a, b) =>
+            ((b['rating'] as num?) ?? 60).compareTo((a['rating'] as num?) ?? 60));
+        final xi = ranked.take(11).toList();
+        final avg = xi
+                .map((p) => ((p['rating'] as num?) ?? 60).toDouble())
+                .reduce((a, b) => a + b) /
+            xi.length;
+        return {
+          'club_id': clubId,
+          'name_ar': '',
+          'name_en': '',
+          'squad_rating': avg,
+          'xi_rating': avg,
+          'def_rating': avg,
+          'mid_rating': avg,
+          'att_rating': avg,
+          'tactic': 'balanced',
+          'press': 'mid',
+          'style_bonus': 0,
+          'tackling': 1,
+          'human': managerUids.containsKey(clubId),
+          'position_penalty': 0,
+          'pitch_boost': 0,
+          'squad': xi,
+          'bench': const [],
+        };
+      }
       return {
         'club_id': clubId,
         'name_ar': '',
@@ -1750,6 +1782,11 @@ Future<void> main(List<String> args) async {
       false,
       'Round $roundNo committed atomically: ${results.length} fixtures',
     );
+  } on RoundRefused catch (e) {
+    // The round is not playable as it stands: say what is missing and leave the
+    // season where it is. No stack trace, no half-written round.
+    stderr.writeln('Round refused: ${e.reason}');
+    exitCode = 2;
   } catch (e) {
     // Log allowlisted diagnostics, never raw bodies, URLs or credentials.
     if (Platform.environment['DEBUG_TYPE'] == '1') {
@@ -1783,15 +1820,32 @@ void validateRound(RoundInput input, int expectedRound) {
     }
     for (final id in [f.homeId, f.awayId]) {
       final c = input.clubs[id];
-      if (c == null ||
-          c.squad.length != 11 ||
-          c.bench.length > 7 ||
+      if (c == null) {
+        throw StateError('Fixture names a club with no entry: $id');
+      }
+      if (c.bench.length > 7 ||
           {...c.squad.map((p) => p.id), ...c.bench.map((p) => p.id)}.length !=
               c.squad.length + c.bench.length) {
-        throw StateError('Club $id needs a complete saved lineup');
+        throw StateError('Club $id names the same player twice');
+      }
+      if (c.squad.length < 11) {
+        // A club short of eleven plays anyway, weaker — محمد: «الناقص
+        // بيضعّفه والجولة بتتحسب عادي». The log says who and how short.
+        stderr.writeln(
+          'Round $expectedRound: club $id takes the pitch with '
+          '${c.squad.length} players',
+        );
       }
     }
   }
+}
+
+/// A round the server will not play as it stands, with the reason in words.
+class RoundRefused implements Exception {
+  final String reason;
+  const RoundRefused(this.reason);
+  @override
+  String toString() => reason;
 }
 
 MatchResult readScore(Fixture expected, Map fields) {
