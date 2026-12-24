@@ -52,6 +52,15 @@ void main() {
     t.view.physicalSize = const Size(844, 390);
     t.view.devicePixelRatio = 1.0;
     await t.pumpWidget(_wrap(const ClubPickScreen()));
+    await t.pump();
+    // The crests are bundled assets: they decode off the frame clock, so the
+    // shot has to wait for them instead of catching empty cards.
+    final ctx = t.element(find.byType(ClubPickScreen));
+    await t.runAsync(() async {
+      for (final c in AppState.I.clubs) {
+        await precacheImage(AssetImage('assets/logos_big/logo_${c.id}.png'), ctx);
+      }
+    });
     for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
@@ -63,6 +72,13 @@ void main() {
     t.view.physicalSize = const Size(844, 390);
     t.view.devicePixelRatio = 1.0;
     await t.pumpWidget(_wrap(const HomeScreen()));
+    await t.pump();
+    final ctx = t.element(find.byType(HomeScreen));
+    await t.runAsync(() async {
+      for (final c in AppState.I.clubs) {
+        await precacheImage(AssetImage('assets/logos_big/logo_${c.id}.png'), ctx);
+      }
+    });
     for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }

@@ -33,6 +33,18 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
   }
 
   @override
+  /// A landscape phone leaves about 120 logical pixels under the search box,
+  /// so the cards shrink there instead of hanging below the fold.
+  bool get _short => MediaQuery.sizeOf(context).height < 520;
+
+  int get _cols {
+    final w = MediaQuery.sizeOf(context).width;
+    if (w >= 1100) return 6;
+    if (w >= 780) return 5;
+    if (w >= 560) return 4;
+    return 3;
+  }
+
   Widget build(BuildContext context) {
     final s = AppState.I;
     final clubs = s.clubs
@@ -94,11 +106,16 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
+                  // Landscape screens are wide and short: three tall columns
+                  // left a single card row taller than the space under the
+                  // search box. The grid follows the width instead.
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: _cols,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 0.74,
+                    childAspectRatio: _short
+                        ? 1.3
+                        : (_cols >= 5 ? 1.0 : (_cols == 4 ? 0.86 : 0.74)),
                   ),
                   itemCount: clubs.length,
                   itemBuilder: (context, i) => _clubTile(clubs[i]),
@@ -127,21 +144,24 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: taken ? C.rowDivider : C.line),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: EdgeInsets.symmetric(
+              vertical: _short ? 6 : 12, horizontal: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Opacity(
                 opacity: taken ? 0.35 : 1,
-                child: ClubBadge(club: c, size: 42),
+                child: ClubBadge(club: c, size: _short ? 32 : 42),
               ),
-              const SizedBox(height: 8),
-              Text(
-                c.name(AppState.I.arabic),
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: ts(size: 15, weight: FontWeight.w700, height: 1.2),
+              SizedBox(height: _short ? 4 : 8),
+              Flexible(
+                child: Text(
+                  c.name(AppState.I.arabic),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 15, weight: FontWeight.w700, height: 1.2),
+                ),
               ),
               if (taken)
                 Padding(
@@ -155,7 +175,7 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                           weight: FontWeight.w700,
                           color: C.accentSoft)),
                 ),
-              const SizedBox(height: 4),
+              SizedBox(height: _short ? 2 : 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

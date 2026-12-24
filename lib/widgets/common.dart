@@ -367,7 +367,7 @@ class PlayerAvatar extends StatelessWidget {
         fallback(),
         () {
         if (p != null && kMediaBundled) {
-          return Image.asset('assets/players/${p.id}.png',
+          return Image.asset('assets/players/${p.id}.webp',
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               filterQuality: FilterQuality.high,
