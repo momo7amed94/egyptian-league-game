@@ -31,7 +31,8 @@ class RecordsScreen extends StatelessWidget {
     return PageShell(
       current: 'records',
       title: S.t('الأرقام القياسية', 'League records'),
-      subtitle: S.t('${matches.length} ماتش', '${matches.length} matches'),
+      subtitle: S.t('${matches.length} ${_matchesAr(matches.length)}',
+          '${matches.length} matches'),
       cards: [
         UiCard(_scorersCard(s)),
         UiCard(_marksCard(s, matches)),
@@ -137,7 +138,7 @@ class RecordsScreen extends StatelessWidget {
         s,
         S.t('أطول سلسلة انتصارات', 'Longest winning run'),
         runClub,
-        S.t('$bestRun ماتش', '$bestRun matches'),
+        S.t('$bestRun ${_matchesAr(bestRun)}', '$bestRun matches'),
       ));
     }
     if (clean != null) {
@@ -145,7 +146,7 @@ class RecordsScreen extends StatelessWidget {
         s,
         S.t('أطول سلسلة شبكة نظيفة', 'Longest clean-sheet run'),
         clean.clubId,
-        S.t('${clean.value} ماتش', '${clean.value} matches'),
+        S.t('${clean.value} ${_matchesAr(clean.value)}', '${clean.value} matches'),
       ));
     }
     if (top != null && top.playerId != null) {
@@ -399,4 +400,12 @@ class RecordsScreen extends StatelessWidget {
         child: Text(text,
             style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
       );
+}
+
+/// Arabic match count: 1 ماتش، 2 ماتشين، 3-10 ماتشات، 11+ ماتش.
+String _matchesAr(int n) {
+  if (n == 1) return 'ماتش';
+  if (n == 2) return 'ماتشين';
+  if (n >= 3 && n <= 10) return 'ماتشات';
+  return 'ماتش';
 }

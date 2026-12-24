@@ -1942,7 +1942,7 @@ class AppState extends ChangeNotifier {
         logClubEvent(
           'training',
           x.gainedRating
-              ? 'تدريب: ${p.ar} +١ تقييم'
+              ? 'تدريب: ${p.ar} +1 تقييم'
               : 'تدريب: ${p.ar} +${x.points} نقطة',
           x.gainedRating
               ? 'Training: ${p.en} +1 rating'

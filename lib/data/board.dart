@@ -51,7 +51,7 @@ BoardReport boardReport({
     ),
     BoardObjective(
       id: 'cup',
-      titleAr: 'وصل لدور الـ٨ في الكأس',
+      titleAr: 'وصل لدور الـ8 في الكأس',
       titleEn: 'Reach the cup quarter-final',
       target: 1,
       value: cupRound >= 2 ? 1 : 0,
@@ -65,7 +65,7 @@ BoardReport boardReport({
     ),
     BoardObjective(
       id: 'points',
-      titleAr: 'اجمع ٢٠ نقطة',
+      titleAr: 'اجمع 20 نقطة',
       titleEn: 'Collect 20 points',
       target: 20,
       value: points,

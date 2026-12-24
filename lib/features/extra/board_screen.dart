@@ -65,24 +65,44 @@ class BoardScreen extends StatelessWidget {
               '${report.met} of ${report.objectives.length} objectives'),
           body: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: 320, child: _boardRoom(context, s, ar, advice)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      _header(report, moodAr, moodColor, moodIcon),
-                      const SizedBox(height: 10),
-                      _objectives(s, report),
-                      const SizedBox(height: 10),
-                      _rating(report, moodColor),
-                    ],
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  // The page centres itself: the room and its rating on one
+                  // side, the objectives on the other, both hugging what they
+                  // hold instead of stretching to the bottom of the screen.
+                  child: Center(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 320,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _boardRoom(context, s, ar, advice),
+                              const SizedBox(height: 10),
+                              _rating(report, moodColor),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _header(report, moodAr, moodColor, moodIcon),
+                              const SizedBox(height: 10),
+                              _objectives(s, report),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );

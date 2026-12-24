@@ -512,8 +512,10 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
         icon: Icons.swap_horiz,
         iconColor: const Color(0xFF68299E),
-        title: S.t('لستة الانتقالات', 'Transfer list'),
-        line: S.t('${s.myAsks.length} من ٤', '${s.myAsks.length} of 4'),
+        title: S.t('طلبات الانتقالات', 'Transfer requests'),
+        line: S.t(
+            '${s.myAsks.length} من ${AppState.maxAsks} طلبات',
+            '${s.myAsks.length} of ${AppState.maxAsks} requests'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const TransfersScreen()),
         ),
@@ -525,7 +527,9 @@ class _HomeScreenState extends State<HomeScreen> {
         title: S.t('الكأس', 'The cup'),
         line: s.cupChampionId != null
             ? S.t('خلصت — البطل اتحدد', 'Finished')
-            : S.t('دور ${s.cupRound}', 'Round ${s.cupRound}'),
+            : s.cupRound > 0
+                ? S.t(s.currentCupRoundName, s.cupRoundNameEn)
+                : S.t('لسه ما بدأش', 'Not started yet'),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CupScreen()),
         ),
@@ -1037,7 +1041,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(S.t('آخر ٥ نتائج', 'Last five'),
+          Text(S.t('آخر 5 نتائج', 'Last five'),
               style: ts(size: 18, weight: FontWeight.w800)),
           const SizedBox(height: 8),
           if (last.isEmpty)
