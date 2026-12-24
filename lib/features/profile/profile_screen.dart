@@ -7,9 +7,14 @@ import 'package:egypt_engine/missions.dart';
 import '../../widgets/common.dart';
 import '../settings/settings_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppState.I;
@@ -105,7 +110,7 @@ class ProfileScreen extends StatelessWidget {
                                     ClubBadge(club: club, size: 22),
                                     const SizedBox(width: 6),
                                     Flexible(
-                                      child: Text(club?.name(ar) ?? '—',
+                                      child: Text(s.clubTitle(ar),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: ts(size: 15, weight: FontWeight.w600)),
@@ -167,6 +172,28 @@ class ProfileScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Text(S.t('الأسماء', 'Names'),
+                              style: ts(size: 19, weight: FontWeight.w700)),
+                          const SizedBox(height: 10),
+                          _nameRow(
+                            S.t('اسم النادي', 'Club name'),
+                            s.clubTitle(ar),
+                            () => _editName(club: true),
+                          ),
+                          const SizedBox(height: 8),
+                          _nameRow(
+                            S.t('اسم المدير', 'Manager name'),
+                            s.managerTitle(ar),
+                            () => _editName(club: false),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    CardBox(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Row(
                             children: [
                               Text(S.t('الإنجازات', 'Achievements'),
@@ -202,6 +229,174 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _nameRow(String title, String value, VoidCallback onTap) {
+    return Material(
+      color: C.surface2.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: C.line),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w400,
+                            color: C.muted)),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(size: 17, weight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.edit_outlined, size: 18, color: C.accentSoft),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Letters, digits and single spaces. Anything else is refused before the
+  /// name reaches the club.
+  static String? _refusal(String raw) {
+    final name = raw.trim();
+    if (name.isEmpty) {
+      return S.t('الاسم فاضي', 'The name is empty');
+    }
+    if (name.runes.length > AppState.nameMaxLength) {
+      return S.t('الاسم أطول من ${AppState.nameMaxLength} حرف',
+          'Longer than ${AppState.nameMaxLength} characters');
+    }
+    if (!RegExp(r'^[\u0621-\u064Aa-zA-Z0-9 ]+$').hasMatch(name)) {
+      return S.t('حروف عربية أو إنجليزية وأرقام بس',
+          'Arabic or English letters and digits only');
+    }
+    return null;
+  }
+
+  Future<void> _editName({required bool club}) async {
+    final s = AppState.I;
+    final current = club ? s.clubTitle(s.arabic) : s.managerTitle(s.arabic);
+    final controller = TextEditingController(text: current);
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        String? error;
+        return StatefulBuilder(
+          builder: (ctx, setSt) => AlertDialog(
+            backgroundColor: C.surface,
+            title: Text(
+                club
+                    ? S.t('اسم النادي', 'Club name')
+                    : S.t('اسم المدير', 'Manager name'),
+                style: ts(size: 19, weight: FontWeight.w700)),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: AppState.nameMaxLength,
+              style: ts(size: 17, weight: FontWeight.w600),
+              textDirection: TextDirection.rtl,
+              decoration: InputDecoration(
+                counterStyle: ts(size: 15, color: C.muted),
+                errorText: error,
+                errorStyle: ts(size: 15, color: C.red),
+                hintText: club
+                    ? S.t('اسم النادي الجديد', 'The new club name')
+                    : S.t('اسم المدير الجديد', 'The new manager name'),
+                hintStyle: ts(size: 16, color: C.muted),
+                enabledBorder:
+                    OutlineInputBorder(borderSide: BorderSide(color: C.line)),
+                focusedBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: C.accent)),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(S.t('إلغاء', 'Cancel'),
+                    style: ts(size: 16, color: C.muted)),
+              ),
+              TextButton(
+                onPressed: () {
+                  final refusal = _refusal(controller.text);
+                  if (refusal != null) {
+                    setSt(() => error = refusal);
+                    return;
+                  }
+                  Navigator.of(ctx).pop(controller.text.trim());
+                },
+                child: Text(S.t('حفظ', 'Save'),
+                    style: ts(
+                        size: 16,
+                        weight: FontWeight.w700,
+                        color: C.accentSoft)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (typed == null || !mounted) return;
+
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.surface,
+        title: Text(S.t('تأكيد الاسم', 'Confirm the name'),
+            style: ts(size: 19, weight: FontWeight.w700)),
+        content: Text(
+            club
+                ? S.t('اسم النادي هيبقى «$typed». تأكيد؟',
+                    'The club name becomes "$typed". Confirm?')
+                : S.t('اسمك هيبقى «$typed». تأكيد؟',
+                    'Your name becomes "$typed". Confirm?'),
+            style: ts(size: 16, weight: FontWeight.w400, height: 1.5)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.t('إلغاء', 'Cancel'),
+                style: ts(size: 16, color: C.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.t('تأكيد', 'Confirm'),
+                style: ts(
+                    size: 16, weight: FontWeight.w700, color: C.accentSoft)),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+
+    final latinOnly = !RegExp(r'[\u0621-\u064A]').hasMatch(typed);
+    final refusal = club
+        ? s.renameClub(typed, english: latinOnly ? typed : null)
+        : s.renameManager(typed);
+    if (!mounted) return;
+    setState(() {});
+    if (refusal != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: C.surface2,
+        content: Text(S.t('الاسم ما اتقبلش', 'The name was refused'),
+            style: ts(size: 15, weight: FontWeight.w600)),
+      ));
+    }
   }
 
   Widget _stat(String v, String label) {

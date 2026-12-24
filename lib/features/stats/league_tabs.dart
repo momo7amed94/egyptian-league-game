@@ -21,7 +21,10 @@ class LeagueTabs extends StatefulWidget {
   final bool compact;
   /// How many table rows the compact card shows.
   final int rows;
-  const LeagueTabs({super.key, this.compact = false, this.rows = 3});
+  /// Opens on this tab instead of the table.
+  final int? initialTab;
+  const LeagueTabs(
+      {super.key, this.compact = false, this.rows = 3, this.initialTab});
 
   @override
   State<LeagueTabs> createState() => _LeagueTabsState();
@@ -35,7 +38,8 @@ class _LeagueTabsState extends State<LeagueTabs> {
   void initState() {
     super.initState();
     // Screenshot builds open a named tab.
-    final want = int.tryParse(Uri.base.queryParameters['ltab'] ?? '');
+    final want = widget.initialTab ??
+        int.tryParse(Uri.base.queryParameters['ltab'] ?? '');
     if (want != null && want >= 0 && want < 10) _tab = want;
   }
 
@@ -692,10 +696,18 @@ class _LeagueTabsState extends State<LeagueTabs> {
     return Column(
       children: [
         pair(
-          tile(S.t('الانتقالات', 'Transfers'), '${n.transfers}',
-              Icons.swap_horiz),
+          tile(S.t('الأموال المتاحة', 'Money available'),
+              egpShort(s.availableMoney), Icons.account_balance_wallet_outlined),
           tile(S.t('الفلوس المنفقة', 'Money spent'), egpShort(n.moneySpent),
               Icons.paid_outlined),
+        ),
+        pair(
+          tile(S.t('الانتقالات', 'Transfers'), '${n.transfers}',
+              Icons.swap_horiz),
+          tile(
+              S.t('حد الانتقالات', 'Transfer limit'),
+              '${s.myAsks.length} من ${AppState.maxAsks}',
+              Icons.list_alt_outlined),
         ),
         pair(
           tile(S.t('معدل الانتقال', 'Average fee'),
