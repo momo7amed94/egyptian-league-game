@@ -137,7 +137,8 @@ class AppState extends ChangeNotifier {
 
   final Map<String, String> lineup = {};
   String formationCode = '4-2-3-1';
-  String styleId = 'balanced';
+  /// The plan is the style (محمد: «الخطة هي الأسلوب، التشكيل مختلف أصلًا»).
+  String get styleId => plan;
   String tactic = 'balanced';
   String press = 'mid';
 
@@ -2546,8 +2547,8 @@ class AppState extends ChangeNotifier {
   }
 
   List<Slot> get slots => formationFor(formationCode).slots;
-  PlayStyle get style => styleFor(styleId);
-  int get formationFit => styleFit(styleId, formationCode);
+  GamePlan get stylePlan => gamePlan;
+  double get formationFit => planFitScore(plan, formationCode);
 
   final GameRepository gameRepo = GameRepository();
   List<Fixture> schedule = [];
@@ -3396,23 +3397,23 @@ class AppState extends ChangeNotifier {
     b += _specialistBonus;
     final g = gamePlan.goodFormations;
     if (g.contains(formationCode)) b += 0.6;
-    // الأسلوب بيضيف من نفس السقف: الأنسب لشكلك ياخد +0.6، الأقل أقل، ومفيش سالب.
-    b += styleFitScore(styleId, formationCode) * 0.6;
     return b;
   }
 
   double _aiStyleBonus(Club c) {
+    // The computer club's own plan, fitted to the shape it plays: strong clubs
+    // press the play, weak ones sit and counter, the middle passes.
     final f = formations
-        .map((x) => styleFit(_aiStyleFor(c), x.code))
+        .map((x) => planFitScore(_aiPlanFor(c), x.code))
         .reduce((a, b) => a + b);
     return (f / formations.length) * 1.2;
   }
 
-  String _aiStyleFor(Club c) {
+  String _aiPlanFor(Club c) {
     final r = c.rating ?? 50;
-    if (r >= 62) return 'highpress';
-    if (r <= 52) return 'lowblock';
-    return 'balanced';
+    if (r >= 62) return 'wings';
+    if (r <= 52) return 'counter';
+    return 'passing';
   }
 
   String _aiTactic(Club c) {
@@ -4180,7 +4181,7 @@ class AppState extends ChangeNotifier {
       tactic: tactic,
       press: press,
       formation: formationCode,
-      style: styleId,
+      style: plan,
       plan: plan,
       pressSlider: pressSlider,
       styleSlider: styleSlider,
@@ -4297,7 +4298,7 @@ class AppState extends ChangeNotifier {
     tactic = g.tactic;
     press = g.press;
     formationCode = g.formation;
-    styleId = g.style;
+    plan = g.style;
     plan = g.plan;
     pressSlider = g.pressSlider;
     styleSlider = g.styleSlider;
@@ -5882,11 +5883,11 @@ class AppState extends ChangeNotifier {
     _persist();
   }
 
+  /// The plan and the style are one setting: picking it here or on the plan
+  /// screen writes the same field, so the two can never disagree.
   void setStyle(String id) {
-    styleId = id;
-    final st = styleFor(id);
-    tactic = st.tactic;
-    press = st.press;
+    if (!gamePlans.any((p) => p.id == id)) return;
+    plan = id;
     notifyListeners();
     _persist();
   }

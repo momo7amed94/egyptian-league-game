@@ -14,17 +14,23 @@ class GamePlan {
 }
 
 const List<GamePlan> gamePlans = [
-  GamePlan('shoot', 'تسديد من أي مكان', 'Shoot on sight',
-      'ارمي على المرمى من أي فرصة، ووسط مزدحم.', ['4-5-1', '4-2-3-1', '5-4-1']),
-  GamePlan('counter', 'مرتدة', 'Counter attack',
-      'استحمل واخرج بمرتدة سريعة.', ['6-3-1', '5-4-1', '5-3-2', '5-2-3', '4-5-1']),
+  // The five plans and the shapes each one suits, exactly as the rules
+  // document's table «خطة اللعب ← التشكيلات المناسبة» lists them.
   GamePlan('wings', 'لعب على الأجنحة', 'Wing play',
       'الكورة على الأطراف والكرات العرضية.', ['4-3-3', '3-4-3', '4-4-2']),
-  GamePlan('passing', 'تمرير', 'Passing game',
-      'استحواذ وتداول في الوسط.', ['4-5-1', '3-5-2', '4-4-2']),
-  GamePlan('longball', 'كرة طويلة', 'Long ball',
-      'تعدّي الوسط بكرة طويلة للمهاجمين.', ['3-2-5', '3-3-4', '4-2-4', '5-2-3']),
+  GamePlan('passing', 'لعب التمرير', 'Passing game',
+      'استحواذ وتداول في الوسط.', ['4-4-2', '3-5-2', '3-3-2-2', '4-3-3']),
+  GamePlan('shoot', 'تسديد من بعيد', 'Shoot on sight',
+      'ارمي على المرمى من أي فرصة، ووسط مزدحم.', ['4-5-1', '4-2-3-1', '5-4-1']),
+  GamePlan('counter', 'الهجمات المرتدة', 'Counter attack',
+      'استحمل واخرج بمرتدة سريعة.',
+      ['5-4-1', '5-3-2', '5-3-1-1', '5-2-3', '6-3-1']),
+  GamePlan('longball', 'الكرات الطويلة', 'Long ball',
+      'تعدّي الوسط بكرة طويلة للمهاجمين.', ['4-2-4', '5-2-3', '3-3-4', '3-2-5']),
 ];
+
+GamePlan gamePlanFor(String id) =>
+    gamePlans.firstWhere((p) => p.id == id, orElse: () => gamePlans[1]);
 
 class LineTactic {
   final String id;

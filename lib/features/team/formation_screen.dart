@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/tactics.dart';
 import '../../widgets/common.dart';
 import 'player_screen.dart';
 import 'tactics_screen.dart';
@@ -143,17 +144,16 @@ class FormationScreen extends StatelessWidget {
                 'Every style adds; the one that suits your shape adds most'),
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
             const SizedBox(height: 10),
-            for (final st in playStyles)
-              _styleRow(ctx, s, st),
+            for (final p in gamePlans) _styleRow(ctx, s, p),
           ],
         ),
       ),
     );
   }
 
-  Widget _styleRow(BuildContext context, AppState s, PlayStyle st) {
-    final on = st.id == s.styleId;
-    final fit = styleFitScore(st.id, s.formationCode);
+  Widget _styleRow(BuildContext context, AppState s, GamePlan st) {
+    final on = st.id == s.plan;
+    final fit = planFitScore(st.id, s.formationCode);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -356,7 +356,7 @@ class FormationScreen extends StatelessWidget {
                             child: _picker(
                               context,
                               label: S.t('الأسلوب', 'Style'),
-                              value: s.style.ar,
+                              value: s.stylePlan.ar,
                               onTap: () => _openStyleSheet(context, s, club),
                             ),
                           ),
@@ -624,10 +624,10 @@ class FormationScreen extends StatelessWidget {
 
   Widget _styleCard(BuildContext context) {
     final s = AppState.I;
-    final st = s.style;
+    final st = s.stylePlan;
     final fit = s.formationFit;
-    final (String fitText, Color fitColor) = switch (fit) {
-      1 => (
+    final (String fitText, Color fitColor) = switch (fit >= 1.0) {
+      true => (
         S.t(
           'الأسلوب ده بيناسب التشكيلة دي، وبياخد زيادة بسيطة في الأداء.',
           'This style fits this formation — small performance boost.',
@@ -684,7 +684,7 @@ class FormationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            s.arabic ? st.descAr : st.descEn,
+            st.descAr,
             style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
           ),
           const SizedBox(height: 10),
@@ -697,7 +697,7 @@ class FormationScreen extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final code in st.good.take(6))
+              for (final code in st.goodFormations.take(6))
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

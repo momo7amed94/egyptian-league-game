@@ -5,6 +5,8 @@
 /// suit; the engine turns that into a small bonus or penalty.
 library;
 
+import 'tactics.dart';
+
 class Slot {
   final String key;
   final String labelAr;
@@ -191,173 +193,11 @@ Formation formationFor(String code) =>
 
 // ---------------------------------------------------------------- play styles
 
-class PlayStyle {
-  final String id;
-  final String ar;
-  final String en;
-  final String descAr;
-  final String descEn;
-  final String tactic; // defensive | balanced | attacking
-  final String press; // low | mid | high
-  final List<String> good;
-  final List<String> bad;
-  const PlayStyle(this.id, this.ar, this.en, this.descAr, this.descEn, this.tactic,
-      this.press, this.good, this.bad);
+/// How well the plan in hand sits with a shape: 1.0 for the shapes the plan
+/// is built for, 0.5 otherwise. Never negative — قرار محمد (٢٤ ديسمبر ٢٠٢٦):
+/// مفيش خطة بتخصم، كل خطة بتضيف. الخطة والأسلوب حاجة واحدة (قراره: «الخطة هي
+/// الأسلوب، التشكيل مختلف أصلًا»).
+double planFitScore(String planId, String formationCode) {
+  final p = gamePlanFor(planId);
+  return p.goodFormations.contains(formationCode) ? 1.0 : 0.5;
 }
-
-final List<PlayStyle> playStyles = [
-  const PlayStyle(
-      'tiki',
-      'استحواذ وتمريرات قصيرة',
-      'Tiki-taka',
-      'الكورة في الأرض، تمريرات قصيرة وسيطرة على وسط الملعب.',
-      'Short passing, keep the ball on the ground.',
-      'attacking',
-      'mid',
-      ['4-3-3', '4-1-2-1-2', '4-3-1-2', '3-4-3', '4-2-3-1'],
-      ['4-4-2', '5-4-1', '4-2-4', '5-3-2']),
-  const PlayStyle(
-      'direct',
-      'لعب مباشر وتمريرات طويلة',
-      'Direct football',
-      'كرات طويلة ورا الدفاع، ومحاولات سريعة على المرمى.',
-      'Long balls behind the defence.',
-      'balanced',
-      'mid',
-      ['4-4-2', '4-4-1-1', '4-2-4', '5-3-2', '4-5-1'],
-      ['3-4-3', '4-1-2-1-2', '3-2-4-1']),
-  const PlayStyle(
-      'wing',
-      'لعب على الأجنحة والكرات العرضية',
-      'Wing play',
-      'الاعتماد على الأجنحة والكرات العرضية على المهاجمين.',
-      'Get wide and cross.',
-      'attacking',
-      'mid',
-      ['4-4-2', '4-3-3', '4-2-3-1', '3-4-3', '3-5-2', '4-5-1'],
-      ['4-1-2-1-2', '3-4-1-2', '5-2-2-1']),
-  const PlayStyle(
-      'highpress',
-      'ضغط عالي من الأمام',
-      'High press',
-      'الضغط على الخصم في ملعبه وقطع الكورة بدري.',
-      'Win the ball high up the pitch.',
-      'attacking',
-      'high',
-      ['4-3-3', '4-1-4-1', '4-2-3-1', '3-4-3', '3-2-4-1'],
-      ['5-4-1', '5-3-2', '4-5-1', '5-2-3']),
-  const PlayStyle(
-      'midblock',
-      'ضغط متوسط',
-      'Mid block',
-      'كتلة في نص الملعب، تقفل المساحات وتستنى الغلطة.',
-      'Stay compact in midfield.',
-      'balanced',
-      'mid',
-      ['4-4-2', '4-4-1-1', '4-1-4-1', '4-5-1', '5-3-2', '3-5-2'],
-      ['4-2-4', '3-2-4-1']),
-  const PlayStyle(
-      'lowblock',
-      'دفاع منخفض وتكتّل',
-      'Low block',
-      'الدفاع قريب من مرماك وتسليم الملعب للخصم.',
-      'Defend deep and soak pressure.',
-      'defensive',
-      'low',
-      ['5-4-1', '5-3-2', '5-2-2-1', '4-5-1', '4-4-1-1', '5-2-3'],
-      ['4-2-4', '3-4-3', '4-3-3', '3-2-4-1']),
-  const PlayStyle(
-      'counter',
-      'مرتدات سريعة',
-      'Counter attack',
-      'استحمل الضغط واخرج بمرتدة سريعة.',
-      'Sit deep, break fast.',
-      'defensive',
-      'mid',
-      ['4-4-2', '4-4-1-1', '4-2-3-1', '5-3-2', '4-1-4-1'],
-      ['4-2-4', '3-2-4-1', '4-3-3']),
-  const PlayStyle(
-      'buildback',
-      'بناء من الخلف',
-      'Build from the back',
-      'البداية من المدافعين والحراسة، خروج منظم بالكورة.',
-      'Start every attack from the back.',
-      'balanced',
-      'mid',
-      ['4-3-3', '4-2-3-1', '3-4-3', '4-1-4-1', '3-5-2'],
-      ['4-2-4', '5-2-3', '4-4-2']),
-  const PlayStyle(
-      'throughballs',
-      'لعب من العمق بالكرات البينية',
-      'Through balls',
-      'كرات بينية في العمق ورا الدفاع.',
-      'Thread balls through the middle.',
-      'attacking',
-      'mid',
-      ['4-3-1-2', '4-1-2-1-2', '4-2-2-2', '3-4-1-2', '4-2-3-1'],
-      ['4-5-1', '5-4-1', '5-2-2-1']),
-  const PlayStyle(
-      'longshot',
-      'تسديد من بعيد',
-      'Long shots',
-      'تسديد من بره المنطقة على طول.',
-      'Shoot from distance.',
-      'balanced',
-      'mid',
-      ['4-2-3-1', '4-3-3', '4-2-2-2', '3-4-2-1', '4-3-1-2'],
-      ['5-4-1', '4-4-1-1']),
-  const PlayStyle(
-      'setpieces',
-      'سيطرة على الكرات الثابتة',
-      'Set pieces',
-      'الاعتماد على الفاولات والركنيات والرؤوس.',
-      'Win games from dead balls.',
-      'balanced',
-      'mid',
-      ['4-4-2', '5-3-2', '3-5-2', '4-4-1-1', '5-2-2-1'],
-      ['4-2-4', '3-2-4-1']),
-  const PlayStyle(
-      'total',
-      'تبادل المراكز (توتال فوتبول)',
-      'Total football',
-      'كل لاعب يقدر ياخد مكان التاني، حركة مستمرة.',
-      'Everyone swaps positions.',
-      'attacking',
-      'high',
-      ['3-4-3', '4-3-3', '4-1-2-1-2', '3-2-4-1', '4-2-2-2'],
-      ['5-4-1', '5-3-2', '4-5-1']),
-  const PlayStyle(
-      'balanced',
-      'لعب متوازن',
-      'Balanced',
-      'مايلة بين الهجوم والدفاع، مفيش مخاطرة زيادة.',
-      'Steady, no big risks.',
-      'balanced',
-      'mid',
-      [
-        '4-4-2', '4-4-1-1', '4-3-3', '4-2-3-1', '4-1-4-1', '4-3-1-2',
-        '4-1-2-1-2', '4-2-2-2', '4-2-4', '4-5-1', '3-5-2', '3-4-3',
-        '3-4-1-2', '3-4-2-1', '3-6-1', '5-3-2', '5-4-1', '5-2-3',
-        '5-2-2-1', '3-2-4-1'
-      ],
-      []),
-];
-
-PlayStyle styleFor(String id) =>
-    playStyles.firstWhere((s) => s.id == id, orElse: () => playStyles.last);
-
-/// How well a style sits with a shape: 1.0 for the shapes it is built for,
-/// 0.5 for a neutral one and 0.0 for a clash. Never negative — قرار محمد
-/// (٢٤ ديسمبر ٢٠٢٦): مفيش أسلوب بيخصم، كل أسلوب بيضيف.
-double styleFitScore(String styleId, String formationCode) {
-  final s = styleFor(styleId);
-  if (s.good.contains(formationCode)) return 1.0;
-  if (s.bad.contains(formationCode)) return 0.0;
-  return 0.5;
-}
-
-/// The same fit as a whole number, for anything that shows it as a count.
-int styleFit(String styleId, String formationCode) =>
-    styleFitScore(styleId, formationCode) >= 1.0
-        ? 1
-        : (styleFitScore(styleId, formationCode) > 0 ? 0 : 0);
