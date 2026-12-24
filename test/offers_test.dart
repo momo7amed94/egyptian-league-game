@@ -19,39 +19,38 @@ void main() {
     status: status,
   );
 
-  test('open offers hold money that is already promised', () {
+  test('an open offer holds nothing: the whole balance stays available', () {
     final offers = [
       bid(id: 'a', amount: 300),
       bid(id: 'b', amount: 200),
       bid(id: 'c', amount: 900, status: OfferStatus.rejected),
       bid(id: 'd', amount: 500, from: 9),
     ];
-    expect(reservedBy(2, offers), 500);
-    expect(availableToOffer(clubId: 2, budget: 1000, offers: offers), 500);
+    expect(availableToOffer(clubId: 2, budget: 1000, offers: offers), 1000);
   });
 
-  test('a manager can only offer what is still free', () {
+  test('a manager can offer up to his whole balance, held or not', () {
+    // One offer is already open for 600; the money is still there to offer.
     final offers = [bid(id: 'a', amount: 600)];
-    final tight = canPlaceOffer(
-      fromClubId: 2,
-      toClubId: 5,
-      amount: 500,
-      budget: 1000,
-      offers: offers,
-      buyerSquadSize: 20,
-    );
-    expect(tight.ok, isFalse);
-    expect(tight.rejection, OfferRejection.overAvailable);
-
     final fits = canPlaceOffer(
       fromClubId: 2,
       toClubId: 5,
-      amount: 400,
+      amount: 1000,
       budget: 1000,
       offers: offers,
       buyerSquadSize: 20,
     );
     expect(fits.ok, isTrue);
+
+    final over = canPlaceOffer(
+      fromClubId: 2,
+      toClubId: 5,
+      amount: 1001,
+      budget: 1000,
+      offers: offers,
+      buyerSquadSize: 20,
+    );
+    expect(over.rejection, OfferRejection.overAvailable);
   });
 
   test('no offer on your own player, no free squad place, no zero', () {
@@ -149,19 +148,37 @@ void main() {
       amount: 800,
       id: 'o1c',
     );
-    // Another open offer holds 300 of the 1000, so only 700 is free; the
-    // counter's own reservation is not counted twice.
+    // The other open offer holds nothing, but the balance is 1000: the counter
+    // at 800 fits, a counter at 1200 does not.
     final others = [bid(id: 'o2', amount: 300), back];
-    final short = canAnswerOffer(
-      offer: back,
-      clubId: back.fromClubId,
-      budget: 1000,
-      offers: others,
-      answererSquadSize: 20,
-      sellerOwnsPlayer: true,
+    expect(
+      canAnswerOffer(
+        offer: back,
+        clubId: back.fromClubId,
+        budget: 1000,
+        offers: others,
+        answererSquadSize: 20,
+        sellerOwnsPlayer: true,
+      ).ok,
+      isTrue,
     );
-    expect(short.ok, isFalse);
-    expect(short.rejection, OfferRejection.overAvailable);
+    final tooBig = counterOffer(
+      from: first,
+      clubId: first.toClubId,
+      amount: 1200,
+      id: 'o1d',
+    );
+    expect(
+      canAnswerOffer(
+        offer: tooBig,
+        clubId: tooBig.fromClubId,
+        budget: 1000,
+        offers: [bid(id: 'o2', amount: 300), tooBig],
+        answererSquadSize: 20,
+        sellerOwnsPlayer: true,
+      ).rejection,
+      OfferRejection.overAvailable,
+    );
   });
 
   test('an agreed offer pays the seller, takes the agent cut, moves the man', () {

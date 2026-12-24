@@ -243,30 +243,18 @@ Offer counterOffer({
   round: round,
 );
 
-/// Money already promised to open offers, so the same money cannot be spent
-/// twice. A closed offer stops counting the moment its status changes.
-int reservedBy(
-  int clubId,
-  Iterable<Offer> offers, {
-  Set<String> except = const {},
-}) {
-  var sum = 0;
-  for (final o in offers) {
-    if (o.status != OfferStatus.open) continue;
-    if (o.fromClubId != clubId) continue;
-    if (except.contains(o.id)) continue;
-    sum += o.amount;
-  }
-  return sum;
-}
-
-/// What is really free to offer: the budget minus what the open offers hold.
+/// What a club can put on the table: its whole balance.
+///
+/// محمد (٢٤ ديسمبر ٢٠٢٦، ٥:١٢ ص): an offer does not hold money. The balance is
+/// only touched the moment a club accepts, and if the money is gone by then
+/// the offer simply does not go through. Nothing is reserved for anybody, on
+/// either side of the deal.
 int availableToOffer({
   required int clubId,
   required int budget,
   required Iterable<Offer> offers,
   Set<String> except = const {},
-}) => budget - reservedBy(clubId, offers, except: except);
+}) => budget;
 
 enum OfferRejection {
   none,

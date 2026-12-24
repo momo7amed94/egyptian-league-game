@@ -42,7 +42,7 @@ void main() {
     expect(s.outgoingOffers, isEmpty);
   });
 
-  test('open offers hold money so it cannot be promised twice', () async {
+  test('an open offer does not hold money: the balance stays whole', () async {
     final s = await fresh();
     final me = s.club!;
     final p = otherPlayer(s);
@@ -57,34 +57,22 @@ void main() {
         proposedByClubId: me.id,
       ),
     );
-    expect(s.reservedMoney, held);
-    expect(s.availableMoney, s.budget - held);
-
-    final tooMuch = await s.placeOffer(p, s.availableMoney + 1);
-    expect(tooMuch, 'MONEY');
-
-    final fits = await s.placeOffer(p, s.availableMoney);
-    expect(fits, isNot('MONEY'));
+    // nothing is reserved, so the whole balance is still on the table
+    expect(s.reservedMoney, 0);
+    expect(s.availableMoney, s.budget);
+    // and an offer above the balance is refused outright
+    expect(await s.placeOffer(p, s.budget + 1), 'MONEY');
   });
 
-  test('pulling a number back frees the money at once', () async {
+  test('the money leaves only when the offer is accepted', () async {
     final s = await fresh();
     final me = s.club!;
     final p = otherPlayer(s);
-    final held = (s.budget * 0.4).round();
-    final offer = Offer(
-      id: 'mine',
-      playerId: p.id,
-      fromClubId: me.id,
-      toClubId: s.clubs.firstWhere((c) => c.id != me.id).id,
-      amount: held,
-      proposedByClubId: me.id,
-    );
-    s.offers.add(offer);
-    expect(s.availableMoney, s.budget - held);
-    expect(s.withdrawOffer(offer), 'WITHDRAWN');
-    expect(s.availableMoney, s.budget);
-    expect(s.outgoingOffers, isEmpty);
+    final before = s.budget;
+    final amount = clubValuation(s.marketValue(p));
+    expect(await s.placeOffer(p, amount), 'DONE');
+    // accepted straight away in the demo, and only then does the money move
+    expect(s.budget, before - amount);
   });
 
   test('the owner of the player answers an incoming number', () async {

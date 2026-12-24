@@ -1428,12 +1428,13 @@ class AppState extends ChangeNotifier {
   /// Every number on the table, mine and the ones sent to me.
   final List<Offer> offers = [];
 
-  /// Money already promised to open offers: still in the account, but it
-  /// cannot be offered a second time.
-  int get reservedMoney => reservedBy(club?.id ?? -1, offers);
+  /// Nothing is held while an offer is open: محمد (٢٤ ديسمبر ٢٠٢٦، ٥:١٢ ص)
+  /// — «الفلوس مبتتخصمش وقت ما يبعت العرض، بتتخصم بس لما العرض يتقبل». Kept as
+  /// a zero so a screen that used to show a held figure shows none.
+  int get reservedMoney => 0;
 
-  /// What is really free to offer.
-  int get availableMoney => budget - reservedMoney;
+  /// What is free to offer: the whole balance.
+  int get availableMoney => budget;
 
   List<Offer> get outgoingOffers => [
     for (final o in offers)
