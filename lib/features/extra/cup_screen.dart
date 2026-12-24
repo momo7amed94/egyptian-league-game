@@ -64,7 +64,7 @@ class _CupScreenState extends State<CupScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      _tabBtn(0, S.t('القوس', 'Bracket')),
+                      _tabBtn(0, S.t('مسيرة الكأس', 'Cup run')),
                       const SizedBox(width: 8),
                       _tabBtn(1, S.t('السوبر', 'Super cup')),
                     ],
