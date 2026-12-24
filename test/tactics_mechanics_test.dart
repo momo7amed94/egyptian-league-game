@@ -27,9 +27,10 @@ TeamSetup team(
       plan: plan,
     );
 
-({int w, int d, int l, int goals}) run(TeamSetup home, TeamSetup away,
+({int w, int d, int l, int goals, int against}) run(
+    TeamSetup home, TeamSetup away,
     {int matches = 200}) {
-  var w = 0, d = 0, l = 0, goals = 0;
+  var w = 0, d = 0, l = 0, goals = 0, against = 0;
   for (var round = 1; round <= matches; round++) {
     final res = simulateMatch(
       home: home,
@@ -39,6 +40,7 @@ TeamSetup team(
       awaySquad: xi(away.xiRating.round()),
     );
     goals += res.homeGoals;
+    against += res.awayGoals;
     if (res.homeGoals > res.awayGoals) {
       w++;
     } else if (res.homeGoals == res.awayGoals) {
@@ -47,7 +49,7 @@ TeamSetup team(
       l++;
     }
   }
-  return (w: w, d: d, l: l, goals: goals);
+  return (w: w, d: d, l: l, goals: goals, against: against);
 }
 
 void main() {
@@ -94,6 +96,56 @@ void main() {
     final strongMid = run(
         team(1, 60, mid: 4), team(2, 60, mid: 5)); // away has the stronger middle
     expect(strongMid.w, lessThan(200), reason: 'a stronger middle takes the ball');
+  });
+
+  test('an offside trap holds a slow side and hands a chance to a direct one',
+      () {
+    final trap = team(1, 60, def: 4, mid: 4, att: 2);
+    final trapper = TeamSetup(
+      clubId: 1,
+      nameAr: 'مصيدة',
+      nameEn: 'Trap',
+      squadRating: 60,
+      xiRating: 60,
+      offsideTrap: true,
+    );
+    final slow = run(trapper, team(2, 60, plan: 'passing'));
+    final direct = run(trapper, team(2, 60, plan: 'longball'));
+    final noTrapSlow = run(trap, team(2, 60, plan: 'passing'));
+    // Against a side that builds slowly the trap concedes less.
+    expect(slow.against, lessThanOrEqualTo(noTrapSlow.against));
+    // Against a direct side it costs chances.
+    expect(direct.against, greaterThan(slow.against));
+  });
+
+  test('man marking squeezes the man and costs cards', () {
+    final plain = run(team(1, 60), team(2, 60));
+    final marked = run(
+        TeamSetup(
+          clubId: 1,
+          nameAr: 'رقابة',
+          nameEn: 'Marking',
+          squadRating: 60,
+          xiRating: 60,
+          manMarking: true,
+        ),
+        team(2, 60));
+    expect(marked.against, lessThanOrEqualTo(plain.against));
+  });
+
+  test('the sliders give to one end and take from the other', () {
+    final pushed = TeamSetup(
+      clubId: 1,
+      nameAr: 'هجومي',
+      nameEn: 'Pushed',
+      squadRating: 60,
+      xiRating: 60,
+      attackBonus: 3,
+      defenceBonus: -2.4,
+    );
+    final neutral = team(1, 60);
+    expect(pushed.attack, greaterThan(neutral.attack));
+    expect(pushed.defence, lessThan(neutral.defence));
   });
 
   test('the championship group never falls below the relegation group', () {

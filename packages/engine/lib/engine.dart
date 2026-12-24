@@ -10,7 +10,9 @@ export 'transfers.dart';
 /// where the simulation already lands on those numbers, so a full bonus of 8
 /// is worth exactly 3 rating points:
 ///   32 * ln(1 + 8k) = 3  ->  k = 0.0123
-const double tacticBonusPerPoint = 0.015; // قرار ٢٢ ديسمبر: أقصى أثر ±١٢٪ مع تقييد ±٨
+// قرار ٢٤ ديسمبر: القوة هي اللي بتحدد الاحتمالات والتكتيك بيميل الماتشات
+// المتقاربة، فأثر النقطة الواحدة صغير.
+const double tacticBonusPerPoint = 0.008;
 
 
 /// Deterministic season engine.
@@ -45,6 +47,15 @@ class TeamSetup {
   final int attCount;
   final String plan;
 
+  /// What the sliders do to each end of the pitch: a slider pushed one way
+  /// gives to the attack and takes from the defence. Zero is neutral.
+  final double attackBonus;
+  final double defenceBonus;
+
+  /// Tactics with a price: an offside trap and man-to-man marking.
+  final bool offsideTrap;
+  final bool manMarking;
+
   /// Points taken off both the attack and the defence because players are
   /// standing outside their own position. Summed over the eleven.
   final double positionPenalty;
@@ -68,6 +79,10 @@ class TeamSetup {
     this.midCount = 4,
     this.attCount = 2,
     this.plan = 'passing',
+    this.attackBonus = 0,
+    this.defenceBonus = 0,
+    this.offsideTrap = false,
+    this.manMarking = false,
   }) : defRating = defRating ?? xiRating,
        midRating = midRating ?? xiRating,
        attRating = attRating ?? xiRating;
@@ -80,6 +95,7 @@ class TeamSetup {
     if (tactic == 'defensive') a -= 3.5;
     if (press == 'high') a += 1.4;
     a += styleBonus.clamp(-8.0, 8.0);
+    a += attackBonus;
     a -= positionPenalty;
     return a;
   }
@@ -91,6 +107,7 @@ class TeamSetup {
     if (press == 'high') d -= 1.2;
     if (press == 'low') d += 1.2;
     d += styleBonus.clamp(-8.0, 8.0);
+    d += defenceBonus;
     d -= positionPenalty;
     return d;
   }
@@ -114,12 +131,12 @@ double shapeEdge(TeamSetup me, TeamSetup them) {
   final front =
       (me.attCount - them.defCount) - (them.attCount - me.defCount);
   final middle = me.midCount - them.midCount;
-  return (front * 1.0 + middle * 0.5).clamp(-2.0, 2.0);
+  return (front * 0.5 + middle * 0.25).clamp(-1.0, 1.0);
 }
 
 double planEdge(TeamSetup me, TeamSetup them) {
-  if (_planBeats[me.plan] == them.plan) return 1.5;
-  if (_planBeats[them.plan] == me.plan) return -1.5;
+  if (_planBeats[me.plan] == them.plan) return 0.75;
+  if (_planBeats[them.plan] == me.plan) return -0.75;
   return 0.0;
 }
 
@@ -348,6 +365,22 @@ MatchResult simulateMatch({
   // a well-built tactic is worth a good chunk on top of the rating points
   hLambda *= (1 + home.styleBonus.clamp(-8.0, 8.0) * tacticBonusPerPoint);
   aLambda *= (1 + away.styleBonus.clamp(-8.0, 8.0) * tacticBonusPerPoint);
+  // Tactics with a price (قرار ٢٤ ديسمبر): the offside trap holds a side that
+  // builds slowly, and hands a real chance to a side that goes direct. Man
+  // marking squeezes the man but costs cards.
+  bool direct(String plan) =>
+      plan == 'longball' || plan == 'counter' || plan == 'wings';
+  if (home.offsideTrap) {
+    hLambda *= direct(away.plan) ? 1.10 : 0.94;
+    aLambda *= direct(away.plan) ? 1.10 : 0.96;
+  }
+  if (away.offsideTrap) {
+    aLambda *= direct(home.plan) ? 1.10 : 0.94;
+    hLambda *= direct(home.plan) ? 1.10 : 0.96;
+  }
+  if (home.manMarking) aLambda *= 0.96;
+  if (away.manMarking) hLambda *= 0.96;
+
   hLambda = hLambda.clamp(0.06, 5.5).toDouble();
   aLambda = aLambda.clamp(0.06, 5.5).toDouble();
 
@@ -364,6 +397,8 @@ MatchResult simulateMatch({
       r.nextInt(2) +
       (home.press == 'high' ? 1 : 0) +
       (away.press == 'high' ? 1 : 0) +
+      (home.manMarking ? 1 : 0) +
+      (away.manMarking ? 1 : 0) +
       tackleCards;
   var cards = (flashpoints * (1.0 + 0.18 * strictness)).round();
   cards = cards.clamp(0, 9);

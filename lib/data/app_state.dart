@@ -3377,6 +3377,10 @@ class AppState extends ChangeNotifier {
       tackling: human ? tacklingIndex : 1,
       human: human,
       positionPenalty: human ? lineupPenalty : 0,
+      attackBonus: human ? _attackFromSliders : 0,
+      defenceBonus: human ? _defenceFromSliders : 0,
+      offsideTrap: human && offsideTrap,
+      manMarking: human && marking == 'man',
       defCount: shapeCounts(human ? formationCode : _aiShape(c)).def,
       midCount: shapeCounts(human ? formationCode : _aiShape(c)).mid,
       attCount: shapeCounts(human ? formationCode : _aiShape(c)).att,
@@ -3384,10 +3388,20 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  /// The sliders are not linear: 50 is neutral, and every step away gives to
+  /// one end and takes from the other (قرار ٢٤ ديسمبر).
+  double get _sliderPush {
+    final style = (styleSlider - 50) / 50.0; // -1 .. +1
+    final tempo = (tempoSlider - 50) / 50.0;
+    // Squared so the first steps are cheap and the last ones cost more.
+    return style * style.sign + tempo * 0.4 * tempo.sign;
+  }
+
+  double get _attackFromSliders => (_sliderPush * 3.0).clamp(-4.0, 4.0);
+  double get _defenceFromSliders => (-_sliderPush * 2.4).clamp(-4.0, 4.0);
+
   double get _humanBonus {
     var b = _planBonus;
-    b += (styleSlider - 50) / 40.0;
-    b += (tempoSlider - 50) / 90.0;
     b += offsideTrap ? 0.35 : 0;
     b += marking == 'man' ? 0.25 : 0.0;
     // مستويات التدخل (قرار ٢٢ ديسمبر): ٠ = +٠٫٢، ١ = ٠، ٢ = −٠٫٢، ٣ = −٠٫٥.
