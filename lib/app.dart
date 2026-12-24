@@ -11,6 +11,7 @@ import 'features/shell/app_shell.dart';
 import 'widgets/common.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/extra/extra_screens.dart';
+import 'features/extra/league_news_screen.dart';
 import 'features/market/scout_screen.dart';
 import 'features/team/training_screen.dart';
 import 'features/extra/club_log_screen.dart';
@@ -206,6 +207,8 @@ Widget _demoHome(AppState s) {
       return const FinanceScreen();
     case 'news':
       return const NewsScreen();
+    case 'journal':
+      return const LeagueNewsScreen();
     case 'stadium':
       return const StadiumScreen();
     case 'scouting':

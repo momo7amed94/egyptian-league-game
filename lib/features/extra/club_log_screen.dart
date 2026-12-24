@@ -18,7 +18,18 @@ class ClubLogScreen extends StatefulWidget {
 class _ClubLogScreenState extends State<ClubLogScreen> {
   String? _kind; // null = every entry
 
-  static const _order = ['match', 'transfer', 'development', 'board', 'cup'];
+  static const _order = [
+    'match',
+    'transfer',
+    'offer',
+    'development',
+    'training',
+    'injury',
+    'board',
+    'manager',
+    'standings',
+    'cup',
+  ];
 
   String _label(String kind) => switch (kind) {
         'match' => S.t('مباريات', 'Matches'),
@@ -26,6 +37,11 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
         'development' => S.t('تطوير', 'Development'),
         'board' => S.t('البورد', 'Board'),
         'cup' => S.t('الكأس', 'Cup'),
+        'offer' => S.t('عروض', 'Offers'),
+        'manager' => S.t('الإدارة', 'Management'),
+        'training' => S.t('تدريب', 'Training'),
+        'injury' => S.t('إصابات', 'Injuries'),
+        'standings' => S.t('الترتيب', 'Table'),
         _ => kind,
       };
 
@@ -35,6 +51,11 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
         'development' => Icons.trending_up,
         'board' => Icons.assignment_outlined,
         'cup' => Icons.emoji_events_outlined,
+        'offer' => Icons.handshake_outlined,
+        'manager' => Icons.badge_outlined,
+        'training' => Icons.fitness_center,
+        'injury' => Icons.healing_outlined,
+        'standings' => Icons.leaderboard_outlined,
         _ => Icons.circle_outlined,
       };
 
@@ -44,6 +65,11 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
         'development' => C.warning,
         'board' => C.muted,
         'cup' => C.badgeText,
+        'offer' => C.accentSoft,
+        'manager' => C.badgeText,
+        'training' => C.warning,
+        'injury' => const Color(0xFFF0A6A6),
+        'standings' => C.green,
         _ => C.muted,
       };
 
@@ -92,9 +118,6 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
         listenable: s,
         builder: (context, _) {
           final all = s.clubEvents;
-          final present = _order
-              .where((k) => all.any((e) => e.kind == k))
-              .toList();
           final rows = _kind == null
               ? all
               : all.where((e) => e.kind == _kind).toList();
@@ -116,14 +139,15 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
 
           return Column(
             children: [
-              if (present.length > 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      _chip(S.t('الكل', 'All'), _kind == null,
+                      _chip(S.t('\u0627\u0644\u0643\u0644', 'All'), _kind == null,
                           () => setState(() => _kind = null)),
-                      for (final k in present) ...[
+                      for (final k in _order) ...[
                         const SizedBox(width: 6),
                         _chip(_label(k), _kind == k,
                             () => setState(() => _kind = k)),
@@ -131,6 +155,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
                     ],
                   ),
                 ),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

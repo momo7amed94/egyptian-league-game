@@ -18,6 +18,7 @@ import '../features/matches/friendlies_screen.dart';
 import '../features/market/scout_screen.dart';
 import '../features/market/market_screen.dart';
 import '../features/extra/extra_screens.dart';
+import '../features/extra/league_news_screen.dart';
 import '../features/matches/matches_screen.dart';
 import '../features/matches/live_match_screen.dart';
 import '../features/matches/match_result_screen.dart';
@@ -111,6 +112,8 @@ List<MenuSection> menuSections() => [
       MenuSection('النادي', 'Club', [
         MenuEntry('board', Icons.gavel_outlined, 'البورد', 'The board',
             () => const BoardScreen()),
+        MenuEntry('journal', Icons.newspaper_outlined, 'الجورنال', 'The paper',
+            () => const LeagueNewsScreen()),
         MenuEntry('finance', Icons.account_balance_wallet_outlined, 'المالية',
             'Finances', () => const FinanceScreen()),
         MenuEntry('sponsors', Icons.handshake, 'الرعاة', 'Sponsors',

@@ -225,7 +225,9 @@ List<NewsItem> leagueNewsFrom({
         bodyEn: '${clubName(cupChampionId, false)} lifted it',
       ),
     );
-  } else if (cupRound != null) {
+  } else if (cupRound != null && cupRound > 0) {
+    // A round number only means something once the cup has actually started:
+    // round zero is "not yet", and the paper does not print a zero.
     out.add(
       NewsItem(
         kind: 'cup',
