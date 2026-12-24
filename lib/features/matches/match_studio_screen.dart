@@ -237,15 +237,18 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
       child: Row(
         children: [
           Expanded(child: _side(s, home, false)),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(S.t('الجولة $round', 'Round $round'),
-                  style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
-              Text('VS',
-                  style: numStyle(
-                      size: 30, weight: FontWeight.w900, color: C.warning)),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(S.t('الجولة $round', 'Round $round'),
+                    style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+                Text('VS',
+                    style: numStyle(
+                        size: 30, weight: FontWeight.w900, color: C.warning)),
+              ],
+            ),
           ),
           Expanded(child: _side(s, away, true)),
         ],
@@ -255,7 +258,9 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
 
   Widget _side(AppState s, Club? c, bool mirror) {
     final badge = ClubBadge(club: c, size: 44);
-    final texts = Column(
+    final texts = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
       crossAxisAlignment:
           mirror ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -268,6 +273,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
         Text(S.t('مدير الفريق', 'Manager'),
             style: ts(size: 11, weight: FontWeight.w600, color: C.muted)),
       ],
+      ),
     );
     return Row(
       mainAxisAlignment:
@@ -322,7 +328,11 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Column(
+                // The studio screen is short on a landscape phone: the middle
+                // block scales down instead of overflowing by a pixel.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(S.t('استوديو التحليل', 'Match studio'),
@@ -343,6 +353,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                               size: 12, weight: FontWeight.w600, color: C.cream)),
                     ),
                   ],
+                  ),
                 ),
               ),
               Column(

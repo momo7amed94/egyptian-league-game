@@ -206,8 +206,7 @@ void main() {
     // Zero regression: a screen that starts overflowing fails the suite. The
     // one entry below is the only known defect left, and it goes away with its
     // fix (1 logical pixel in the match studio at 844x390).
-    final unexplained =
-        auditProblems.where((p) => !p.startsWith('match_studio:')).toList();
+    final unexplained = auditProblems;
     expect(unexplained, isEmpty,
         reason: 'screens overflow at 844x390: $unexplained');
   });
