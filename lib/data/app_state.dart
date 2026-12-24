@@ -4436,28 +4436,6 @@ class AppState extends ChangeNotifier {
         savings = 0;
         savingsEarned = 0;
         results.clear();
-        // Screenshot build: the league chat, filled for the frame only
-        // (?chat=1). The demo never writes here on its own.
-        if (Uri.base.queryParameters['chat'] == '1') {
-          final now = DateTime.now();
-          leagueChat
-            ..clear()
-            ..addAll([
-              for (final row in const [
-                (0, 'كريم فتحي', 'Karim Fathy', 'أهلاً بيكم في الدوري، موسم سعيد للجميع', 46),
-                (2, 'محمود سيد', 'Mahmoud Sayed', 'السوق فيه لاعيبة كويسة النهاردة، بصوا على الجناح اليمين', 33),
-                (1, 'طارق عبد الله', 'Tarek Abdallah', 'الجولة الجاية صعبة، بالتوفيق للكل', 18),
-              ])
-                LeagueMessage(
-                  id: 'demo-${row.$1}',
-                  clubId: clubs[row.$1 % clubs.length].id,
-                  managerAr: row.$2,
-                  managerEn: row.$3,
-                  text: row.$4,
-                  at: now.subtract(Duration(minutes: row.$5)),
-                ),
-            ]);
-        }
         // The game always opens on round one, day one. A screenshot that needs
         // a season in progress asks for it with ?played=<rounds>.
         seasonStart = DateTime.now();
