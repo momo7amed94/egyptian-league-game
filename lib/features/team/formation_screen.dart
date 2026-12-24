@@ -339,11 +339,7 @@ class FormationScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      _sectionTitle(
-                        S.t('الشكل والأسلوب', 'Shape and style'),
-                        S.t('اضغط على أي مربع تختار من قايمته',
-                            'Tap a box to pick from its list'),
-                      ),
+                      _sectionTitle(S.t('الشكل والأسلوب', 'Shape and style')),
                       const SizedBox(height: 10),
                       Row(
                         children: [
@@ -568,7 +564,7 @@ class FormationScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionTitle(String title, String trailing) => Row(
+  Widget _sectionTitle(String title, [String? trailing]) => Row(
     children: [
       Flexible(
         child: Text(
@@ -578,16 +574,18 @@ class FormationScreen extends StatelessWidget {
           style: ts(size: 18, weight: FontWeight.w700),
         ),
       ),
-      const SizedBox(width: 8),
-      Flexible(
-        child: Text(
-          trailing,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.end,
-          style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+      if (trailing != null) ...[
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            trailing,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
+          ),
         ),
-      ),
+      ],
     ],
   );
 
