@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
+import 'package:egypt_engine/transfers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,8 @@ void main() {
   }
 
   List<String> kinds(AppState s) => [for (final e in s.clubEvents) e.kind];
+
+  offerLogTests();
 
   test('a played round writes the match and the table move', () async {
     final s = await ready();
@@ -109,5 +112,72 @@ void main() {
     expect(s.clubEvents.any((e) => e.ar == 'قديم'), isFalse);
     expect(s.clubEvents.any((e) => e.ar == 'جديد'), isTrue);
     s.clubEvents.clear();
+  });
+}
+
+void offerLogTests() {
+  test('an offer and its answer are written down, with the number', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.clubEvents.clear();
+    s.offers.clear();
+    s.budget = 90000000;
+    final rival = s.clubs.firstWhere((c) => c.id != s.club!.id);
+    final p = rival.players.first;
+    final amount = (s.marketValue(p) * 0.5).round();
+    // a number that the other club turns down
+    expect(await s.placeOffer(p, amount), 'REJECT');
+    final sent = s.clubEvents.where((e) => e.kind == 'offer').toList();
+    expect(sent, hasLength(2)); // sent, then turned down (newest first)
+    final allAr = sent.map((e) => e.ar).join(' | ');
+    final allEn = sent.map((e) => e.en).join(' | ');
+    expect(allAr, contains('عرض على'));
+    expect(allAr, contains(p.ar));
+    expect(allAr, contains('اترفض'));
+    expect(allEn, contains('Offer for'));
+    expect(allEn, contains('Offer turned down'));
+  });
+
+  test('an accepted offer and a pulled one are written down too', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.clubEvents.clear();
+    s.offers.clear();
+    s.budget = 90000000;
+    final rival = s.clubs.firstWhere((c) => c.id != s.club!.id);
+    final p = rival.players.first;
+    expect(await s.placeOffer(p, clubValuation(s.marketValue(p))), 'DONE');
+    expect(
+      s.clubEvents.where((e) => e.kind == 'offer').map((e) => e.ar).join(' | '),
+      allOf(contains('عرض على'), contains('اتقبل')),
+    );
+
+    // now pull one back
+    s.clubEvents.clear();
+    final q = rival.players[1];
+    final offer = Offer(
+      id: 'mine',
+      playerId: q.id,
+      fromClubId: s.club!.id,
+      toClubId: rival.id,
+      amount: 1000,
+      proposedByClubId: s.club!.id,
+    );
+    s.offers.add(offer);
+    expect(s.withdrawOffer(offer), 'WITHDRAWN');
+    expect(
+      s.clubEvents.where((e) => e.kind == 'offer').first.ar,
+      contains('سحبنا العرض'),
+    );
+  });
+
+  test('a manager appointment is its own kind', () async {
+    final s = AppState.I;
+    await s.loadDemo();
+    s.clubEvents.clear();
+    expect(s.renameManager('محمد حسن'), isNull);
+    final line = s.clubEvents.firstWhere((e) => e.kind == 'manager');
+    expect(line.ar, contains('محمد حسن'));
+    expect(line.en, contains('Manager'));
   });
 }

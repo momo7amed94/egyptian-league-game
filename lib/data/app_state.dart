@@ -89,7 +89,8 @@ class CupTie {
 class ClubEvent {
   final int season;
   final String day;
-  // match | transfer | development | board | cup | training | injury | standings
+  // match | transfer | development | board | cup | training | injury |
+  // standings | offer | manager
   final String kind;
   final String ar;
   final String en;
@@ -1521,6 +1522,11 @@ class AppState extends ChangeNotifier {
       round: currentRound,
     );
     offers.add(offer);
+    logClubEvent(
+      'offer',
+      'عرض على ${p.ar} بـ${_money(amount)}',
+      'Offer for ${p.en} at ${_money(amount)}',
+    );
     final uid = _offerUid();
     if (firebaseReady && uid != null) {
       unawaited(
@@ -1549,9 +1555,9 @@ class AppState extends ChangeNotifier {
       return done == 'DONE' ? 'DONE' : done;
     }
     if (answer == AiAnswer.reject) {
-      _replaceOffer(offer.copyWith(status: OfferStatus.rejected));
-      notifyListeners();
-      _persist();
+      // The club said no: the same path a manager's no takes, so the log
+      // carries it either way.
+      rejectOffer(offer);
       return 'REJECT';
     }
     return 'SENT';
@@ -1623,6 +1629,11 @@ class AppState extends ChangeNotifier {
         'Sold ${p.en} for ${_money(r.price)}',
       );
     }
+    logClubEvent(
+      'offer',
+      'العرض اتقبل: ${p.ar} بـ${_money(r.price)}',
+      'Offer accepted: ${p.en} at ${_money(r.price)}',
+    );
     _logDeal(
       playerId: offer.playerId,
       amount: r.price,
@@ -1645,6 +1656,12 @@ class AppState extends ChangeNotifier {
     if (offer.status != OfferStatus.open) return 'CLOSED';
     if (offer.fromClubId != me.id && offer.toClubId != me.id) return 'GONE';
     _replaceOffer(offer.copyWith(status: OfferStatus.rejected));
+    final about = playerById(offer.playerId);
+    logClubEvent(
+      'offer',
+      'العرض اترفض: ${about?.ar ?? ''}',
+      'Offer turned down: ${about?.en ?? ''}',
+    );
     final uid = _offerUid();
     if (firebaseReady && uid != null) {
       unawaited(
@@ -1692,6 +1709,12 @@ class AppState extends ChangeNotifier {
     );
     _replaceOffer(offer.copyWith(status: OfferStatus.countered));
     offers.add(next);
+    final about = playerById(next.playerId);
+    logClubEvent(
+      'offer',
+      'عرض مضاد على ${about?.ar ?? ''} بـ${_money(amount)}',
+      'Counter offer for ${about?.en ?? ''} at ${_money(amount)}',
+    );
     final uid = _offerUid();
     if (firebaseReady && uid != null) {
       unawaited(
@@ -1732,6 +1755,12 @@ class AppState extends ChangeNotifier {
     if (offer.status != OfferStatus.open) return 'CLOSED';
     if (offer.proposedByClubId != me.id) return 'BAD';
     _replaceOffer(offer.copyWith(status: OfferStatus.withdrawn));
+    final about = playerById(offer.playerId);
+    logClubEvent(
+      'offer',
+      'سحبنا العرض على ${about?.ar ?? ''}',
+      'Offer withdrawn: ${about?.en ?? ''}',
+    );
     final uid = _offerUid();
     if (firebaseReady && uid != null) {
       unawaited(
@@ -2290,9 +2319,9 @@ class AppState extends ChangeNotifier {
     if (refusal != null) return refusal;
     managerName = trimmed;
     logClubEvent(
-      'board',
-      'اسم المدير بقى $trimmed',
-      'Manager name set to $trimmed',
+      'manager',
+      'المدير بقى $trimmed',
+      'Manager set to $trimmed',
     );
     notifyListeners();
     _persist();
