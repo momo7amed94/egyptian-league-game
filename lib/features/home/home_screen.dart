@@ -77,6 +77,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           Center(child: _matchCard(context, s, club, wide)),
                           const SizedBox(height: 12),
                           _fourCards(context, s, club),
+                          const SizedBox(height: 12),
+                          _lastResultCard(context, s, club),
                         ],
                       )),
                     ),
@@ -89,8 +91,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           _missionsCard(context, s),
                           const SizedBox(height: 12),
                           _tableCard(context, s, club),
-                          const SizedBox(height: 12),
-                          _lastResultCard(context, s, club),
                           const SizedBox(height: 12),
                           _nextRoundCard(context, s, club),
                           const SizedBox(height: 12),
@@ -166,7 +166,32 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           const MenuButton(current: 'home'),
-          Expanded(child: Center(child: MoneyPill(amount: s.budget))),
+          const SizedBox(width: 8),
+          ClubBadge(club: s.club, size: 34),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.club?.name(s.arabic) ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 17, weight: FontWeight.w800),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  S.t('الدوري المصري · الجولة ${s.currentRound}',
+                      'Egyptian League · Round ${s.currentRound}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(size: 13, weight: FontWeight.w600, color: C.muted),
+                ),
+              ],
+            ),
+          ),
+          MoneyPill(amount: s.budget),
           Icon3D(
             icon: Icons.notifications,
             color: C.tabActive,
@@ -282,13 +307,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: wide ? 720 : 520),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(color: Color(0x8C000000), blurRadius: 30, offset: Offset(0, 14)),
+            BoxShadow(color: Color(0x3368299E), blurRadius: 22, offset: Offset(0, 0)),
+          ],
+        ),
+        child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           height: wide ? 360 : 250,
           decoration: BoxDecoration(
             color: C.surface,
-            border: Border.all(color: const Color(0xFF433F44)),
+            border: Border.all(color: const Color(0x40EFE7DA)),
           ),
           child: f == null
               ? Center(
@@ -353,12 +386,37 @@ class _HomeScreenState extends State<HomeScreen> {
                                   _ratingCircle(home, wideRatings: wide ? 50 : 42),
                                   Padding(
                                     padding:
-                                        const EdgeInsets.symmetric(horizontal: 10),
-                                    child: Text('VS',
-                                        style: ts(
-                                            size: wide ? 38 : 28,
-                                            weight: FontWeight.w900,
-                                            color: C.cream)),
+                                        const EdgeInsets.symmetric(horizontal: 8),
+                                    child: Container(
+                                      width: wide ? 62 : 50,
+                                      height: wide ? 62 : 50,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: const LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [Color(0xFF7A34B8), Color(0xFF3D1263)],
+                                        ),
+                                        border: Border.all(
+                                            color: const Color(0x66F2C230), width: 1.5),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                              color: Color(0x99000000),
+                                              blurRadius: 14,
+                                              offset: Offset(0, 5)),
+                                          BoxShadow(
+                                              color: Color(0x3368299E),
+                                              blurRadius: 18,
+                                              offset: Offset(0, 0)),
+                                        ],
+                                      ),
+                                      child: Text('VS',
+                                          style: numStyle(
+                                              size: wide ? 22 : 18,
+                                              weight: FontWeight.w900,
+                                              color: C.cream)),
+                                    ),
                                   ),
                                   _ratingCircle(away, wideRatings: wide ? 50 : 42),
                                 ],
@@ -413,6 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
         ),
+      ),
       ),
     );
   }
@@ -716,7 +775,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _missionsCard(BuildContext context, AppState s) {
     final open = s.missions.where((m) => !m.claimed).take(2).toList();
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -820,7 +879,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final me = s.rankOf(club.id);
     var from = (me - 2).clamp(0, (t.length - 3).clamp(0, t.length));
     final shown = t.sublist(from, (from + 3).clamp(0, t.length));
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -869,7 +928,7 @@ class _HomeScreenState extends State<HomeScreen> {
         last = r;
       }
     }
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -952,7 +1011,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         );
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1002,7 +1061,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         );
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1037,7 +1096,7 @@ class _HomeScreenState extends State<HomeScreen> {
     rows.sort((a, b) => a.$1.compareTo(b.$1));
     final last = rows.length <= 5 ? rows : rows.sublist(rows.length - 5);
     Color tone(String t) => t == 'W' ? C.green : (t == 'D' ? C.warning : C.red);
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1081,7 +1140,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final round = s.currentRound + 1;
     final list =
         s.schedule.where((f) => f.round == round).take(3).toList();
-    return CardBox(
+    return _Panel(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1178,6 +1237,35 @@ class _HomeScreenState extends State<HomeScreen> {
               style: numStyle(size: 16, weight: FontWeight.w800)),
         ],
       ),
+    );
+  }
+}
+
+/// Home-screen card chrome: a lifted, edged panel so the dashboard reads as
+/// stacked surfaces instead of flat rectangles.
+class _Panel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const _Panel({required this.child, this.padding = const EdgeInsets.all(16)});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF241D33), Color(0xFF151220)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0x2EEFE7DA)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x73000000), blurRadius: 26, offset: Offset(0, 12)),
+          BoxShadow(color: Color(0x1AEFE7DA), blurRadius: 1, offset: Offset(0, -1)),
+        ],
+      ),
+      child: child,
     );
   }
 }
