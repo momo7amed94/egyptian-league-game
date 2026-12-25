@@ -618,13 +618,9 @@ class _SquadScreenState extends State<SquadScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) {
-        final pool = club.players.toList()
-          ..sort((a, b) {
-            final fa = a.grp == slot.group ? 0 : 1;
-            final fb = b.grp == slot.group ? 0 : 1;
-            if (fa != fb) return fa.compareTo(fb);
-            return (b.rating ?? 0).compareTo(a.rating ?? 0);
-          });
+        // Only the line this slot plays in: a forward slot offers forwards,
+        // nothing else. The whole squad never appears here.
+        final pool = club.ofGroup(slot.group);
         return SafeArea(
           child: SizedBox(
             height: R.sheetMaxHeight(context),

@@ -17,14 +17,33 @@ void main() {
     s.fillLineupByPosition();
   });
 
-  test('the middle line offers every midfielder, both men included', () {
+  test('each slot line offers only its own line', () {
     final s = AppState.I;
-    final mids = s.club!.ofGroup('MID');
-    expect(mids.length, 9);
+    final club = s.club!;
+    const expected = {'GK': 3, 'DEF': 12, 'MID': 9, 'FWD': 13};
+    for (final entry in expected.entries) {
+      final pool = club.ofGroup(entry.key);
+      expect(pool.length, entry.value,
+          reason: '${entry.key} should offer ${entry.value} players');
+      expect(pool.every((p) => p.grp == entry.key), isTrue,
+          reason: '${entry.key} pool must hold no other line');
+      // A line never leaks the men of another line.
+      for (final other in expected.keys.where((g) => g != entry.key)) {
+        final leaked = pool.where((p) => p.grp == other).map((p) => p.ar);
+        expect(leaked, isEmpty,
+            reason: '${entry.key} pool leaked ${other}: ${leaked.toList()}');
+      }
+    }
+    final mids = club.ofGroup('MID');
     expect(mids.any((p) => p.id == '7_18'), isTrue,
         reason: 'إمام عاشور must be in the middle line');
     expect(mids.any((p) => p.id == '7_23'), isTrue,
         reason: 'محمد مجدي قفشة must be in the middle line');
+    // Names of the forward line, to prove the filter is by line not by order.
+    final fwds = club.ofGroup('FWD').map((p) => p.ar).toList();
+    // ignore: avoid_print
+    print('LINES GK=${club.ofGroup('GK').length} DEF=${club.ofGroup('DEF').length} '
+        'MID=${mids.length} FWD=${fwds.length} fwd_names=$fwds');
   });
 
   testWidgets('the picker sheet says how many players it holds', (t) async {
