@@ -1,0 +1,348 @@
+{
+ "id365": 8309,
+ "count": 38,
+ "players": [
+  {
+   "href": "/ar/football/player/hussein-taimour-79732",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v8/Athletes/79732",
+   "line": "gk",
+   "name": "حسين تيمور",
+   "nat": "مصر",
+   "num": "1",
+   "pos": "حارس مرمى"
+  },
+  {
+   "href": "/ar/football/player/mohamed-haidar-270032",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v3/Athletes/270032",
+   "line": "gk",
+   "name": "محمد حيدر",
+   "nat": "مصر",
+   "num": "16",
+   "pos": "حارس مرمى"
+  },
+  {
+   "href": "/ar/football/player/ahmed-mayhoub-85826",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v10/Athletes/85826",
+   "line": "gk",
+   "name": "أحمد ميهوب",
+   "nat": "مصر",
+   "num": "28",
+   "pos": "حارس مرمى"
+  },
+  {
+   "href": "/ar/football/player/mahmoud-ismail-218471",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v5/Athletes/218471",
+   "line": "gk",
+   "name": "محمود إسماعيل",
+   "nat": "مصر",
+   "num": "31",
+   "pos": "حارس مرمى"
+  },
+  {
+   "href": "/ar/football/player/hesham-hafez-104133",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v14/Athletes/104133",
+   "line": "df",
+   "name": "هشام حافظ",
+   "nat": "مصر",
+   "num": "2",
+   "pos": "مدافع أيمن"
+  },
+  {
+   "href": "/ar/football/player/mohamed-desouki-55491",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v26/Athletes/55491",
+   "line": "df",
+   "name": "محمد دسوقى",
+   "nat": "مصر",
+   "num": "3",
+   "pos": "مدافع أيسر"
+  },
+  {
+   "href": "/ar/football/player/ahmed-abdelrasoul-60489",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v13/Athletes/60489",
+   "line": "df",
+   "name": "أحمد عبد الرسول",
+   "nat": "مصر",
+   "num": "4",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/ahmed-hakam-106821",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v14/Athletes/106821",
+   "line": "df",
+   "name": "أحمد حكم",
+   "nat": "مصر",
+   "num": "5",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/abdelrahman-amer-54218",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v15/Athletes/54218",
+   "line": "df",
+   "name": "عبد الرحمن عامر",
+   "nat": "مصر",
+   "num": "6",
+   "pos": "مدافع أيسر"
+  },
+  {
+   "href": "/ar/football/player/clement-niyigena-161078",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v4/Athletes/161078",
+   "line": "df",
+   "name": "كليمنت نييجينا",
+   "nat": "رواندا",
+   "num": "13",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/mohamed-ragab-85850",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v10/Athletes/85850",
+   "line": "df",
+   "name": "محمد رجب",
+   "nat": "مصر",
+   "num": "24",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/omar-mohsen-270033",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v3/Athletes/270033",
+   "line": "df",
+   "name": "عمر محسن",
+   "nat": "مصر",
+   "num": "25",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/ali-gamal-79643",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v15/Athletes/79643",
+   "line": "df",
+   "name": "علي جمال",
+   "nat": "مصر",
+   "num": "30",
+   "pos": "مدافع أيمن"
+  },
+  {
+   "href": "/ar/football/player/hazem-saeed-238068",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v5/Athletes/238068",
+   "line": "df",
+   "name": "حازم سعيد",
+   "nat": "مصر",
+   "num": "38",
+   "pos": "قلب الدفاع"
+  },
+  {
+   "href": "/ar/football/player/basel-medhat-225163",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v6/Athletes/225163",
+   "line": "mf",
+   "name": "باسل مدحت",
+   "nat": "مصر",
+   "num": "",
+   "pos": "وسط دفاعي"
+  },
+  {
+   "href": "/ar/football/player/amr-el-sisi-60476",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v26/Athletes/60476",
+   "line": "mf",
+   "name": "عمرو السيسي",
+   "nat": "مصر",
+   "num": "7",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/samir-fekri-52933",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v16/Athletes/52933",
+   "line": "mf",
+   "name": "سمير فكري",
+   "nat": "مصر",
+   "num": "8",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/khaled-el-ghandour-56679",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v10/Athletes/56679",
+   "line": "mf",
+   "name": "خالد الغندور",
+   "nat": "مصر",
+   "num": "10",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/attidjikou-samadou-187693",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v8/Athletes/187693",
+   "line": "mf",
+   "name": "أتيدجيكو سامادو",
+   "nat": "بنين",
+   "num": "15",
+   "pos": "وسط دفاعي"
+  },
+  {
+   "href": "/ar/football/player/ahmed-el-nadry-86142",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v20/Athletes/86142",
+   "line": "mf",
+   "name": "أحمد النادري",
+   "nat": "مصر",
+   "num": "17",
+   "pos": "لاعب الوسط المهاجم"
+  },
+  {
+   "href": "/ar/football/player/mohamed-adel-51727",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v15/Athletes/51727",
+   "line": "mf",
+   "name": "محمد عادل",
+   "nat": "مصر",
+   "num": "19",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/abdelghani-mohamed-80147",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v13/Athletes/80147",
+   "line": "mf",
+   "name": "عبدالغني محمد",
+   "nat": "مصر",
+   "num": "21",
+   "pos": "لاعب الوسط المهاجم"
+  },
+  {
+   "href": "/ar/football/player/mohamed-abdelsamia-96326",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v14/Athletes/96326",
+   "line": "mf",
+   "name": "محمد عبدالسميع",
+   "nat": "مصر",
+   "num": "22",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/ahmed-ehab-177370",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v7/Athletes/177370",
+   "line": "mf",
+   "name": "أحمد إيهاب",
+   "nat": "مصر",
+   "num": "40",
+   "pos": "لاعب الوسط المهاجم"
+  },
+  {
+   "href": "/ar/football/player/kone-mohamed-195508",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v7/Athletes/195508",
+   "line": "mf",
+   "name": "محمد كونيه",
+   "nat": "كوت ديفوار",
+   "num": "66",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/ahmed-ali-amin-158089",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v9/Athletes/158089",
+   "line": "mf",
+   "name": "أحمد علي أمين",
+   "nat": "مصر",
+   "num": "99",
+   "pos": "لاعب الوسط المحور"
+  },
+  {
+   "href": "/ar/football/player/marwan-hamdi-106479",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v17/Athletes/106479",
+   "line": "fw",
+   "name": "مروان حمدي",
+   "nat": "مصر",
+   "num": "9",
+   "pos": "مهاجم أيمن"
+  },
+  {
+   "href": "/ar/football/player/mohamed-farouk-206416",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v9/Athletes/206416",
+   "line": "fw",
+   "name": "محمد فاروق",
+   "nat": "مصر",
+   "num": "11",
+   "pos": "مهاجم أيمن"
+  },
+  {
+   "href": "/ar/football/player/mohamed-said-makrona-121843",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v8/Athletes/121843",
+   "line": "fw",
+   "name": "محمد مكرونة",
+   "nat": "مصر",
+   "num": "14",
+   "pos": "مهاجم أيمن"
+  },
+  {
+   "href": "/ar/football/player/pape-badji-140227",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v13/Athletes/140227",
+   "line": "fw",
+   "name": "البابا بادجي",
+   "nat": "السنغال",
+   "num": "20",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/fady-farid-51797",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v31/Athletes/51797",
+   "line": "fw",
+   "name": "فادى فريد",
+   "nat": "مصر",
+   "num": "23",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/hesham-balaha-86137",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v20/Athletes/86137",
+   "line": "fw",
+   "name": "هشام بلحة",
+   "nat": "مصر",
+   "num": "27",
+   "pos": "مهاجم أيسر"
+  },
+  {
+   "href": "/ar/football/player/gabriel-chukwudi-127942",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v20/Athletes/127942",
+   "line": "fw",
+   "name": "جبريل شيكودي",
+   "nat": "نيجيريا",
+   "num": "29",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/emmanuel-nweke-234203",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v5/Athletes/234203",
+   "line": "fw",
+   "name": "إيمانويل نويكي",
+   "nat": "نيجيريا",
+   "num": "45",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/said-helal-176006",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v7/Athletes/176006",
+   "line": "fw",
+   "name": "سعيد هلال",
+   "nat": "مصر",
+   "num": "66",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/mahmoud-gomaa-178571",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v7/Athletes/178571",
+   "line": "fw",
+   "name": "محمود جمعة",
+   "nat": "مصر",
+   "num": "67",
+   "pos": "المهاجم الصريح"
+  },
+  {
+   "href": "/ar/football/player/hady-amer-178999",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v7/Athletes/178999",
+   "line": "fw",
+   "name": "هادي عامر",
+   "nat": "مصر",
+   "num": "88",
+   "pos": "مهاجم أيسر"
+  },
+  {
+   "href": "/ar/football/player/ahmed-saleh-269798",
+   "img": "https://imagecache.365scores.com/image/upload/f_png,w_40,h_40,c_limit,q_auto:eco,dpr_2,d_Athletes:default.png,r_max,c_thumb,g_face,z_0.65/v3/Athletes/269798",
+   "line": "fw",
+   "name": "أحمد صالح",
+   "nat": "مصر",
+   "num": "88",
+   "pos": "مهاجم أيسر"
+  }
+ ]
+}
