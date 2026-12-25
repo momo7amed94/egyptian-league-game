@@ -79,6 +79,22 @@ class SeasonCloud {
     }
   }
 
+  /// The club this account already holds, if any. A restored session that
+  /// finds no local profile still knows which club it claimed.
+  Future<int?> heldClubId(String uid) async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('clubs')
+          .where('uid', isEqualTo: uid)
+          .limit(1)
+          .get();
+      if (snap.docs.isEmpty) return null;
+      return (snap.docs.first.data()['club_id'] as num?)?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Which club each manager holds: club id -> display name.
   Future<Map<int, String>> takenClubs() async {
     final out = <int, String>{};

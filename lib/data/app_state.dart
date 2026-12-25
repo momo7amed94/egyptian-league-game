@@ -4632,6 +4632,19 @@ class AppState extends ChangeNotifier {
           }
           await restore(g);
         }
+        // A manager who is already signed in and holds a club is not asked to
+        // pick one again: the claim he made is the record, even if this
+        // install never wrote its own profile yet.
+        if (club == null) {
+          final held = await SeasonCloud.I.heldClubId(uid);
+          if (held != null) {
+            final c = clubById(held);
+            if (c != null) {
+              club = c;
+              _publishProfile(c);
+            }
+          }
+        }
       }
     } catch (e) {
       loadError = e.toString();

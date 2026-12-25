@@ -85,6 +85,7 @@ Future<void> main(List<String> args) async {
   final roster =
       jsonDecode(rosterFile.readAsStringSync()) as Map<String, dynamic>;
   final rosterClubs = <int, List<String>>{};
+  final rosterPlayerNames = <int, Map<String, String>>{};
   final rosterNames = <int, String>{};
   for (final c in (roster['clubs'] as List)) {
     final m = c as Map<String, dynamic>;
@@ -93,10 +94,15 @@ Future<void> main(List<String> args) async {
     rosterClubs[id] = [
       for (final p in (m['players'] as List)) (p as Map)['id'].toString(),
     ];
+    rosterPlayerNames[id] = {
+      for (final p in (m['players'] as List))
+        (p as Map)['id'].toString(): ((p)['ar'] ?? p['en'] ?? '').toString(),
+    };
   }
 
   final server = await allDocs(http, db, token, 'players');
   final serverByClub = <int, List<String>>{};
+  final serverByClubName = <int, List<String>>{};
   final serverName = <String, String>{};
   for (final d in server) {
     final f = (d['fields'] as Map).cast<String, dynamic>();
@@ -104,6 +110,12 @@ Future<void> main(List<String> args) async {
     final id = textOf(f, 'player_id');
     if (clubId == null || id.isEmpty) continue;
     serverByClub.putIfAbsent(int.parse('$clubId'), () => []).add(id);
+    final nm = textOf(f, 'name_ar').isEmpty
+        ? textOf(f, 'name_en')
+        : textOf(f, 'name_ar');
+    serverByClubName
+        .putIfAbsent(int.parse('$clubId'), () => [])
+        .add(nm.trim());
     serverName[id] = textOf(f, 'name_ar').isEmpty
         ? textOf(f, 'name_en')
         : textOf(f, 'name_ar');
@@ -116,8 +128,19 @@ Future<void> main(List<String> args) async {
   for (final id in ids) {
     final rosterIds = rosterClubs[id] ?? const <String>[];
     final serverIds = serverByClub[id] ?? const <String>[];
-    final missing = rosterIds.where((p) => !serverIds.contains(p)).toList();
-    final extra = serverIds.where((p) => !rosterIds.contains(p)).toList();
+    // Names are the thing a manager recognises; ids differ between the roster
+    // file and the server, so the comparison is by name.
+    final rosterNamesHere = rosterPlayerNames[id] ?? const <String, String>{};
+    final serverNamesHere = (serverByClubName[id] ?? const <String>[])
+        .map((n) => n.trim())
+        .toSet();
+    final missing = rosterNamesHere.entries
+        .where((e) => !serverNamesHere.contains(e.value.trim()))
+        .map((e) => e.key)
+        .toList();
+    final extra = (serverByClubName[id] ?? const <String>[])
+        .where((n) => !rosterNamesHere.values.map((v) => v.trim()).contains(n.trim()))
+        .toList();
     missingTotal += missing.length;
     extraTotal += extra.length;
     final names = missing.map((p) => serverName[p] ?? p).join(' / ');
