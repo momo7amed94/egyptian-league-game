@@ -65,6 +65,26 @@ class _DesignPreviewScreenState extends State<DesignPreviewScreen> {
                 ),
                 const AppButton(label: 'معطّل'),
               ]),
+              _section('أحجام', 'Sizes'),
+              _grid(cols, [
+                AppButton(
+                  label: 'كبير',
+                  size: AppButtonSize.large,
+                  icon: Icons.play_arrow_rounded,
+                  onTap: () => _act('large'),
+                ),
+                AppButton.secondary(
+                  label: 'متوسط',
+                  size: AppButtonSize.medium,
+                  onTap: () => _act('medium'),
+                ),
+                AppButton.ghost(
+                  label: 'صغير',
+                  size: AppButtonSize.small,
+                  trailingIcon: Icons.arrow_back,
+                  onTap: () => _act('small'),
+                ),
+              ]),
               _section('أزرار أيقونات', 'Icon buttons'),
               Wrap(spacing: 12, runSpacing: 12, children: [
                 AppIconButton(

@@ -9,6 +9,7 @@ import 'package:egyptleague/core/clock.dart';
 import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/design_preview_screen.dart';
+import 'package:egyptleague/widgets/design.dart';
 
 final List<String> problems = [];
 
@@ -66,6 +67,65 @@ void main() {
           matchesGoldenFile('goldens/design/design_${entry.$1}.png'));
     });
   }
+
+  testWidgets('motion: idle, pressed, released', (t) async {
+    t.view.physicalSize = const Size(844, 390);
+    t.view.devicePixelRatio = 1.0;
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: C.bg,
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppButton(
+                    label: 'ابدأ المباراة',
+                    icon: Icons.play_arrow_rounded,
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 14),
+                  AppButton.secondary(
+                    label: 'التشكيلة',
+                    icon: Icons.groups_outlined,
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 14),
+                  AppButton.ghost(
+                    label: 'رجوع',
+                    trailingIcon: Icons.arrow_forward,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/design/motion_1_idle.png'));
+
+    // Finger down: the button compresses and its shadow settles.
+    final centre = t.getCenter(find.text('ابدأ المباراة'));
+    final g = await t.startGesture(centre);
+    await t.pump(const Duration(milliseconds: 120));
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/design/motion_2_pressed.png'));
+
+    // Finger up: it springs back.
+    await g.up();
+    await t.pump(const Duration(milliseconds: 160));
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/design/motion_3_released.png'));
+  });
 
   testWidgets('no overflow on the design page', (t) async {
     // ignore: avoid_print

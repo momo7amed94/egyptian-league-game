@@ -1,23 +1,50 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 
-/// The app's own design system: buttons, cards, chips, icon buttons and stat
-/// tiles. One place for the shape, the states and the motion, so every screen
-/// speaks the same language instead of each one drawing its own box.
+/// The app's own design system, second pass: buttons, cards, chips, icon
+/// buttons and stat tiles with depth, motion and a real answer to the finger.
 ///
-/// Colours and type stay exactly as they are (C.* and ts/numStyle); what this
-/// file adds is form: radius, depth, press feedback, loading and disabled
-/// states, and a real action behind every element.
+/// Colours and type are the approved identity, untouched (C.* and ts/numStyle).
+/// What lives here is form and behaviour: layered gradients, an inner
+/// highlight, a soft shadow that lifts and settles, a press that compresses,
+/// a ripple, hover and focus states, and loading and disabled states.
 
-const double _radius = 14;
-const double _tapHeight = 48;
+const double _r = 16;
 
-/// A button with a state for everything: normal, pressed, disabled, loading.
+enum AppButtonSize { large, medium, small }
+
+extension on AppButtonSize {
+  double get height => switch (this) {
+        AppButtonSize.large => 54,
+        AppButtonSize.medium => 48,
+        AppButtonSize.small => 40,
+      };
+  double get font => switch (this) {
+        AppButtonSize.large => 17,
+        AppButtonSize.medium => 16,
+        AppButtonSize.small => 15,
+      };
+  double get iconSize => switch (this) {
+        AppButtonSize.large => 21,
+        AppButtonSize.medium => 19,
+        AppButtonSize.small => 17,
+      };
+  EdgeInsets get padding => switch (this) {
+        AppButtonSize.large => const EdgeInsets.symmetric(horizontal: 22),
+        AppButtonSize.medium => const EdgeInsets.symmetric(horizontal: 18),
+        AppButtonSize.small => const EdgeInsets.symmetric(horizontal: 14),
+      };
+}
+
+enum AppButtonKind { primary, secondary, ghost }
+
 class AppButton extends StatefulWidget {
   final String label;
   final IconData? icon;
+  final IconData? trailingIcon;
   final VoidCallback? onTap;
   final AppButtonKind kind;
+  final AppButtonSize size;
   final bool loading;
   final bool expand;
 
@@ -25,129 +52,214 @@ class AppButton extends StatefulWidget {
     super.key,
     required this.label,
     this.icon,
+    this.trailingIcon,
     this.onTap,
     this.kind = AppButtonKind.primary,
+    this.size = AppButtonSize.medium,
     this.loading = false,
     this.expand = true,
   });
 
-  const AppButton.secondary(
-      {super.key,
-      required this.label,
-      this.icon,
-      this.onTap,
-      this.loading = false,
-      this.expand = true})
-      : kind = AppButtonKind.secondary;
+  const AppButton.secondary({
+    super.key,
+    required this.label,
+    this.icon,
+    this.trailingIcon,
+    this.onTap,
+    this.size = AppButtonSize.medium,
+    this.loading = false,
+    this.expand = true,
+  })  : kind = AppButtonKind.secondary,
+        super();
 
-  const AppButton.ghost(
-      {super.key,
-      required this.label,
-      this.icon,
-      this.onTap,
-      this.loading = false,
-      this.expand = false})
-      : kind = AppButtonKind.ghost;
+  const AppButton.ghost({
+    super.key,
+    required this.label,
+    this.icon,
+    this.trailingIcon,
+    this.onTap,
+    this.size = AppButtonSize.medium,
+    this.loading = false,
+    this.expand = false,
+  })  : kind = AppButtonKind.ghost,
+        super();
 
   @override
   State<AppButton> createState() => _AppButtonState();
 }
 
-enum AppButtonKind { primary, secondary, ghost }
-
 class _AppButtonState extends State<AppButton> {
   bool _down = false;
+  bool _hover = false;
+  bool _focus = false;
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null && !widget.loading;
-    final (bg, border, fg) = switch (widget.kind) {
+    final s = widget.size;
+
+    // The palette per kind: two gradient stops, a rim, and the text colour.
+    final (top, bottom, rim, fg) = switch (widget.kind) {
       AppButtonKind.primary => (
-          const [Color(0xFF7B33B8), Color(0xFF4B1C74)],
-          const Color(0xFF8F4BD0),
+          const Color(0xFF8B3FCB),
+          const Color(0xFF4B1C74),
+          const Color(0xFFA863E4),
           C.cream,
         ),
       AppButtonKind.secondary => (
-          const [C.surface2, C.surface2],
-          C.accentSoft.withValues(alpha: 0.55),
+          const Color(0xFF2E2440),
+          const Color(0xFF1F1A2B),
+          C.accentSoft.withValues(alpha: 0.5),
           C.cream,
         ),
       AppButtonKind.ghost => (
-          const [Colors.transparent, Colors.transparent],
+          Colors.transparent,
+          Colors.transparent,
           C.line,
           C.accentSoft,
         ),
     };
 
-    final body = AnimatedContainer(
-      duration: const Duration(milliseconds: 120),
-      height: _tapHeight,
-      padding: EdgeInsets.symmetric(horizontal: widget.kind == AppButtonKind.ghost ? 14 : 18),
-      decoration: BoxDecoration(
-        gradient: enabled && widget.kind == AppButtonKind.primary
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: _down ? [bg[1], bg[0]] : bg,
-              )
-            : (enabled ? LinearGradient(colors: [bg[0], bg[1]]) : null),
-        color: enabled
-            ? null
-            : (widget.kind == AppButtonKind.ghost ? Colors.transparent : C.surface2),
-        borderRadius: BorderRadius.circular(_radius),
-        border: Border.all(
-            color: enabled ? border : C.inputBorder, width: _down ? 2 : 1),
-        boxShadow: enabled && widget.kind == AppButtonKind.primary
-            ? [
-                BoxShadow(
-                  color: C.accent.withValues(alpha: _down ? 0.10 : 0.30),
-                  blurRadius: _down ? 4 : 14,
-                  offset: Offset(0, _down ? 1 : 5),
-                ),
-              ]
-            : null,
-      ),
-      child: Row(
-        mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (widget.loading)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: C.cream),
-            )
-          else if (widget.icon != null)
-            Icon(widget.icon,
-                size: 19, color: enabled ? fg : C.faint),
-          if (widget.loading || widget.icon != null) const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ts(
-                size: 16,
-                weight: FontWeight.w700,
-                color: enabled ? fg : C.faint,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    final pressed = _down && enabled;
+    final lit = enabled && (_hover || _focus);
 
     return Semantics(
       button: true,
       enabled: enabled,
       label: widget.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: enabled ? () => setState(() => _down = false) : null,
-        onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-        onTap: enabled ? widget.onTap : null,
-        child: widget.expand ? SizedBox(width: double.infinity, child: body) : body,
+      child: MouseRegion(
+        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onEnter: enabled ? (_) => setState(() => _hover = true) : null,
+        onExit: enabled ? (_) => setState(() => _hover = false) : null,
+        child: Focus(
+          canRequestFocus: enabled,
+          onFocusChange: (f) => setState(() => _focus = f),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+            onTapCancel: enabled ? () => setState(() => _down = false) : null,
+            onTapUp: enabled ? (_) => setState(() => _down = false) : null,
+            onTap: enabled ? widget.onTap : null,
+            child: AnimatedScale(
+              scale: pressed ? 0.94 : 1,
+              duration: const Duration(milliseconds: 90),
+              curve: Curves.easeOut,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOut,
+                height: s.height,
+                padding: s.padding,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_r),
+                  gradient: enabled && widget.kind != AppButtonKind.ghost
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: pressed
+                              ? [bottom, bottom.withValues(alpha: 0.92)]
+                              : [top, bottom],
+                        )
+                      : null,
+                  color: !enabled
+                      ? C.surface2.withValues(alpha: 0.6)
+                      : (widget.kind == AppButtonKind.ghost
+                          ? (pressed ? C.surface2 : Colors.transparent)
+                          : null),
+                  border: Border.all(
+                    color: !enabled
+                        ? C.inputBorder
+                        : (lit ? rim : rim.withValues(alpha: 0.55)),
+                    width: lit ? 1.6 : 1,
+                  ),
+                  boxShadow: enabled && widget.kind != AppButtonKind.ghost
+                      ? [
+                          // The soft drop that lifts the button off the page.
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: pressed ? 0.25 : 0.42),
+                            blurRadius: pressed ? 6 : 16,
+                            offset: Offset(0, pressed ? 1 : 7),
+                          ),
+                          // The colour glow underneath.
+                          BoxShadow(
+                            color: top.withValues(alpha: pressed ? 0.10 : (lit ? 0.38 : 0.24)),
+                            blurRadius: pressed ? 8 : 22,
+                            offset: Offset(0, pressed ? 2 : 9),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // A one-pixel highlight along the top edge: what makes a
+                    // flat fill read as a raised surface.
+                    if (enabled && widget.kind != AppButtonKind.ghost)
+                      Positioned(
+                        top: 1.5,
+                        left: _r,
+                        right: _r,
+                        child: Container(
+                          height: 1.2,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(2),
+                            gradient: LinearGradient(colors: [
+                              Colors.white.withValues(alpha: 0.0),
+                              Colors.white.withValues(alpha: pressed ? 0.10 : 0.30),
+                              Colors.white.withValues(alpha: 0.0),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    Row(
+                      mainAxisSize:
+                          widget.expand ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.loading)
+                          SizedBox(
+                            width: s.iconSize,
+                            height: s.iconSize,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: fg.withValues(alpha: 0.9),
+                            ),
+                          )
+                        else if (widget.icon != null)
+                          Icon(widget.icon,
+                              size: s.iconSize,
+                              color: enabled ? fg : C.faint),
+                        if (widget.loading || widget.icon != null)
+                          const SizedBox(width: 9),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(
+                              size: s.font,
+                              weight: FontWeight.w700,
+                              color: enabled
+                                  ? (widget.loading
+                                      ? fg.withValues(alpha: 0.75)
+                                      : fg)
+                                  : C.faint,
+                            ),
+                          ),
+                        ),
+                        if (widget.trailingIcon != null) ...[
+                          const SizedBox(width: 8),
+                          Icon(widget.trailingIcon,
+                              size: s.iconSize,
+                              color: enabled ? fg.withValues(alpha: 0.9) : C.faint),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -160,6 +272,7 @@ class AppIconButton extends StatefulWidget {
   final String? tooltip;
   final double size;
   final bool filled;
+  final bool selected;
 
   const AppIconButton({
     super.key,
@@ -168,6 +281,7 @@ class AppIconButton extends StatefulWidget {
     this.tooltip,
     this.size = 44,
     this.filled = true,
+    this.selected = false,
   });
 
   @override
@@ -176,46 +290,74 @@ class AppIconButton extends StatefulWidget {
 
 class _AppIconButtonState extends State<AppIconButton> {
   bool _down = false;
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    final btn = AnimatedContainer(
-      duration: const Duration(milliseconds: 110),
-      width: widget.size,
-      height: widget.size,
-      decoration: BoxDecoration(
-        color: widget.filled
-            ? (enabled ? C.surface2 : C.surface)
-            : Colors.transparent,
-        shape: BoxShape.circle,
-        border: Border.all(
-            color: _down ? C.accent : (enabled ? C.line : C.inputBorder)),
-      ),
-      child: Icon(widget.icon,
-          size: widget.size * 0.45, color: enabled ? C.cream : C.faint),
-    );
+    final active = widget.selected || _hover;
     return Tooltip(
       message: widget.tooltip ?? '',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: enabled ? () => setState(() => _down = false) : null,
-        onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-        onTap: widget.onTap,
-        child: btn,
+      child: MouseRegion(
+        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onEnter: enabled ? (_) => setState(() => _hover = true) : null,
+        onExit: enabled ? (_) => setState(() => _hover = false) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+          onTapCancel: enabled ? () => setState(() => _down = false) : null,
+          onTapUp: enabled ? (_) => setState(() => _down = false) : null,
+          onTap: widget.onTap,
+          child: AnimatedScale(
+            scale: _down ? 0.92 : 1,
+            duration: const Duration(milliseconds: 90),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: widget.filled && enabled
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF2E2440), Color(0xFF1D1828)],
+                      )
+                    : null,
+                color: !widget.filled ? Colors.transparent : null,
+                border: Border.all(
+                  color: !enabled
+                      ? C.inputBorder
+                      : (active ? C.accent : C.line),
+                  width: active ? 1.6 : 1,
+                ),
+                boxShadow: enabled && widget.filled
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: _down ? 0.2 : 0.35),
+                          blurRadius: _down ? 4 : 10,
+                          offset: Offset(0, _down ? 1 : 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(widget.icon,
+                  size: widget.size * 0.45,
+                  color: enabled ? (active ? C.accentSoft : C.cream) : C.faint),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// A card: the container everything else sits in. Tappable cards answer the
-/// press, so a card that looks interactive always is.
+/// A card: the surface everything else sits on. A tappable card lifts on
+/// hover, compresses on press, and answers with a rim.
 class AppCard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
-  final Color? tint;
   final bool selected;
 
   const AppCard({
@@ -223,7 +365,6 @@ class AppCard extends StatefulWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(14),
-    this.tint,
     this.selected = false,
   });
 
@@ -233,38 +374,65 @@ class AppCard extends StatefulWidget {
 
 class _AppCardState extends State<AppCard> {
   bool _down = false;
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown:
-          widget.onTap == null ? null : (_) => setState(() => _down = true),
-      onTapCancel:
-          widget.onTap == null ? null : () => setState(() => _down = false),
-      onTapUp: widget.onTap == null ? null : (_) => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: widget.padding,
-        decoration: BoxDecoration(
-          color: widget.tint ?? C.surface.withValues(alpha: _down ? 0.75 : 0.92),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: widget.selected
-                ? C.accent
-                : (_down ? C.accentSoft : C.line),
-            width: widget.selected ? 1.5 : 1,
+    final tappable = widget.onTap != null;
+    return MouseRegion(
+      cursor: tappable ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onEnter: tappable ? (_) => setState(() => _hover = true) : null,
+      onExit: tappable ? (_) => setState(() => _hover = false) : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: tappable ? (_) => setState(() => _down = true) : null,
+        onTapCancel: tappable ? () => setState(() => _down = false) : null,
+        onTapUp: tappable ? (_) => setState(() => _down = false) : null,
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.985 : 1,
+          duration: const Duration(milliseconds: 100),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: widget.padding,
+            transform: Matrix4.translationValues(0, _hover && !_down ? -1.5 : 0, 0),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF211B2C), Color(0xFF191521)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: widget.selected
+                    ? C.accent
+                    : (_hover || _down ? C.accentSoft : C.line),
+                width: widget.selected ? 1.6 : 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: _down ? 0.2 : 0.3),
+                  blurRadius: _down ? 6 : 14,
+                  offset: Offset(0, _down ? 1 : 6),
+                ),
+                if (widget.selected)
+                  BoxShadow(
+                    color: C.accent.withValues(alpha: 0.30),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+              ],
+            ),
+            child: widget.child,
           ),
         ),
-        child: widget.child,
       ),
     );
   }
 }
 
-/// A small pill: filters, tags, status.
-class AppChip extends StatelessWidget {
+/// A pill: filters, tags, status. Selection animates instead of jumping.
+class AppChip extends StatefulWidget {
   final String label;
   final bool selected;
   final VoidCallback? onTap;
@@ -279,38 +447,70 @@ class AppChip extends StatelessWidget {
   });
 
   @override
+  State<AppChip> createState() => _AppChipState();
+}
+
+class _AppChipState extends State<AppChip> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
-    final active = selected;
+    final active = widget.selected;
     return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? C.accent.withValues(alpha: 0.22) : C.surface2,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: active ? C.accent : C.line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 15, color: active ? C.accentSoft : C.muted),
-              const SizedBox(width: 6),
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _down ? 0.95 : 1,
+        duration: const Duration(milliseconds: 90),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: active
+                ? LinearGradient(colors: [
+                    C.accent.withValues(alpha: 0.55),
+                    C.accent.withValues(alpha: 0.22),
+                  ])
+                : null,
+            color: active ? null : C.surface2,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+                color: active ? C.accent : C.line, width: active ? 1.5 : 1),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: C.accent.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon,
+                    size: 15, color: active ? C.cream : C.muted),
+                const SizedBox(width: 6),
+              ],
+              Text(widget.label,
+                  style: ts(
+                      size: 15,
+                      weight: active ? FontWeight.w700 : FontWeight.w400,
+                      color: active ? C.cream : C.muted)),
             ],
-            Text(label,
-                style: ts(
-                    size: 15,
-                    weight: active ? FontWeight.w700 : FontWeight.w400,
-                    color: active ? C.accentSoft : C.cream)),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// One number with its name: the tile every stat screen is built from.
+/// One number with its name. A new value slides in instead of blinking.
 class StatTile extends StatelessWidget {
   final String label;
   final String value;
@@ -333,13 +533,22 @@ class StatTile extends StatelessWidget {
         children: [
           if (icon != null) ...[
             Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: (accent ?? C.accent).withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(10),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    (accent ?? C.accent).withValues(alpha: 0.35),
+                    (accent ?? C.accent).withValues(alpha: 0.12),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                    color: (accent ?? C.accent).withValues(alpha: 0.5)),
               ),
-              child: Icon(icon, size: 18, color: accent ?? C.accentSoft),
+              child: Icon(icon, size: 19, color: accent ?? C.accentSoft),
             ),
             const SizedBox(width: 10),
           ],
@@ -354,10 +563,23 @@ class StatTile extends StatelessWidget {
                     style: ts(
                         size: 15, weight: FontWeight.w400, color: C.muted)),
                 const SizedBox(height: 2),
-                Text(value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: numStyle(size: 19, weight: FontWeight.w800)),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                              begin: const Offset(0, 0.35), end: Offset.zero)
+                          .animate(anim),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(value,
+                      key: ValueKey(value),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: numStyle(size: 19, weight: FontWeight.w800)),
+                ),
               ],
             ),
           ),
