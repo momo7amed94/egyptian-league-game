@@ -953,7 +953,9 @@ class FormationScreen extends StatelessWidget {
               ),
             ),
             Flexible(
-              child: ListView.builder(
+              child: Scrollbar(
+                thumbVisibility: true,
+                child: ListView.builder(
                 shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 itemCount: pool.length,
@@ -1102,6 +1104,7 @@ class FormationScreen extends StatelessWidget {
                     ),
                   );
                 },
+              ),
               ),
             ),
           ],

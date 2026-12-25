@@ -627,7 +627,7 @@ class _SquadScreenState extends State<SquadScreen> {
           });
         return SafeArea(
           child: SizedBox(
-            height: 320,
+            height: R.sheetMaxHeight(context),
             child: Column(
               children: [
                 Padding(
@@ -636,6 +636,11 @@ class _SquadScreenState extends State<SquadScreen> {
                     children: [
                       Text(S.t(slot.labelAr, slot.labelEn),
                           style: ts(size: 18, weight: FontWeight.w700)),
+                      const SizedBox(width: 8),
+                      Text(S.t('${pool.length} لاعب متاح',
+                              '${pool.length} available'),
+                          style:
+                              ts(size: 15, weight: FontWeight.w400, color: C.muted)),
                       const Spacer(),
                       TextButton(
                         onPressed: () => Navigator.of(ctx).pop(),
@@ -649,7 +654,9 @@ class _SquadScreenState extends State<SquadScreen> {
                   ),
                 ),
                 Expanded(
-                  child: ListView.builder(
+                  child: Scrollbar(
+                    thumbVisibility: true,
+                    child: ListView.builder(
                     itemCount: pool.length,
                     itemBuilder: (c, i) {
                       final p = pool[i];
@@ -707,6 +714,7 @@ class _SquadScreenState extends State<SquadScreen> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
               ],
