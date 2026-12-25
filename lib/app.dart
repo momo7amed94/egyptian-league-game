@@ -41,6 +41,7 @@ import 'features/extra/league_chat_screen.dart';
 import 'features/extra/records_screen.dart';
 import 'features/extra/season_xi_screen.dart';
 import 'features/extra/store_screen.dart';
+import 'features/extra/design_preview_screen.dart';
 import 'features/extra/messages_screen.dart';
 import 'features/extra/notifications_screen.dart';
 import 'widgets/app_menu.dart';
@@ -113,6 +114,8 @@ Widget _demoHome(AppState s) {
       return const LoginScreen();
     case 'clubs':
       return const ClubPickScreen();
+    case 'design':
+      return const DesignPreviewScreen();
     case 'team':
       return const AppShell(initialTab: 2);
     case 'matches':
