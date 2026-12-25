@@ -77,3 +77,6 @@ ui-debug.log
 
 # Golden screenshots are generated on demand for review
 test/goldens/
+
+# golden failure artefacts
+test/failures/
