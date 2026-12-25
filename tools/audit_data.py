@@ -68,16 +68,42 @@ for c in clubs:
     if bad_name:
         problems.append(f"{c['ar']}: non-Arabic name {bad_name[0]}")
 
-dups = {n: cs for n, cs in by_name.items() if n and len(cs) > 1}
-for n, cs in dups.items():
-    problems.append(f"duplicate player {n}: {' / '.join(cs)}")
+# A player listed in two clubs is a real duplicate only when it is the same
+# athlete; two clubs can each field a different player with the same name.
+import re as _re
+def _aid(u):
+    m = _re.search(r'Athletes/(\d+)', u or '')
+    return m.group(1) if m else None
+by_athlete = defaultdict(list)
+for c in clubs:
+    seen_here = defaultdict(int)
+    for p in c['players']:
+        a = _aid(p.get('photo'))
+        if a:
+            by_athlete[a].append(c['ar'])
+        seen_here[p.get('ar', '').strip()] += 1
+    for n, k in seen_here.items():
+        if k > 1:
+            # two different athletes can share a name; only the same athlete
+            # twice in one squad is a real duplicate
+            ids_here = {_aid(p.get('photo')) for p in c['players']
+                        if p.get('ar', '').strip() == n and _aid(p.get('photo'))}
+            if len(ids_here) < k:
+                problems.append(f"{c['ar']}: the same name appears {k} times ({n})")
+dups = {a: cs for a, cs in by_athlete.items() if len(set(cs)) > 1}
+for a, cs in dups.items():
+    problems.append(f"the same athlete is in two clubs: {' / '.join(sorted(set(cs)))}")
+same_name = {n: cs for n, cs in by_name.items() if n and len(cs) > 1}
+estimated = sum(1 for c in clubs for p in c['players'] if p.get('ratingSource') == 'estimated')
 
 print()
 print(f"clubs: {len(clubs)}")
 print(f"players: {totals['players']}")
 print(f"with photo: {totals['photo']}  without: {totals['players']-totals['photo']}")
 print(f"non-Arabic names: {totals['bad']}")
-print(f"duplicated players: {len(dups)}")
+print(f"duplicated players (same athlete): {len(dups)}")
+print(f"same name in two clubs (different athletes): {len(same_name)}")
+print(f"estimated ratings: {estimated}")
 print()
 if problems:
     print(f"{len(problems)} problems:")

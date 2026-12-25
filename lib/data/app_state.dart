@@ -2694,13 +2694,13 @@ class AppState extends ChangeNotifier {
   /// one: Mohamed, 22 December 2026 — ٣ أيام إعداد في بداية كل موسم.
   int get currentPrepDays => prepDays;
 
-  /// The real Egyptian Premier League shape: one single round of 21 rounds
-  /// for 21 clubs (one club rests each round), then the table splits into a
-  /// championship group (1-7, seven more rounds) and a relegation group
-  /// (8-21, thirteen more rounds). Points carry into the group.
-  static const int phaseOneRounds = 21;
+  /// The real Egyptian Premier League shape: one single round of 19 rounds
+  /// for the 20 clubs, then the table splits into a championship group
+  /// (1-7, seven more rounds with a bye each) and a relegation group
+  /// (8-20, thirteen more rounds). Points carry into the group.
+  static const int phaseOneRounds = 19;
   static const int championshipSize = 7;
-  static const int leagueRounds = 34; // 21 + 13, the longest path
+  static const int leagueRounds = 32; // 19 + 13, the longest path
 
   int get maxRoundNo => schedule.isEmpty
       ? leagueRounds
@@ -2709,14 +2709,14 @@ class AppState extends ChangeNotifier {
   /// The nine days the Egypt Cup owns: two legs for each of the four rounds
   /// before the final, then the final itself. They come after the league and
   /// carry no league round.
-  static const List<int> cupLegDays = [35, 36, 37, 38, 39, 40, 41, 42];
-  static const int cupFinalDay = 43;
-  static const List<int> cupDays = [35, 36, 37, 38, 39, 40, 41, 42, 43];
-  static const int superCupDay = 44;
-  static const int seasonDays = 44;
+  static const List<int> cupLegDays = [33, 34, 35, 36, 37, 38, 39, 40];
+  static const int cupFinalDay = 41;
+  static const List<int> cupDays = [33, 34, 35, 36, 37, 38, 39, 40, 41];
+  static const int superCupDay = 42;
+  static const int seasonDays = 42;
 
   /// League rounds run on consecutive days from day 1, with no cup day in
-  /// between: round 1 is day 1 and round 34 is day 34.
+  /// between: round 1 is day 1 and round 32 is day 32.
   int dayOfRound(int round) => round;
 
   /// 1 on the first day of the season, counting real calendar days.
@@ -3137,9 +3137,9 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// The Egyptian Premier League split: after the single round (21 rounds for
-  /// 21 clubs, one bye each) the table breaks into a championship group (1-7)
-  /// and a relegation group (8-21). Each group then plays a single round inside
+  /// The Egyptian Premier League split: after the single round (19 rounds for
+  /// the 20 clubs) the table breaks into a championship group (1-7)
+  /// and a relegation group (8-20). Each group then plays a single round inside
   /// itself — seven rounds for the top seven, thirteen for the other fourteen —
   /// and the points from the first phase carry into the group table.
   void _buildSplit() {

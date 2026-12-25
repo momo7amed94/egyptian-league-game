@@ -80,7 +80,7 @@ void main() {
     await s.loadDemo();
     final c = s.club!;
     s.currentRound = 1;
-    // the bye is still there, just later in the season
+    // twenty clubs: every side plays every first-phase round
     final rounds = s.schedule.map((f) => f.round).toSet().toList()..sort();
     var rests = 0;
     for (final r in rounds) {
@@ -88,7 +88,7 @@ void main() {
           f.round == r && (f.homeId == c.id || f.awayId == c.id));
       if (!plays) rests++;
     }
-    expect(rests, 1, reason: 'a single round of 21 clubs gives every side one rest day');
+    expect(rests, 0, reason: 'twenty clubs fill every round, so no side rests in the first phase');
   });
 
   test('a generated foreign signing is priced like the league', () async {

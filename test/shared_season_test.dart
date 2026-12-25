@@ -24,7 +24,7 @@ void main() {
     expect(SeasonCloud.I.roundFor(start), 21);
     // the same fixtures for everybody: the schedule does not depend on the club
     final a = s.schedule.map((f) => f.id).toList();
-    expect(a.length, 210);
+    expect(a.length, 190);
     expect(a.first, s.schedule.first.id);
   });
 }

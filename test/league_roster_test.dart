@@ -14,8 +14,8 @@ void main() {
   test('an empty server still shows the whole league', () {
     final roster = _roster();
     final merged = mergeLeague(const LeagueData(season: '2026/2027', clubs: []), roster);
-    expect(merged.clubs.length, 21);
-    expect(merged.clubs.map((c) => c.ar).toSet().length, 21);
+    expect(merged.clubs.length, 20);
+    expect(merged.clubs.map((c) => c.ar).toSet().length, 20);
     expect(merged.clubs.every((c) => c.players.isNotEmpty), isTrue);
   });
 
@@ -31,7 +31,7 @@ void main() {
       LeagueData(season: '2026/2027', clubs: [claimed]),
       roster,
     );
-    expect(merged.clubs.length, 21);
+    expect(merged.clubs.length, 20);
     expect(
       merged.clubs.firstWhere((c) => c.id == claimed.id).players.isNotEmpty,
       isTrue,
@@ -51,6 +51,6 @@ void main() {
       roster,
     );
     expect(merged.clubs.firstWhere((c) => c.id == fromServer.id).ar, 'اسم من السيرفر');
-    expect(merged.clubs.length, 21);
+    expect(merged.clubs.length, 20);
   });
 }

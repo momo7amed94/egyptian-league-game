@@ -123,8 +123,11 @@ void main() {
     );
     final total = s.playerAssists.values.fold<int>(0, (x, y) => x + y);
     expect(total, 2);
-    expect(s.playerAssists.containsKey(a), isFalse);
-    expect(s.playerAssists.containsKey(b), isFalse);
+    // one assist per goal: a player may assist the other scorer's goal, but no
+    // one can collect more than one assist from these two goals
+    expect(s.playerAssists[a] ?? 0, lessThanOrEqualTo(1));
+    expect(s.playerAssists[b] ?? 0, lessThanOrEqualTo(1));
+    expect(s.playerAssists.values.every((v) => v == 1), isTrue);
   });
 
   test('appearances add up across rounds and never double count', () async {

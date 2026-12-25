@@ -10,12 +10,12 @@ void main() {
       final s = AppState.I;
       await s.loadDemo();
       final first = s.tiesForRound(0);
-      expect(first, hasLength(5));
+      expect(first, hasLength(4));
       final ids = {
         for (final t in first) ...[t.homeId, t.awayId],
       };
-      expect(ids, hasLength(10));
-      expect(s.openingCupByes, hasLength(11));
+      expect(ids, hasLength(8));
+      expect(s.openingCupByes, hasLength(12));
       expect(ids.intersection(s.openingCupByes.toSet()), isEmpty);
       expect({...ids, ...s.openingCupByes}, s.clubs.map((c) => c.id).toSet());
       expect(
@@ -25,7 +25,7 @@ void main() {
       );
 
       // play the whole season so every cup round is simulated
-      for (var r = 1; r <= 21; r++) {
+      for (var r = 1; r <= 19; r++) {
         s.currentRound = r;
         s.seasonStart = DateTime.now().subtract(
           Duration(days: AppState.prepDays + r + 1),
@@ -35,7 +35,7 @@ void main() {
         s.syncToNow();
       }
       // The cup lives on separate days after the league.
-      for (final day in [36, 38, 40, 42, AppState.cupFinalDay]) {
+      for (final day in [34, 36, 38, 40, AppState.cupFinalDay]) {
         s.seasonStart = DateTime.now().subtract(Duration(days: day - 1));
         s.lastPlayedDay = null;
         s.fillLineupByPosition();

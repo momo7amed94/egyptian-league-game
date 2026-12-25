@@ -22,9 +22,9 @@ void main() {
 
   test('schedule and table generate', () {
     final s = AppState.I;
-    expect(s.clubs.length, 21);
+    expect(s.clubs.length, 20);
     expect(s.schedule.isNotEmpty, true);
-    expect(s.table.length, 21);
+    expect(s.table.length, 20);
     expect(s.table.every((r) => r.played >= 0), isTrue);
   });
 

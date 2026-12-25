@@ -48,7 +48,7 @@ void main() {
 
   test('every club in the league offers each line on its own', () {
     final s = AppState.I;
-    expect(s.clubs.length, 21);
+    expect(s.clubs.length, 20);
     final rows = <String>[];
     for (final club in s.clubs) {
       final counts = <String, int>{};
