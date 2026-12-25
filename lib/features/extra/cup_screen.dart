@@ -36,7 +36,8 @@ class _CupScreenState extends State<CupScreen> {
                 ScreenHeader(
                   title: S.t('كأس مصر', 'Egypt Cup'),
                   subtitleWidget: s.cupChampionId == null
-                      ? Text(S.t('خروج المغلوب · 32 نادي', 'Knockout · 32 clubs'),
+                      ? Text(S.t('خروج المغلوب · ${s.clubs.length} نادي',
+                            'Knockout · ${s.clubs.length} clubs'),
                           style: ts(
                               size: 15,
                               weight: FontWeight.w400,
