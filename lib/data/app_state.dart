@@ -375,7 +375,8 @@ class AppState extends ChangeNotifier {
   /// Cup rounds land every four league rounds.
   void _syncCup() {
     while (cupRound < 5) {
-      final due = cupRound < 4 ? cupLegDays[cupRound * 2 + 1] : cupFinalDay;
+      final due =
+          cupRound < cupRoundDueDays.length ? cupRoundDueDays[cupRound] : cupFinalDay;
       if (seasonDay < due) break;
       if (!_simulateCupRound(cupRound)) break;
       cupRound++;
@@ -2694,30 +2695,50 @@ class AppState extends ChangeNotifier {
   /// one: Mohamed, 22 December 2026 — ٣ أيام إعداد في بداية كل موسم.
   int get currentPrepDays => prepDays;
 
-  /// The real Egyptian Premier League shape: one single round of 19 rounds
-  /// for the 20 clubs, then the table splits into a championship group
-  /// (1-7, seven more rounds with a bye each) and a relegation group
-  /// (8-20, thirteen more rounds). Points carry into the group.
+  /// The Egyptian Premier League shape the owner locked on 25 December 2026:
+  /// one single round of 19 rounds for the 20 clubs, then the table splits
+  /// into a championship group (1-7) and a relegation group (8-20), and each
+  /// group plays home and away inside itself — 14 rounds for the top seven,
+  /// 26 for the other thirteen. 45 rounds, 388 matches.
   static const int phaseOneRounds = 19;
   static const int championshipSize = 7;
-  static const int leagueRounds = 32; // 19 + 13, the longest path
+  static const int leagueRounds = 45; // 19 + 26, the longest path
 
   int get maxRoundNo => schedule.isEmpty
       ? leagueRounds
       : schedule.map((f) => f.round).reduce(max);
 
-  /// The nine days the Egypt Cup owns: two legs for each of the four rounds
-  /// before the final, then the final itself. They come after the league and
-  /// carry no league round.
-  static const List<int> cupLegDays = [33, 34, 35, 36, 37, 38, 39, 40];
-  static const int cupFinalDay = 41;
-  static const List<int> cupDays = [33, 34, 35, 36, 37, 38, 39, 40, 41];
-  static const int superCupDay = 42;
-  static const int seasonDays = 42;
+  /// A cup round lands after every nine league rounds: the preliminary round
+  /// after round 9, the round of sixteen after 18, the quarter-final after 27,
+  /// the semi-final after 36. Each round owns three days — first leg, a rest
+  /// day, the second leg — and a cup day carries no league round. The final
+  /// comes after the last league round and the super cup closes the season.
+  static const List<int> cupBlockAfterRounds = [9, 18, 27, 36];
+  static const List<int> cupLegDays = [
+    10, 11, 12, // preliminary round
+    22, 23, 24, // round of sixteen
+    34, 35, 36, // quarter-final
+    46, 47, 48, // semi-final
+  ];
+  /// The day a cup round is played out: the second leg.
+  static const List<int> cupRoundDueDays = [12, 24, 36, 48];
+  static const int cupFinalDay = 58;
+  static const List<int> cupDays = [
+    10, 11, 12, 22, 23, 24, 34, 35, 36, 46, 47, 48, 58,
+  ];
+  static const int superCupDay = 59;
+  static const int seasonDays = 59;
 
-  /// League rounds run on consecutive days from day 1, with no cup day in
-  /// between: round 1 is day 1 and round 32 is day 32.
-  int dayOfRound(int round) => round;
+  /// League rounds run on the days no cup day owns, so a cup block pushes the
+  /// league three days later: round 1 is day 1, round 10 is day 13, and round
+  /// 45 is day 57.
+  int dayOfRound(int round) {
+    var day = round;
+    for (final r in cupBlockAfterRounds) {
+      if (round > r) day += 3;
+    }
+    return day;
+  }
 
   /// 1 on the first day of the season, counting real calendar days.
   int get seasonDay {
@@ -2752,11 +2773,17 @@ class AppState extends ChangeNotifier {
       'Quarter-final',
       'Semi-final',
     ];
-    for (var d = 1; d <= seasonDays; d++) {
-      if (d <= prepDays) {
-        out.add((d, 'إعداد', 'Pre-season'));
+    final byDay = <int, int>{
+      for (var round = 1; round <= leagueRounds; round++) dayOfRound(round): round,
+    };
+    // the season proper is [seasonDays] days; the preparation days sit before
+    // it, so the calendar runs prepDays + seasonDays long
+    for (var i = 1; i <= prepDays + seasonDays; i++) {
+      if (i <= prepDays) {
+        out.add((i, 'إعداد', 'Pre-season'));
         continue;
       }
+      final d = i - prepDays;
       if (d == superCupDay) {
         out.add((d, 'السوبر المصري', 'Egyptian Super Cup'));
         continue;
@@ -2767,8 +2794,14 @@ class AppState extends ChangeNotifier {
       }
       final leg = cupLegDays.indexOf(d);
       if (leg >= 0) {
-        final round = leg ~/ 2;
-        final second = leg.isOdd;
+        // three days a round: first leg, a rest day, the second leg
+        final round = leg ~/ 3;
+        final step = leg % 3;
+        if (step == 1) {
+          out.add((d, 'كأس مصر · راحة', 'Egypt Cup · Rest day'));
+          continue;
+        }
+        final second = step == 2;
         out.add((
           d,
           'كأس مصر · ${_cupRoundNames[round]}${second ? ' (الإياب)' : ' (الذهاب)'}',
@@ -2776,7 +2809,7 @@ class AppState extends ChangeNotifier {
         ));
         continue;
       }
-      final r = d - prepDays;
+      final r = byDay[d] ?? 0;
       if (r >= 1 && r <= leagueRounds) {
         if (r <= phaseOneRounds) {
           out.add((d, 'الجولة $r', 'Round $r'));
@@ -3148,12 +3181,22 @@ class AppState extends ChangeNotifier {
     if (t.length < phaseOneRounds) return;
     champGroup = t.take(championshipSize).map((r) => r.clubId).toList();
     relGroup = t.skip(championshipSize).map((r) => r.clubId).toList();
-    for (final f in generateSchedule(champGroup, seed: 707070)) {
-      schedule.add(Fixture(f.round + phaseOneRounds, f.homeId, f.awayId));
+    // home and away inside the group: the reversed fixtures follow the first
+    // set, so the top seven play 14 rounds and the other thirteen 26
+    void addGroup(List<int> ids, int seed) {
+      final first = generateSchedule(ids, seed: seed);
+      final rounds = first.map((f) => f.round).reduce(max);
+      for (final f in first) {
+        schedule.add(Fixture(f.round + phaseOneRounds, f.homeId, f.awayId));
+      }
+      for (final f in first) {
+        schedule.add(Fixture(
+            f.round + rounds + phaseOneRounds, f.awayId, f.homeId));
+      }
     }
-    for (final f in generateSchedule(relGroup, seed: 808080)) {
-      schedule.add(Fixture(f.round + phaseOneRounds, f.homeId, f.awayId));
-    }
+
+    addGroup(champGroup, 707070);
+    addGroup(relGroup, 808080);
     schedule.sort((a, b) => a.round.compareTo(b.round));
   }
 

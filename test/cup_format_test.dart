@@ -30,7 +30,7 @@ void main() {
 
     // no cup day carries a league round
     for (final d in AppState.cupDays) {
-      final label = s.calendarDays[d - 1].$2;
+      final label = s.calendarDays[AppState.prepDays + d - 1].$2;
       expect(label.contains('الجولة'), isFalse,
           reason: 'day $d belongs to the cup only');
     }
