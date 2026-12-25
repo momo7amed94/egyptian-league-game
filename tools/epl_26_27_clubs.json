@@ -1,0 +1,27 @@
+{
+  "source": "https://webws.365scores.com/web/standings/?appTypeId=5&langId=1&competitions=552",
+  "competition": {"id": 552, "name": "Premier League", "countryId": 131, "seasonNum": 74},
+  "fetched_at": "2026-12-25",
+  "clubs": [
+    {"pos": 1, "id365": 22143, "en": "Pyramids", "ar": "بيراميدز"},
+    {"pos": 2, "id365": 8200, "en": "Al Ahly SC", "ar": "الأهلي"},
+    {"pos": 3, "id365": 8201, "en": "Zamalek SC", "ar": "الزمالك"},
+    {"pos": 4, "id365": 8312, "en": "Al Ittehad", "ar": "الاتحاد السكندري"},
+    {"pos": 5, "id365": 50882, "en": "Ceramica Cleopatra", "ar": "سيراميكا كليوباترا"},
+    {"pos": 6, "id365": 50877, "en": "Modern Sport FC", "ar": "مودرن سبورت"},
+    {"pos": 7, "id365": 29732, "en": "Zed FC", "ar": "زد"},
+    {"pos": 8, "id365": 8303, "en": "Al Masry", "ar": "المصري"},
+    {"pos": 9, "id365": 8300, "en": "ENPPI", "ar": "إنبي"},
+    {"pos": 10, "id365": 8310, "en": "Al Mokawloon Al Arab", "ar": "المقاولون العرب"},
+    {"pos": 11, "id365": 50527, "en": "National Bank Of Egypt", "ar": "البنك الأهلي"},
+    {"pos": 12, "id365": 8309, "en": "Smouha", "ar": "سموحة"},
+    {"pos": 13, "id365": 8610, "en": "Ghazl El-Mehalla", "ar": "غزل المحلة"},
+    {"pos": 14, "id365": 8311, "en": "Wadi Degla", "ar": "وادي دجلة"},
+    {"pos": 15, "id365": 12252, "en": "El Qanah FC", "ar": "القناة"},
+    {"pos": 16, "id365": 8306, "en": "El Geish", "ar": "طلائع الجيش"},
+    {"pos": 17, "id365": 19480, "en": "Abo Qir Semad", "ar": "أبو قير للأسمدة"},
+    {"pos": 18, "id365": 8302, "en": "Petrojet", "ar": "بتروجت"},
+    {"pos": 19, "id365": 12254, "en": "Petrol Asyut", "ar": "بترول أسيوط"},
+    {"pos": 20, "id365": 8308, "en": "El Gounah", "ar": "الجونة"}
+  ]
+}
