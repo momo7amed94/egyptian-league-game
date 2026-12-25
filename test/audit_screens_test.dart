@@ -59,8 +59,41 @@ Widget _wrap(Widget child) => MaterialApp(
   home: Directionality(textDirection: TextDirection.rtl, child: child),
 );
 
-/// Screens that threw while laying out at 844x390.
+/// Screens that threw while laying out. Every screen is checked at the three
+/// device families the app is built for, so a phone-only layout cannot pass.
 final List<String> auditProblems = [];
+Size _size = const Size(844, 390);
+String _sizeName = '844x390';
+const _sizes = <(String, Size)>[
+  ('844x390', Size(844, 390)),    // phone, landscape
+  ('1280x800', Size(1280, 800)),  // tablet, landscape
+  ('1600x900', Size(1600, 900)),  // web window
+];
+
+/// Decodes every image on screen before the frame is taken, so a golden shows
+/// the club crest and the player photo the phone shows — not an empty circle.
+Future<void> settleImages(WidgetTester t) async {
+  // Two passes: a list can build more children after the first decode, and
+  // those images need a frame of their own before the frame is captured.
+  for (var pass = 0; pass < 2; pass++) {
+    await t.pump(const Duration(milliseconds: 120));
+    await _decodeImages(t);
+  }
+  await t.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _decodeImages(WidgetTester t) async {
+  await t.runAsync(() async {
+    for (final e in find.byType(Image).evaluate()) {
+      final w = e.widget as Image;
+      try {
+        await precacheImage(w.image, e);
+      } catch (_) {
+        // A missing file falls back to the widget's own placeholder.
+      }
+    }
+  });
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,7 +131,7 @@ void main() {
   });
 
   Future<void> shot(WidgetTester t, String name, Widget screen) async {
-    t.view.physicalSize = const Size(844, 390);
+    t.view.physicalSize = _size;
     t.view.devicePixelRatio = 1.0;
     // A fresh key every time: without it Flutter reuses the previous State and
     // the next screen keeps the old tab.
@@ -115,12 +148,16 @@ void main() {
         print('STUDIO_ERR ${err.toString()}');
       }
     }
+    await settleImages(t);
     await expectLater(
         find.byWidgetPredicate((w) => w.runtimeType == screen.runtimeType),
-        matchesGoldenFile('goldens/audit/${name}_844x390.png'));
+        matchesGoldenFile('goldens/audit/${name}_$_sizeName.png'));
   }
 
-  testWidgets('audit: all screens at 844x390', (t) async {
+  testWidgets('audit: all screens at phone, tablet and web sizes', (t) async {
+    for (final entry in _sizes) {
+    _sizeName = entry.$1;
+    _size = entry.$2;
     final s = AppState.I;
     final me = s.club!;
     final other = s.clubs.firstWhere((c) => c.id != me.id);
@@ -197,6 +234,7 @@ void main() {
         ),
       );
     }
+    }
     // ignore: avoid_print
     print('AUDIT_PROBLEMS: ${auditProblems.length}');
     for (final p in auditProblems) {
@@ -208,6 +246,6 @@ void main() {
     // fix (1 logical pixel in the match studio at 844x390).
     final unexplained = auditProblems;
     expect(unexplained, isEmpty,
-        reason: 'screens overflow at 844x390: $unexplained');
+        reason: 'screens overflow at phone, tablet or web size: $unexplained');
   });
 }

@@ -85,4 +85,4 @@ String rewardsReadyAr(int n) {
 
 /// The version the settings screen shows. `test/version_test.dart` keeps it
 /// equal to the `version:` line in pubspec.yaml, so it can never drift again.
-const String appVersion = '1.9.1+22';
+const String appVersion = '1.9.2+23';

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../core/responsive.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
 import '../../data/formations.dart';
@@ -181,6 +182,7 @@ class _SquadScreenState extends State<SquadScreen> {
       child: Align(
         alignment: Alignment(slot.x * 2 - 1, slot.y * 2 - 1),
         child: GestureDetector(
+          key: ValueKey('slot-tile-${slot.key}'),
           behavior: HitTestBehavior.opaque,
           onTap: () => _pick(context, slot),
           child: Column(
@@ -606,6 +608,11 @@ class _SquadScreenState extends State<SquadScreen> {
     final club = s.club!;
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       backgroundColor: C.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/responsive.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../data/season_cloud.dart';
 import '../../widgets/common.dart';
+import '../../widgets/sheet_frame.dart';
 
 class ClubPickScreen extends StatefulWidget {
   const ClubPickScreen({super.key});
@@ -139,6 +141,7 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
           : C.surface.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
+        key: ValueKey('club-tile-${c.id}'),
         borderRadius: BorderRadius.circular(18),
         onTap: taken ? null : () => _confirm(c),
         child: Container(
@@ -196,17 +199,19 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
   void _confirm(Club c) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: C.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 26),
-        child: Column(
+      // The body scrolls when the screen is short; the confirm button is
+      // pinned below it, so a landscape phone can always reach it.
+      builder: (ctx) => SheetFrame(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClubBadge(club: c, size: 72),
-            const SizedBox(height: 12),
+            ClubBadge(club: c, size: 72 * R.artScale(ctx)),
+            SizedBox(height: R.gap(ctx, 12)),
             Text(c.name(AppState.I.arabic),
                 style: ts(size: 24, weight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -222,8 +227,9 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
               textAlign: TextAlign.center,
               style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
             ),
-            const SizedBox(height: 20),
-            GoldButton(
+          ],
+        ),
+        footer: GoldButton(
               label: S.t('ابدأ بالموسم', 'Start the season'),
               onTap: () async {
                 final ok = await AppState.I.pickClub(c);
@@ -244,8 +250,6 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
             ),
-          ],
-        ),
       ),
     );
   }

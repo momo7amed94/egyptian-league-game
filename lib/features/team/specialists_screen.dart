@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../core/responsive.dart';
 import '../../core/l10n.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
@@ -79,6 +80,11 @@ class SpecialistsScreen extends StatelessWidget {
   void _pick(BuildContext context, AppState s, String role, String label) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       backgroundColor: C.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),

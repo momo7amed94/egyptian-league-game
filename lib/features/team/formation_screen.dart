@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../core/responsive.dart';
 import '../../core/l10n.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
@@ -91,6 +92,10 @@ class FormationScreen extends StatelessWidget {
       context: context,
       backgroundColor: C.surface,
       isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -125,6 +130,10 @@ class FormationScreen extends StatelessWidget {
       context: context,
       backgroundColor: C.surface,
       isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -743,6 +752,7 @@ class FormationScreen extends StatelessWidget {
           builder: (ctx, cand, rej) {
             final chip = GestureDetector(
               behavior: HitTestBehavior.opaque,
+              key: ValueKey('slot-tile-${slot.key}'),
               onTap: () => _pick(context, slot),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -911,6 +921,10 @@ class FormationScreen extends StatelessWidget {
       context: context,
       backgroundColor: C.surface,
       isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

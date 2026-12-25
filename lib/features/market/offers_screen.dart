@@ -6,6 +6,7 @@ import 'package:egypt_engine/engine.dart';
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../core/responsive.dart';
 import '../../data/app_state.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
@@ -57,6 +58,10 @@ class _OffersScreenState extends State<OffersScreen> {
       context: context,
       backgroundColor: const Color(0xFF1A1821),
       isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
       builder: (ctx) => Padding(

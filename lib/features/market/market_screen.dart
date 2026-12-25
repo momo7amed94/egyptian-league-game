@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../core/responsive.dart';
 import '../../core/l10n.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
@@ -308,6 +309,11 @@ class _MarketScreenState extends State<MarketScreen> {
   Future<void> _openFilters(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: R.sheetMaxHeight(context),
+        maxWidth: R.sheetMaxWidth(context),
+      ),
       backgroundColor: C.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),

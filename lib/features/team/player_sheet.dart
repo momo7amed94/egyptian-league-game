@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
 import '../../core/fmt.dart';
+import '../../core/responsive.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
@@ -12,6 +13,10 @@ void showPlayerSheet(BuildContext context, Player player, Club club) {
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: R.sheetMaxHeight(context),
+      maxWidth: R.sheetMaxWidth(context),
+    ),
     builder: (ctx) => _PlayerSheet(player: player, club: club),
   );
 }
@@ -21,6 +26,10 @@ void showClubSheet(BuildContext context, Club club) {
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: R.sheetMaxHeight(context),
+      maxWidth: R.sheetMaxWidth(context),
+    ),
     builder: (ctx) => _ClubSheet(club: club),
   );
 }
@@ -41,7 +50,8 @@ class _PlayerSheet extends StatelessWidget {
         border: Border(top: BorderSide(color: C.line)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -171,6 +181,7 @@ class _PlayerSheet extends StatelessWidget {
           ],
         ],
       ),
+      ),
     );
   }
 
@@ -215,7 +226,8 @@ class _ClubSheet extends StatelessWidget {
         border: Border(top: BorderSide(color: C.line)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -254,6 +266,7 @@ class _ClubSheet extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }
