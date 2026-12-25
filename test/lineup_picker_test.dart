@@ -46,6 +46,37 @@ void main() {
         'MID=${mids.length} FWD=${fwds.length} fwd_names=$fwds');
   });
 
+  test('every club in the league offers each line on its own', () {
+    final s = AppState.I;
+    expect(s.clubs.length, 21);
+    final rows = <String>[];
+    for (final club in s.clubs) {
+      final counts = <String, int>{};
+      for (final g in const ['GK', 'DEF', 'MID', 'FWD']) {
+        final pool = club.ofGroup(g);
+        counts[g] = pool.length;
+        // The line is never empty and never holds another line's men.
+        expect(pool, isNotEmpty,
+            reason: '${club.name(true)} offers nobody for $g');
+        expect(pool.every((p) => p.grp == g), isTrue,
+            reason: '${club.name(true)} $g pool holds another line');
+        expect(pool.map((p) => p.id).toSet().length, pool.length,
+            reason: '${club.name(true)} $g pool repeats a player');
+        // Nothing from the squad is lost: the four lines add up to the squad.
+      }
+      expect(counts.values.reduce((a, b) => a + b), club.players.length,
+          reason: '${club.name(true)}: the lines must cover the whole squad');
+      rows.add('${club.name(true)}|${counts['GK']}|${counts['DEF']}|'
+          '${counts['MID']}|${counts['FWD']}|${club.players.length}');
+    }
+    // ignore: avoid_print
+    print('LINES_TABLE club|GK|DEF|MID|FWD|all');
+    for (final r in rows) {
+      // ignore: avoid_print
+      print('LINES_ROW $r');
+    }
+  });
+
   testWidgets('the picker sheet says how many players it holds', (t) async {
     t.view.physicalSize = const Size(844, 390);
     t.view.devicePixelRatio = 1.0;
