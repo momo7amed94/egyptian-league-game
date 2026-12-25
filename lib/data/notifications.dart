@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -165,7 +166,7 @@ class Notifications {
       FirebaseMessaging.onMessage.listen((m) {
         final data = m.data;
         show(GameNotice(
-          key: 'push:${m.messageId ?? data['key'] ?? DateTime.now().microsecondsSinceEpoch}',
+          key: 'push:${m.messageId ?? data['key'] ?? appNow().microsecondsSinceEpoch}',
           titleAr: m.notification?.title ?? (data['title'] ?? ''),
           titleEn: m.notification?.title ?? (data['title'] ?? ''),
           bodyAr: m.notification?.body ?? (data['body'] ?? ''),

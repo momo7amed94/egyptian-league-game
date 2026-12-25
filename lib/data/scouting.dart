@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:egypt_engine/economy.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -49,7 +50,7 @@ class Scouting {
         return at.toDate();
       }
     } catch (_) {}
-    return DateTime.now();
+    return appNow();
   }
 
   /// Sends the analyst. The end of the run is written by the server clock.

@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:egypt_engine/engine.dart';
@@ -490,7 +491,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ? S.t('مفيش حصة شغالة', 'No session running')
             : (session.settled
                 ? S.t('جاهز للاستلام', 'Ready to collect')
-                : _clockText(session.endsAt.difference(DateTime.now()))),
+                : _clockText(session.endsAt.difference(appNow()))),
         lineColor: session != null && session.settled ? C.green : C.muted,
         action: session == null ? S.t('ابدأ', 'Start') : null,
         onTap: () => Navigator.of(context).push(

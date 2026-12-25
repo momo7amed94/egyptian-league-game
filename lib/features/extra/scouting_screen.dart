@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/fmt.dart';
@@ -320,7 +321,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     final club = s.clubById(s.aiScoutClub);
     final a = s.aiClubOf(s.aiScoutClub);
     final ready = s.aiScoutReady;
-    final left = s.aiScoutEndsAt!.difference(DateTime.now());
+    final left = s.aiScoutEndsAt!.difference(appNow());
     final mins = left.inMinutes < 0 ? 0 : left.inMinutes;
     return CardBox(
       child: Column(

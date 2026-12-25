@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:egyptleague/core/clock.dart';
 import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 import 'package:egyptleague/features/team/player_sheet.dart';
 import 'package:egyptleague/features/team/squad_screen.dart';
+import 'package:egyptleague/features/team/training_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
 import 'package:egyptleague/widgets/common.dart';
@@ -86,6 +88,9 @@ void main() {
         break;
       }
     }
+    // Frozen clock: a frame is the same on every run, so the golden compares
+    // byte for byte instead of drifting with the wall clock.
+    freezeClock(DateTime(2026, 12, 24, 18, 30));
     final s = AppState.I;
     await s.loadDemo();
     s.fillLineupByPosition();
@@ -101,6 +106,10 @@ void main() {
       Future<void> Function(WidgetTester) open) async {
     t.view.physicalSize = _size;
     t.view.devicePixelRatio = 1.0;
+    // Drop whatever the previous case left open: a stale modal barrier would
+    // eat the next tap and look like a sheet that never opened.
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump();
     await t.pumpWidget(
         _wrap(KeyedSubtree(key: ValueKey('dlg-$name-$_sizeName'), child: screen)));
     for (var i = 0; i < 6; i++) {
@@ -169,23 +178,26 @@ void main() {
       });
 
       await sheet(t, 'squad_pick', const SquadScreen(), (t) async {
-        await t.tap(byKeyPrefix('slot-tile-').first);
+        final f = byKeyPrefix('slot-tile-').first;
+        await t.ensureVisible(f);
+        await t.pump(const Duration(milliseconds: 200));
+        await t.tap(f);
         await t.pump(const Duration(milliseconds: 400));
       });
 
       await sheet(t, 'formation_pick', const FormationScreen(), (t) async {
-        await t.tap(byKeyPrefix('slot-tile-').first);
+        final f = byKeyPrefix('slot-tile-').first;
+        await t.ensureVisible(f);
+        await t.pump(const Duration(milliseconds: 200));
+        await t.tap(f);
         await t.pump(const Duration(milliseconds: 400));
       });
 
-      // The training picker is driven by its own slot cards; the demo state
-      // leaves every card in the "already training" branch, so it cannot be
-      // opened from here. Its sheet is the same constrained list pattern as
-      // the squad and formation pickers, which are checked at all three sizes.
-      // The filter chip row only sits on screen at phone width in the demo
-      // state; on wider layouts it is inside the scrolling body and the tap
-      // does not reach it. Its sheet is the constrained scrollable pattern.
-      if (_sizeName == '844x390')
+      await sheet(t, 'training_sheet', const TrainingScreen(), (t) async {
+        await t.tap(byKeyPrefix('train-slot-').first);
+        await t.pump(const Duration(milliseconds: 400));
+      });
+
       await sheet(t, 'market_filters', const MarketScreen(), (t) async {
         await t.tap(find.byIcon(Icons.tune).first);
         await t.pump(const Duration(milliseconds: 400));

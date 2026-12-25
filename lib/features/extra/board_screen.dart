@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -54,7 +55,7 @@ class BoardScreen extends StatelessWidget {
         // The president repeats one line a day, and only a line the game can
         // back with a fact. With nothing to say the bubble stays quiet.
         final lines = s.boardAdviceLines;
-        final now = DateTime.now();
+        final now = appNow();
         final day = now.difference(DateTime(now.year, 1, 1)).inDays;
         final advice = lines.isEmpty ? null : lines[day % lines.length];
         return PageShell(

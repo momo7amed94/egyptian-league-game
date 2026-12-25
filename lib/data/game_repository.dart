@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:egypt_engine/economy.dart';
 
@@ -640,7 +641,7 @@ class GameRepository {
       final gate = await scope.get(const GetOptions(source: Source.server));
       if (!gate.exists || gate.data()?['accepting'] != true) return null;
       final close = gate.data()?['kickoff_at'];
-      if (close is! Timestamp || !DateTime.now().isBefore(close.toDate()))
+      if (close is! Timestamp || !appNow().isBefore(close.toDate()))
         return null;
       await scope.collection('clubs').doc('$clubId').set({
         'uid': uid,

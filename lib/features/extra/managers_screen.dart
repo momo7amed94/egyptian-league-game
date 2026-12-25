@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -37,7 +38,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
     if (_demo) {
       // Screenshot build only: the web demo has no Firebase account, so the
       // screen shows the three managers the demo season pretends to have.
-      final now = DateTime.now();
+      final now = appNow();
       final s = AppState.I;
       final ids = s.clubs.take(3).map((c) => c.id).toList();
       if (!mounted) return;

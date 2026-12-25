@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -67,7 +68,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
     final s = AppState.I;
     final club = s.club;
     if (club == null) return const SizedBox.shrink();
-    final now = DateTime.now();
+    final now = appNow();
     return Scaffold(
       body: AppBackground(
         child: SafeArea(

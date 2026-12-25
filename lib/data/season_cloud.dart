@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// The one season everybody plays.
@@ -39,7 +40,7 @@ class SeasonCloud {
       }, SetOptions(merge: true));
       final again = await ref.get();
       final ts2 = again.data()?['start_date'];
-      _start = ts2 is Timestamp ? ts2.toDate() : DateTime.now();
+      _start = ts2 is Timestamp ? ts2.toDate() : appNow();
       return _start;
     } catch (_) {
       return null;
@@ -127,7 +128,7 @@ class SeasonCloud {
   /// The round the shared calendar is on today: the season opens on the day
   /// the first manager signs and plays one round a day from there.
   int roundFor(DateTime start, {int prepDays = 0, int maxRound = 34}) {
-    final now = DateTime.now();
+    final now = appNow();
     final day = DateTime(now.year, now.month, now.day)
             .difference(DateTime(start.year, start.month, start.day))
             .inDays +

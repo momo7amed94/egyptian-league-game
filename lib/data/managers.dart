@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -26,9 +27,9 @@ class ManagersWatcher {
           .doc(me.uid)
           .get();
       final seen = doc.data()?['managers_seen_at'];
-      _since = seen is Timestamp ? seen.toDate() : DateTime.now();
+      _since = seen is Timestamp ? seen.toDate() : appNow();
     } catch (_) {
-      _since = DateTime.now();
+      _since = appNow();
     }
     listen();
   }
@@ -40,7 +41,7 @@ class ManagersWatcher {
     _sub = FirebaseFirestore.instance
         .collection('users')
         .where('joined_at',
-            isGreaterThan: Timestamp.fromDate(_since ?? DateTime.now()))
+            isGreaterThan: Timestamp.fromDate(_since ?? appNow()))
         .orderBy('joined_at')
         .limit(20)
         .snapshots()

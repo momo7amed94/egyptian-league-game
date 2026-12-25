@@ -1,3 +1,4 @@
+import '../../core/clock.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class _ScoutScreenState extends State<ScoutScreen> {
     final ar = s.arabic;
     final running = s.scoutRunning;
     final ready = s.scoutReady;
-    final left = s.scoutEndsAt?.difference(DateTime.now());
+    final left = s.scoutEndsAt?.difference(appNow());
     return Scaffold(
       body: AppBackground(
         child: SafeArea(

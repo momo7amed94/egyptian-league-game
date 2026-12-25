@@ -1,3 +1,4 @@
+import '../core/clock.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
@@ -1223,7 +1224,7 @@ class AppState extends ChangeNotifier {
 
   void _refillMarket() {
     final mine = club?.id;
-    final r = Random(DateTime.now().millisecondsSinceEpoch % 100000);
+    final r = Random(appNow().millisecondsSinceEpoch % 100000);
     // The market thins out after the halfway point of the season: clubs stop
     // selling and hold what they have (OSM S8/S11).
     final late = currentRound > leagueRounds ~/ 2;
@@ -1342,7 +1343,7 @@ class AppState extends ChangeNotifier {
   /// players on my list may find a buyer. Price drives the odds.
   void _tickMarket() {
     final r = Random(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000 + currentRound,
+      appNow().millisecondsSinceEpoch ~/ 1000 + currentRound,
     );
     // A listed player has three rounds on the market. When they run out he
     // goes back to his club, exactly as the decision says: bought, or three
@@ -1542,7 +1543,7 @@ class AppState extends ChangeNotifier {
       maxSquad: maxSquad,
     );
     if (!check.ok) return _offerCode(check.rejection);
-    final id = 'o${DateTime.now().millisecondsSinceEpoch}${offers.length}';
+    final id = 'o${appNow().millisecondsSinceEpoch}${offers.length}';
     final offer = Offer(
       id: id,
       playerId: p.id,
@@ -1911,7 +1912,7 @@ class AppState extends ChangeNotifier {
     final cost = sessionCostFor(p);
     if (budget < cost) return 'MONEY';
     budget -= cost;
-    final now = DateTime.now();
+    final now = appNow();
     sessions[slot] = TrainingSession(
       slot: slot,
       coach: coach,
@@ -1932,7 +1933,7 @@ class AppState extends ChangeNotifier {
   bool cancelTraining(int slot) {
     final x = sessions[slot];
     if (x == null || x.settled) return false;
-    if (DateTime.now().difference(x.startedAt) > const Duration(minutes: 5)) {
+    if (appNow().difference(x.startedAt) > const Duration(minutes: 5)) {
       return false;
     }
     budget += x.cost;
@@ -1947,7 +1948,7 @@ class AppState extends ChangeNotifier {
   /// A session pays out the moment its time is up, whether the app was open
   /// or not. "استلم" only reveals it.
   void settleTraining() {
-    final now = DateTime.now();
+    final now = appNow();
     if (_sessionsDay != todayKey) {
       _sessionsToday.clear();
       _sessionsDay = todayKey;
@@ -2005,7 +2006,7 @@ class AppState extends ChangeNotifier {
     _marketClock = Timer.periodic(const Duration(hours: 3), (_) {
       if (schedule.isEmpty || club == null) return;
       _refillMarket();
-      _addForeignPlayers(Random(DateTime.now().millisecondsSinceEpoch ~/ 1000));
+      _addForeignPlayers(Random(appNow().millisecondsSinceEpoch ~/ 1000));
       notifyListeners();
     });
   }
@@ -2723,7 +2724,7 @@ class AppState extends ChangeNotifier {
     final s = seasonStart;
     if (s == null) return 1;
     final start = DateTime(s.year, s.month, s.day);
-    final now = DateTime.now();
+    final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     return today.difference(start).inDays + 1;
   }
@@ -2731,7 +2732,7 @@ class AppState extends ChangeNotifier {
   bool isCupDay(int day) => cupDays.contains(day);
 
   DateTime dayStart(int day) {
-    final s = seasonStart ?? DateTime.now();
+    final s = seasonStart ?? appNow();
     return DateTime(
       s.year,
       s.month,
@@ -2804,7 +2805,7 @@ class AppState extends ChangeNotifier {
 
   /// Whole days left until round 1 kicks off (0 once the match is due).
   int get prepDaysLeft {
-    final now = DateTime.now();
+    final now = appNow();
     final k = nextKickoff;
     final days = DateTime(
       k.year,
@@ -2816,9 +2817,9 @@ class AppState extends ChangeNotifier {
 
   DateTime get nextKickoff => kickoffFor(currentRound);
 
-  bool get matchDue => !DateTime.now().isBefore(nextKickoff);
+  bool get matchDue => !appNow().isBefore(nextKickoff);
 
-  Duration get untilKickoff => nextKickoff.difference(DateTime.now());
+  Duration get untilKickoff => nextKickoff.difference(appNow());
 
   bool get matchPlayed {
     final f = myFixture;
@@ -2900,7 +2901,7 @@ class AppState extends ChangeNotifier {
     lastMatchIncome = 0;
     currentRound = 1;
     lastPlayedDay = null;
-    seasonStart = DateTime.now();
+    seasonStart = appNow();
     lastTickDayNo = 0;
     cupTies.clear();
     cupChampionId = null;
@@ -3025,7 +3026,7 @@ class AppState extends ChangeNotifier {
     if (firebaseReady)
       return 0; // Local simulation is for the demo and tests only.
     if (schedule.isEmpty) return 0;
-    if (seasonStart == null) seasonStart = DateTime.now();
+    if (seasonStart == null) seasonStart = appNow();
     _tickDays();
     _maybeSplit();
     if (!matchDue) return 0;
@@ -3233,14 +3234,14 @@ class AppState extends ChangeNotifier {
   }
 
   bool get playedToday {
-    final today = DateTime.now();
+    final today = appNow();
     final key =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
     return lastPlayedDay == key;
   }
 
   String get todayKey {
-    final t = DateTime.now();
+    final t = appNow();
     return '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
   }
 
@@ -3691,9 +3692,9 @@ class AppState extends ChangeNotifier {
   final Map<String, int> ratingGames = {};
 
   bool get scoutRunning =>
-      scoutEndsAt != null && DateTime.now().isBefore(scoutEndsAt!);
+      scoutEndsAt != null && appNow().isBefore(scoutEndsAt!);
   bool get scoutReady =>
-      scoutEndsAt != null && !DateTime.now().isBefore(scoutEndsAt!);
+      scoutEndsAt != null && !appNow().isBefore(scoutEndsAt!);
 
   /// Sends the scout with up to six criteria. A blank criterion is simply not
   /// applied, which is how OSM's scout works: set what you care about and
@@ -3710,7 +3711,7 @@ class AppState extends ChangeNotifier {
     if (scoutRound == currentRound) return 'ROUND';
     if (budget < scoutPrice) return 'MONEY';
     budget -= scoutPrice;
-    final r = Random(DateTime.now().millisecondsSinceEpoch);
+    final r = Random(appNow().millisecondsSinceEpoch);
     bool fits(Player p) {
       if (group != 'ALL' && p.grp != group) return false;
       if ((p.rating ?? 0) < minRating) return false;
@@ -3765,7 +3766,7 @@ class AppState extends ChangeNotifier {
       if (p == null) continue;
       market.add(Listing(id, _ownerClubOf(id) ?? 0, scoutFeeFor(p), 3));
     }
-    scoutEndsAt = DateTime.now().add(scoutTime);
+    scoutEndsAt = appNow().add(scoutTime);
     scoutRound = currentRound;
     notifyListeners();
     _persist();
@@ -4121,7 +4122,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     final kickoff = kickoffFor(round);
-    if (!DateTime.now().isBefore(kickoff)) return;
+    if (!appNow().isBefore(kickoff)) return;
     final managers = await gameRepo.readManagers(seasonId);
     final input = roundInputFor(fixtures, roundNo: round);
     await gameRepo.stageRound(
@@ -4539,7 +4540,7 @@ class AppState extends ChangeNotifier {
         results.clear();
         // The game always opens on round one, day one. A screenshot that needs
         // a season in progress asks for it with ?played=<rounds>.
-        seasonStart = DateTime.now();
+        seasonStart = appNow();
         // The cup draw is seeded by the season start, so draw it after it.
         _buildCup();
         lastTickDayNo = 0;
@@ -4549,7 +4550,7 @@ class AppState extends ChangeNotifier {
         for (var i = 0; i < played; i++) {
           // a played round is a day: training, building and the market tick too
           lastTickDayNo = 0;
-          seasonStart = DateTime.now().subtract(Duration(days: i + 1));
+          seasonStart = appNow().subtract(Duration(days: i + 1));
           _tickDays();
           _maybeSplit();
           _simulateRound();
@@ -4562,7 +4563,7 @@ class AppState extends ChangeNotifier {
         // (dev tool only).
         if (Uri.base.queryParameters['legends'] == '1') {
           currentRound = 5;
-          seasonStart = DateTime.now();
+          seasonStart = appNow();
           dropLegendsIfDue();
         }
         if (Uri.base.queryParameters['waiting'] == '1') {
@@ -4704,9 +4705,9 @@ class AppState extends ChangeNotifier {
   int aiScoutClub = 0;
 
   bool get aiScoutRunning =>
-      aiScoutEndsAt != null && DateTime.now().isBefore(aiScoutEndsAt!);
+      aiScoutEndsAt != null && appNow().isBefore(aiScoutEndsAt!);
   bool get aiScoutReady =>
-      aiScoutEndsAt != null && !DateTime.now().isBefore(aiScoutEndsAt!);
+      aiScoutEndsAt != null && !appNow().isBefore(aiScoutEndsAt!);
 
   /// An hour with the analyst on a club the game runs. Paid from the club
   /// account like any other order.
@@ -4714,7 +4715,7 @@ class AppState extends ChangeNotifier {
     if (aiScoutRunning) return 'BUSY';
     if (!spendGameMoney(Scouting.analystPrice)) return 'MONEY';
     aiScoutClub = clubId;
-    aiScoutEndsAt = DateTime.now().add(Scouting.analystTime);
+    aiScoutEndsAt = appNow().add(Scouting.analystTime);
     notifyListeners();
     _persist();
     return null;
@@ -4817,14 +4818,14 @@ class AppState extends ChangeNotifier {
       // One season for everybody: a manager who joins late joins the calendar
       // where it is today and plays the rounds that are left. قرار محمد
       // (٢٤ ديسمبر ٢٠٢٦): مابيدخلش موسم جديد ولا جولة ١ — بيدخل الجولة الحالية.
-      seasonStart = start ?? DateTime.now();
+      seasonStart = start ?? appNow();
       currentRound = SeasonCloud.I.roundFor(
         seasonStart!,
         prepDays: currentPrepDays,
         maxRound: leagueRounds,
       );
     } else {
-      seasonStart = DateTime.now();
+      seasonStart = appNow();
       currentRound = 1;
     }
     lastPlayedDay = null;

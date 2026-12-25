@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:egyptleague/core/clock.dart';
 import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/board_screen.dart';
@@ -122,6 +123,9 @@ void main() {
         break;
       }
     }
+    // Frozen clock: a frame is the same on every run, so the golden compares
+    // byte for byte instead of drifting with the wall clock.
+    freezeClock(DateTime(2026, 12, 24, 18, 30));
     final s = AppState.I;
     await s.loadDemo();
     s.fillLineupByPosition();
