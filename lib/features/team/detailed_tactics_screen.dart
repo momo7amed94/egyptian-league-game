@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/tactics.dart';
 import '../../widgets/common.dart';
@@ -41,31 +42,7 @@ class DetailedTacticsScreen extends StatelessWidget {
     );
   }
 
-  Widget _warnings(AppState s) {
-    return CardBox(
-      color: C.surface2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.warning_amber_rounded, color: C.accentSoft, size: 20),
-              const SizedBox(width: 8),
-              Text(S.t('قبل ما تنزل الملعب', 'Before kick off'),
-                  style: ts(size: 17, weight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          for (final w in s.lineupWarnings)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(w,
-                  style: ts(size: 15, weight: FontWeight.w400, height: 1.45)),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _warnings(AppState s) => _WarningsCard(s);
 
   Widget _lines(AppState s) {
     return CardBox(
@@ -261,4 +238,73 @@ class DetailedTacticsScreen extends StatelessWidget {
         ),
         child: Text(text, style: ts(size: 15, weight: FontWeight.w600, color: C.red)),
       );
+}
+
+
+/// The lineup warning as one line the manager reads in a second: how much the
+/// eleven loses, and how many players are out of position. The long lines are
+/// still there, one tap away.
+class _WarningsCard extends StatefulWidget {
+  final AppState s;
+  const _WarningsCard(this.s);
+
+  @override
+  State<_WarningsCard> createState() => _WarningsCardState();
+}
+
+class _WarningsCardState extends State<_WarningsCard> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final out = s.outOfPlace;
+    final total = s.lineupPenalty;
+    final head = S.t(
+        'نقص ${total.toStringAsFixed(1)} في قوة الفريق — '
+        '${arPlayer(out.length)} في غير مركزهم',
+        'Minus ${total.toStringAsFixed(1)} team strength — '
+        '${out.length} players out of position');
+    return CardBox(
+      color: C.surface2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded,
+                      color: C.accentSoft, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(head,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            height: 1.35)),
+                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more,
+                      size: 20, color: C.muted),
+                ],
+              ),
+            ),
+          ),
+          if (_open) ...[
+            const SizedBox(height: 8),
+            for (final w in s.lineupWarnings)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(w,
+                    style:
+                        ts(size: 15, weight: FontWeight.w400, height: 1.45)),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 }
