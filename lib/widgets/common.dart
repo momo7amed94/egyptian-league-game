@@ -302,6 +302,26 @@ class ClubBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = club;
+    // The crest sits on top of these initials, so a crest that has not been
+    // decoded yet (or a club without one) still reads as that club instead of
+    // an empty black circle.
+    Widget initials() => Container(
+          color: Colors.transparent,
+          alignment: Alignment.center,
+          padding: EdgeInsets.all(size * 0.06),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              takeChars(c?.name(AppState.I.arabic) ?? '?', 2),
+              maxLines: 1,
+              softWrap: false,
+              style: ts(
+                  size: size * 0.32,
+                  color: C.muted,
+                  weight: FontWeight.w700),
+            ),
+          ),
+        );
     Widget fallback() => Container(
           color: C.surface2,
           alignment: Alignment.center,
@@ -352,7 +372,10 @@ class ClubBadge extends StatelessWidget {
         border: Border.all(color: const Color(0xFF2A3A57), width: 1),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(padding: EdgeInsets.all(size * 0.08), child: img),
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.08),
+        child: Stack(fit: StackFit.expand, children: [initials(), img]),
+      ),
     );
   }
 }

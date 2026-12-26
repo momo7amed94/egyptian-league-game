@@ -72,8 +72,7 @@ class DetailedTacticsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardHead(S.t('تعليمات الخطوط', 'Line tactics'),
-              note: S.t('27 تركيبة', '27 combinations')),
+          CardHead(S.t('تعليمات الخطوط', 'Line tactics')),
           const SizedBox(height: 10),
           IgnorePointer(
             ignoring: s.lineupLocked,

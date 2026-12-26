@@ -21,7 +21,6 @@ class SplitStandingsScreen extends StatelessWidget {
           child: ScreenShell(
               header:               ScreenHeader(
                 title: S.t('ترتيب المجموعتين', 'Split standings'),
-                subtitle: S.t('بيتحدد بعد الجولة 21', 'Set after round 21'),
               ),
               body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

@@ -18,6 +18,25 @@ Widget _wrap(Widget child) => MaterialApp(
       home: Directionality(textDirection: TextDirection.rtl, child: child),
     );
 
+/// Decodes every image on screen before the frame is taken, so a crest shows
+/// instead of the circle that is still waiting for it.
+Future<void> settleImages(WidgetTester t) async {
+  for (var pass = 0; pass < 2; pass++) {
+    await t.pump(const Duration(milliseconds: 120));
+    await t.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        final w = e.widget as Image;
+        try {
+          await precacheImage(w.image, e);
+        } catch (_) {
+          // A missing file falls back to the widget's own placeholder.
+        }
+      }
+    });
+  }
+  await t.pump(const Duration(milliseconds: 50));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -73,6 +92,7 @@ void main() {
         for (var i = 0; i < 6; i++) {
           await t.pump(const Duration(milliseconds: 120));
         }
+        await settleImages(t);
         await expectLater(
             find.byWidgetPredicate(
                 (w) => w.runtimeType == screen.value.runtimeType),

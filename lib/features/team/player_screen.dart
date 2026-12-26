@@ -495,7 +495,7 @@ class PlayerScreen extends StatelessWidget {
               ),
               child: Text(
                 !ready
-                    ? S.t('بعد 8 ساعات', 'In eight hours')
+                    ? S.t('مش متاح دلوقتي', 'Not available yet')
                     : (enough
                           ? (hurt
                                 ? S.t('عالج', 'Treat')

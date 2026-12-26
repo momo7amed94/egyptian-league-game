@@ -292,19 +292,6 @@ class _LeagueScreenState extends State<LeagueScreen> {
         ),
       ),
       const SizedBox(height: 14),
-      Row(
-        children: [
-          Expanded(child: _mini(S.t('المرحلة الأولى', 'First phase'), S.t('19 جولة · 190 ماتش · كل فريق يلعب مع كل فريق مرة', '19 rounds · 190 matches · each club plays each once'))),
-        ],
-      ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 14 جولة · 12 ماتش لكل فريق', '7 clubs · 14 rounds · 12 matches each'))),
-
-        ],
-      ),
-      const SizedBox(height: 14),
       _nav(S.t('قيمة كل فريق', 'Squad value'), Icons.euro, () => const ClubValueScreen()),
       const SizedBox(height: 8),
       _nav(S.t('مؤشر التنافسية', 'Competitiveness'), Icons.speed, () => const CompetitivenessScreen()),

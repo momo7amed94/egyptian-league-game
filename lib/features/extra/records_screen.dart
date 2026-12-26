@@ -50,8 +50,7 @@ class RecordsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardHead(S.t('هدافون', 'Top scorers'),
-              note: S.t('توب 12', 'Top 12')),
+          CardHead(S.t('هدافون', 'Top scorers')),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             _none(S.t('لسه مفيش أهداف', 'No goals yet'))
@@ -292,8 +291,7 @@ class RecordsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardHead(S.t('أكتر بطاقات', 'Most cards'),
-              note: S.t('توب 12', 'Top 12')),
+          CardHead(S.t('أكتر بطاقات', 'Most cards')),
           const SizedBox(height: 6),
           if (rows.isEmpty)
             _none(S.t('لسه مفيش كروت', 'No cards yet'))
