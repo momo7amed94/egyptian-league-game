@@ -4677,7 +4677,8 @@ class AppState extends ChangeNotifier {
       final serverLeague = await repo.load();
       // The league is the roster the phones ship with. The server only says
       // who holds which club, so a server with no clubs, or with one claim
-      // written and nothing else, still shows all twenty-one clubs.
+      // written and nothing else, still shows all twenty clubs — and a club
+      // id the roster does not carry never reaches the table or the season.
       final roster = await fallback.load();
       league = mergeLeague(serverLeague, roster);
       await loadDivisionBelow();
