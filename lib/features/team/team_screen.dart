@@ -25,7 +25,7 @@ class _TeamScreenState extends State<TeamScreen> {
   Widget build(BuildContext context) {
     final s = AppState.I;
     final club = s.club;
-    if (club == null) return const SizedBox.shrink();
+    if (club == null) return const _NoClub();
     final ar = s.arabic;
     final list = _g == 'ALL' ? club.byRating : club.ofGroup(_g);
 
@@ -287,6 +287,30 @@ class _TeamScreenState extends State<TeamScreen> {
                 const SizedBox(width: 10),
                 RatingPill(rating: p.rating, size: 44),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The team page with no club loaded: it says so instead of drawing nothing.
+class _NoClub extends StatelessWidget {
+  const _NoClub();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: AppBackground(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              S.t('مفيش نادي محمّل دلوقتي — اقفل اللعبة وافتحها تاني.',
+                  'No club is loaded — close the game and open it again.'),
+              textAlign: TextAlign.center,
+              style: ts(size: 16, weight: FontWeight.w600, color: C.muted),
             ),
           ),
         ),

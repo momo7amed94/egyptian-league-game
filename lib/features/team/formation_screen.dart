@@ -298,33 +298,18 @@ class FormationScreen extends StatelessWidget {
                   // be checked; the shipped build keeps the lock.
                   ignoring:
                       s.lineupLocked && !const bool.fromEnvironment('DEMO'),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    children: [
-                      if (s.lineupLocked) ...[
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.lock_outline,
-                              color: C.accentSoft,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              S.t('التشكيلة مقفولة', 'Lineup locked'),
-                              style: ts(
-                                size: 15,
-                                weight: FontWeight.w700,
-                                color: C.accentSoft,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      SizedBox(
-                        height: (MediaQuery.of(context).size.height * 0.58)
-                            .clamp(360.0, 640.0),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      // A wide screen has the room to stand the pitch beside
+                      // the controls instead of stacking them: the pitch is
+                      // tall and narrow, so beside them it can be twice the
+                      // size it gets in one column.
+                      final wide = box.maxWidth >= 1000;
+                      final pitchH = wide
+                          ? (box.maxHeight - 40).clamp(360.0, 640.0)
+                          : (box.maxHeight * 0.58).clamp(360.0, 640.0);
+                      final pitch = SizedBox(
+                        height: pitchH,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
                           child: FittedBox(
@@ -346,7 +331,29 @@ class FormationScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ),
+                      );
+                      final controls = <Widget>[
+                      if (s.lineupLocked) ...[
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.lock_outline,
+                              color: C.accentSoft,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              S.t('التشكيلة مقفولة', 'Lineup locked'),
+                              style: ts(
+                                size: 15,
+                                weight: FontWeight.w700,
+                                color: C.accentSoft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       const SizedBox(height: 16),
                       _sectionTitle(S.t('الشكل والأسلوب', 'Shape and style')),
                       const SizedBox(height: 10),
@@ -562,7 +569,25 @@ class FormationScreen extends StatelessWidget {
                         label: S.t('تمام', 'Done'),
                         onTap: () => Navigator.of(context).maybePop(),
                       ),
-                    ],
+                      ];
+                      if (!wide) {
+                        return ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                          children: [pitch, ...controls],
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            pitch,
+                            const SizedBox(width: 16),
+                            Expanded(child: ListView(children: controls)),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -952,6 +977,18 @@ class FormationScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (pool.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 26),
+                child: Text(
+                  S.t(
+                      'مفيش لاعب في المركز ده في القايمة — غيّر المركز أو ضيف لاعب من السوق.',
+                      'No player for this slot in the squad — pick another slot or sign one.'),
+                  textAlign: TextAlign.center,
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
+                ),
+              )
+            else
             Flexible(
               child: Scrollbar(
                 thumbVisibility: true,

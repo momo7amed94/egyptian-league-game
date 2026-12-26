@@ -61,7 +61,7 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget build(BuildContext context) {
     final s = AppState.I;
     final club = s.club;
-    if (club == null) return const SizedBox.shrink();
+    if (club == null) return const _NoClub();
     final rows = _rows();
 
     return Scaffold(
@@ -195,8 +195,21 @@ class _MarketScreenState extends State<MarketScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              ...rows.map((r) => _row(context, r)),
-              const SizedBox(height: 20),
+              if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  child: Text(
+                    S.t(
+                        'مفيش لاعب مطابق للفلاتر دي — شيل فلتر وجرّب تاني.',
+                        'No player matches these filters — clear one and try again.'),
+                    textAlign: TextAlign.center,
+                    style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
+                  ),
+                )
+              else ...[
+                ...rows.map((r) => _row(context, r)),
+                const SizedBox(height: 20),
+              ],
             ],
           ),
         ),
@@ -503,6 +516,31 @@ class _MarketScreenState extends State<MarketScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the market says when no club is loaded: an empty page would read as a
+/// broken screen, so it names the one thing a manager can do about it.
+class _NoClub extends StatelessWidget {
+  const _NoClub();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: AppBackground(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              S.t('مفيش نادي محمّل دلوقتي — اقفل اللعبة وافتحها تاني.',
+                  'No club is loaded — close the game and open it again.'),
+              textAlign: TextAlign.center,
+              style: ts(size: 16, weight: FontWeight.w600, color: C.muted),
             ),
           ),
         ),

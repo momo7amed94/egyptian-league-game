@@ -347,18 +347,18 @@ class PlayerScreen extends StatelessWidget {
             children: [
               if (canBuy) ...[
                 Expanded(
-                  child: _action(
+                  child: _Action(
                     S.t('شراء بالسعر المعروض', 'Buy at asking price'),
-                    onTap: () => _buy(context, s, p),
+                    onRun: () => _buy(context, s, p),
                   ),
                 ),
                 if (canOffer) const SizedBox(width: 10),
               ],
               if (canOffer)
                 Expanded(
-                  child: _action(
+                  child: _Action(
                     S.t('عرض', 'Make an offer'),
-                    onTap: () => _offer(context, s, p),
+                    onRun: () => _offer(context, s, p),
                   ),
                 ),
             ],
@@ -368,25 +368,6 @@ class PlayerScreen extends StatelessWidget {
     );
   }
 
-  Widget _action(String label, {required VoidCallback onTap}) =>
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: C.selected,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: C.accent),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
-          ),
-        ),
-      );
 
   void _note(BuildContext context, String msg) {
     ScaffoldMessenger.of(
@@ -809,6 +790,9 @@ class _OfferBoxState extends State<_OfferBox> {
     text: '${widget.initial}',
   );
 
+  /// A number the club can answer: zero and an empty box are not offers.
+  bool get _ok => (int.tryParse(_c.text.trim()) ?? 0) > 0;
+
   @override
   void dispose() {
     _c.dispose();
@@ -819,8 +803,11 @@ class _OfferBoxState extends State<_OfferBox> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: C.surface2,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: Padding(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -841,6 +828,7 @@ class _OfferBoxState extends State<_OfferBox> {
             const SizedBox(height: 12),
             TextField(
               controller: _c,
+              onChanged: (_) => setState(() {}),
               keyboardType: TextInputType.number,
               style: numStyle(size: 18, weight: FontWeight.w700),
               decoration: InputDecoration(
@@ -870,34 +858,89 @@ class _OfferBoxState extends State<_OfferBox> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.pop(
-                      context,
-                      int.tryParse(_c.text.trim()) ?? 0,
-                    ),
-                    child: Container(
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: C.selected,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: C.accent),
-                      ),
-                      child: Text(
-                        S.t('ابعت', 'Send'),
-                        style: ts(
-                          size: 15,
-                          weight: FontWeight.w700,
-                          color: C.accentSoft,
-                        ),
-                      ),
-                    ),
+                  child: _Action(
+                    S.t('ابعت', 'Send'),
+                    onRun: _ok
+                        ? () async => Navigator.pop(
+                            context, int.parse(_c.text.trim()))
+                        : null,
                   ),
                 ),
               ],
             ),
           ],
+        ),
+      ),
+      ),
+    );
+  }
+}
+
+/// One action a manager can press: it answers the finger, and while the
+/// request is with the server it shows a spinner in place of the words and
+/// takes no second tap. A null run is the state where the action cannot go.
+class _Action extends StatefulWidget {
+  final String label;
+  final Future<void> Function()? onRun;
+  const _Action(this.label, {this.onRun});
+
+  @override
+  State<_Action> createState() => _ActionState();
+}
+
+class _ActionState extends State<_Action> {
+  bool _down = false;
+  bool _busy = false;
+
+  Future<void> _run() async {
+    final run = widget.onRun;
+    if (run == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await run();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final off = widget.onRun == null;
+    return Semantics(
+      button: true,
+      enabled: !off && !_busy,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: off || _busy ? null : (_) => setState(() => _down = true),
+        onTapUp: off || _busy ? null : (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: off || _busy ? null : _run,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 110),
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: off
+                ? C.surface2.withValues(alpha: 0.6)
+                : (_down ? C.accent.withValues(alpha: 0.24) : C.selected),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: off ? C.line : C.accent),
+          ),
+          child: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: C.accentSoft),
+                )
+              : Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: ts(
+                      size: 15,
+                      weight: FontWeight.w700,
+                      color: off ? C.muted : C.accentSoft),
+                ),
         ),
       ),
     );
