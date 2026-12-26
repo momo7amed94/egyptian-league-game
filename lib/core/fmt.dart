@@ -85,7 +85,7 @@ String rewardsReadyAr(int n) {
 
 /// The version the settings screen shows. `test/version_test.dart` keeps it
 /// equal to the `version:` line in pubspec.yaml, so it can never drift again.
-const String appVersion = '1.9.4+25';
+const String appVersion = '1.9.5+26';
 
 /// The Arabic count of a noun. Arabic changes the noun with the number:
 /// one takes the singular, two the dual, three to ten the plural, and eleven
