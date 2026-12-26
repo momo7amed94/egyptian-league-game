@@ -31,8 +31,6 @@ class RecordsScreen extends StatelessWidget {
     return PageShell(
       current: 'records',
       title: S.t('الأرقام القياسية', 'League records'),
-      subtitle: S.t('${matches.length} ${_matchesAr(matches.length)}',
-          '${matches.length} matches'),
       cards: [
         UiCard(_scorersCard(s)),
         UiCard(_marksCard(s, matches)),

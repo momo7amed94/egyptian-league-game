@@ -76,10 +76,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                             ),
                           ),
                           const Spacer(),
-                          Text(
-                            money(s.budget),
-                            style: numStyle(size: 17, color: C.accentSoft),
-                          ),
+                          const SizedBox.shrink(),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -110,7 +107,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         title: S.t('الطبيب', 'The doctor'),
                         price: Economy.doctorPrice,
                         body: S.t(
-                          'بيقصّر الإصابة يوم. فاضل ${s.doctorLeft} من ${AppState.doctorLimit} في الموسم.',
+                          '',
                           'Cuts one day off a knock. ${s.doctorLeft} of ${AppState.doctorLimit} left this season.',
                         ),
                         state: null,
@@ -148,7 +145,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         title: S.t('المحامي', 'The lawyer'),
                         price: Economy.lawyerPrice,
                         body: S.t(
-                          'بيقصّر الإيقاف ماتش. فاضل ${s.lawyerLeft} من ${AppState.lawyerLimit} في الموسم.',
+                          '',
                           'Cuts one match off a ban. ${s.lawyerLeft} of ${AppState.lawyerLimit} left this season.',
                         ),
                         state: null,

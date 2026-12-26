@@ -55,8 +55,12 @@ void main() {
     await t.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await t.pump(const Duration(milliseconds: 300));
 
-    // The header rode up with the clubs instead of staying pinned.
-    expect(t.getTopLeft(title).dy, lessThan(top - 100));
+    // The header rode up with the clubs instead of staying pinned: either it
+    // moved well above where it was, or it scrolled out of the list entirely.
+    final after = find.text('اختر ناديك');
+    final moved = after.evaluate().isEmpty ||
+        t.getTopLeft(after).dy < top - 100;
+    expect(moved, isTrue);
     expect(t.takeException(), isNull);
   });
 }

@@ -267,13 +267,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
         if (listed.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              S.t(
-                'مفيش حد على القايمة. اللاعب بيستنى مشتري، مش بيتباع بضغطة.',
-                'Nobody listed. A listed player waits for a buyer.',
-              ),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-            ),
+            child: const SizedBox.shrink(),
           ),
         for (final p in listed)
           Padding(

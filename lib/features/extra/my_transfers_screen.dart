@@ -27,7 +27,6 @@ class MyTransfersScreen extends StatelessWidget {
       builder: (context, _) => PageShell(
       current: 'mytransfers',
       title: S.t('انتقالاتي', 'My transfers'),
-      subtitle: _count(_rows(s).length),
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) {

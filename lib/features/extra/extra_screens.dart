@@ -412,18 +412,7 @@ class FinanceScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            S.t(
-                              'بيكسب 2٪ بعد كل ماتش. فايدته الموسم ده: ${money(s.savingsEarned)}',
-                              'Earns 2% after every match. This season: ${money(s.savingsEarned)}',
-                            ),
-                            style: ts(
-                              size: 15,
-                              weight: FontWeight.w400,
-                              color: C.muted,
-                              height: 1.4,
-                            ),
-                          ),
+                          const SizedBox.shrink(),
                           const SizedBox(height: 10),
                           Row(
                             children: [
@@ -486,17 +475,7 @@ class FinanceScreen extends StatelessWidget {
                                           s.seasonWages),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            S.t(
-                              'النسب من إجمالي اللي دخل وخرج في الموسم.',
-                              'Share of the money in and out this season.',
-                            ),
-                            style: ts(
-                              size: 15,
-                              weight: FontWeight.w400,
-                              color: C.muted,
-                            ),
-                          ),
+                          const SizedBox.shrink(),
                         ],
                       ),
                     ),
@@ -892,17 +871,7 @@ class StadiumScreen extends StatelessWidget {
                                 ),
                               ),
                               if (s.capacityBuildDays > 0)
-                                Text(
-                                  S.t(
-                                    'المدرجات مقفولة لحد ما البناء يخلص (${s.capacityBuildDays} يوم) — مفيش دخل تذاكر',
-                                    'Stands closed while building (${s.capacityBuildDays} day) — no gate money',
-                                  ),
-                                  style: ts(
-                                    size: 15,
-                                    weight: FontWeight.w400,
-                                    color: C.red,
-                                  ),
-                                ),
+                                const SizedBox.shrink(),
                             ],
                           ),
                         ),
@@ -922,7 +891,7 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'pitch',
                           title: S.t('أرضية الملعب', 'Pitch'),
                           effect: S.t(
-                            'أفضلية الأرض دلوقتي ${pct(s.pitchHomeBoost * 100)} — كل مستوى \u2066+2%\u2069',
+                            '',
                             'Home edge ${pct(s.pitchHomeBoost * 100)} — \u2066+2%\u2069 per level',
                           ),
                           days: s.pitchBuildDays,
@@ -932,7 +901,7 @@ class StadiumScreen extends StatelessWidget {
                           kind: 'training',
                           title: S.t('ملاعب التدريب', 'Training ground'),
                           effect: S.t(
-                            'جودة التدريب ${pct((s.trainingQuality - 1) * 100)} أعلى — 10٪ / 25٪ / 50٪ بالمستوى',
+                            '',
                             'Training quality ${pct((s.trainingQuality - 1) * 100)} higher — 10% / 25% / 50% by level',
                           ),
                           days: s.trainingBuildDays,

@@ -47,7 +47,6 @@ class _MatchesScreenState extends State<MatchesScreen> {
             children: [
               ScreenHeader(
                 title: S.t('الماتشات', 'Matches'),
-                subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
                 showBack: false,
               ),
               Padding(
@@ -501,11 +500,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
             Text(S.t('كأس مصر', 'Egypt Cup'),
                 style: ts(size: 20, weight: FontWeight.w700)),
             const SizedBox(height: 10),
-            Text(
-              S.t('أدوار الكأس بتفتح مع تقدم الموسم.',
-                  'Cup rounds open as the season progresses.'),
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted, height: 1.5),
-            ),
+            const SizedBox.shrink(),
           ],
         ),
       ),

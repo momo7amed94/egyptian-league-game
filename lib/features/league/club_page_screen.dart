@@ -38,7 +38,6 @@ class ClubPageScreen extends StatelessWidget {
           child: ScreenShell(
             header: ScreenHeader(
                 title: club.name(ar),
-                subtitle: S.t('${squad.length} لاعب', '${squad.length} players'),
                 showBack: true,
               ),
             body: ListView(

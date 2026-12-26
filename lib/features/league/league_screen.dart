@@ -44,7 +44,6 @@ class _LeagueScreenState extends State<LeagueScreen> {
               ),
               ScreenHeader(
                 title: S.t('جدول الدوري', 'League table'),
-                subtitle: S.t('${s.clubs.length} نادي', '${s.clubs.length} clubs'),
                 showBack: false,
               ),
               Padding(

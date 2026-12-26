@@ -30,8 +30,6 @@ class SponsorsScreen extends StatelessWidget {
     return PageShell(
       current: 'sponsors',
       title: S.t('الرعاة', 'Sponsors'),
-      subtitle: S.t('المركز $place من ${s.clubs.length}',
-          'Place $place of ${s.clubs.length}'),
       cards: [
         UiCard(_thisRound(s, place, factor, perRound), weight: 1.4),
         UiCard(_season(s, perRound, roundsLeft), weight: 1.2),

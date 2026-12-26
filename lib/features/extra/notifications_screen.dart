@@ -35,7 +35,6 @@ class NotificationsScreen extends StatelessWidget {
     return PageShell(
       current: 'notifications',
       title: S.t('الإشعارات', 'Notifications'),
-      subtitle: S.t('${rows.length} إشعار', '${rows.length} alerts'),
       cards: [
         UiCard(_list(context, rows), weight: 3),
         UiCard(_round(s), weight: 1),

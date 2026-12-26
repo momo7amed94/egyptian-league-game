@@ -102,7 +102,6 @@ class SeasonNumbersScreen extends StatelessWidget {
           child: ScreenShell(
             header: ScreenHeader(
                 title: S.t('أرقام الموسم', 'Season numbers'),
-                subtitle: S.t('قبل أول صافرة', 'Before the first whistle'),
               ),
             body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

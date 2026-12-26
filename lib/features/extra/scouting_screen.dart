@@ -239,14 +239,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                     ],
                     if (_note != null) ...[
                       const SizedBox(height: 12),
-                      Text(
-                        _note!,
-                        style: ts(
-                          size: 15,
-                          weight: FontWeight.w600,
-                          color: C.accentSoft,
-                        ),
-                      ),
+                      const SizedBox.shrink(),
                     ],
                     const SizedBox(height: 12),
                     GoldButton(

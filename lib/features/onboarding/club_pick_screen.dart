@@ -65,19 +65,8 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
                   children: [
               ScreenHeader(
                 title: S.t('اختر ناديك', 'Pick your club'),
-                subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
                 showBack: false,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    GoldChip(label: '${s.clubs.length} نادي'),
-                    const Spacer(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
@@ -221,12 +210,7 @@ class _ClubPickScreenState extends State<ClubPickScreen> {
               style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
             ),
             const SizedBox(height: 8),
-            Text(
-              S.t('اختيار النادي نهائي، وهتكمّل بيه الموسم',
-                  'Your club choice is final for the season'),
-              textAlign: TextAlign.center,
-              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-            ),
+            const SizedBox.shrink(),
           ],
         ),
         footer: GoldButton(

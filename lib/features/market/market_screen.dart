@@ -118,7 +118,6 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
               ScreenHeader(
                 title: S.t('السوق', 'Market'),
-                subtitle: S.t('كل لاعيبة الدوري · أسعار وتقييمات', 'Every league player · prices and ratings'),
                 showBack: false,
               ),
               Padding(

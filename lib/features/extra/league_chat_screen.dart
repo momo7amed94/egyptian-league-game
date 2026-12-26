@@ -109,11 +109,7 @@ class _LeagueChatScreenState extends State<LeagueChatScreen> {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-                S.t('أول ما مدير يكتب هنا، الرسالة هتظهر للكل في الدوري.',
-                    'The first manager who writes here shows up for the whole league.'),
-                textAlign: TextAlign.center,
-                style: ts(size: 15, weight: FontWeight.w400, color: C.faint)),
+            child: const SizedBox.shrink(),
           ),
         ],
       ),

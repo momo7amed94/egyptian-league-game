@@ -111,9 +111,7 @@ class FormationScreen extends StatelessWidget {
             Text(S.t('التشكيلات', 'Formations'),
                 style: ts(size: 19, weight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(S.t('قوة خطوط كل شكل بنفس اللاعيبة',
-                'Each shape\'s line strength with the same players'),
-                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            const SizedBox.shrink(),
             const SizedBox(height: 10),
             for (final f in formations)
               _shapeRow(context, s, club, f, closeOnPick: true),
@@ -149,9 +147,7 @@ class FormationScreen extends StatelessWidget {
             Text(S.t('الأسلوب', 'Style'),
                 style: ts(size: 19, weight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(S.t('كل أسلوب بيضيف — الأنسب لشكلك بياخد أكتر',
-                'Every style adds; the one that suits your shape adds most'),
-                style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+            const SizedBox.shrink(),
             const SizedBox(height: 10),
             for (final p in gamePlans) _styleRow(ctx, s, p),
           ],
@@ -685,14 +681,7 @@ class FormationScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: on ? C.accent : C.line),
           ),
-          child: Text(
-            label,
-            style: ts(
-              size: 16,
-              weight: on ? FontWeight.w700 : FontWeight.w400,
-              color: on ? C.accentSoft : C.muted,
-            ),
-          ),
+          child: const SizedBox.shrink(),
         ),
       ),
     );
@@ -712,14 +701,14 @@ class FormationScreen extends StatelessWidget {
       ),
       -1 => (
         S.t(
-          'الأسلوب ده مش بيناسب التشكيلة دي، وبيقلل الأداء شوية.',
+          '',
           'This style clashes with this formation — small performance hit.',
         ),
         const Color(0xFFE0685A),
       ),
       _ => (
         S.t(
-          'الأسلوب ده مقبول مع التشكيلة دي، مفيش زيادة ولا نقص.',
+          '',
           'This style is neutral with this formation.',
         ),
         C.muted,
@@ -1022,13 +1011,7 @@ class FormationScreen extends StatelessWidget {
             if (pool.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 26),
-                child: Text(
-                  S.t(
-                      'مفيش لاعب في المركز ده في القايمة — غيّر المركز أو ضيف لاعب من السوق.',
-                      'No player for this slot in the squad — pick another slot or sign one.'),
-                  textAlign: TextAlign.center,
-                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
-                ),
+                child: const SizedBox.shrink(),
               )
             else
             Flexible(

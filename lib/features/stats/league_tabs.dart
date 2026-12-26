@@ -748,8 +748,6 @@ class LeagueTabsScreen extends StatelessWidget {
     return PageShell(
       current: 'league',
       title: S.t('الإحصائيات', 'Statistics'),
-      subtitle: S.t('${AppState.I.clubs.length} نادي · 2026/2027',
-          '${AppState.I.clubs.length} clubs · 2026/2027'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         children: const [LeagueTabs()],

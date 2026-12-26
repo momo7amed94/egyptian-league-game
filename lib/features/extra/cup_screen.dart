@@ -331,13 +331,7 @@ class _CupScreenState extends State<CupScreen> {
             ),
             const SizedBox(height: 8),
             if (home == null || away == null)
-              Text(
-                S.t(
-                  'السوبر بيتلعب آخر الموسم بين بطل الدوري وبطل الكأس.',
-                  'The super cup is played at the end of the season between the league and cup winners.',
-                ),
-                style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-              )
+              const SizedBox.shrink()
             else ...[
               Row(
                 children: [
@@ -403,22 +397,7 @@ class _CupScreenState extends State<CupScreen> {
                   ),
                 ),
               const SizedBox(height: 10),
-              Text(
-                s.superWinnerId == null
-                    ? S.t(
-                        'بيتلعب بعد آخر جولة في الدوري.',
-                        'Played after the last league round.',
-                      )
-                    : S.t(
-                        'البطل: ${s.clubById(s.superWinnerId!)?.name(s.arabic) ?? ''}',
-                        'Winner: ${s.clubById(s.superWinnerId!)?.name(false) ?? ''}',
-                      ),
-                style: ts(
-                  size: 15,
-                  weight: FontWeight.w600,
-                  color: C.accentSoft,
-                ),
-              ),
+              const SizedBox.shrink(),
             ],
           ],
         ),

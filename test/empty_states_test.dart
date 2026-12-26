@@ -36,7 +36,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(_wrap(const LeagueChatScreen()));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('أول ما مدير يكتب هنا'), findsOneWidget);
+    expect(find.textContaining('لسه مفيش رسايل'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

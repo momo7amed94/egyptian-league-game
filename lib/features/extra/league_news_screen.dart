@@ -26,8 +26,6 @@ class LeagueNewsScreen extends StatelessWidget {
           child: ScreenShell(
               header:               ScreenHeader(
                 title: S.t('الجورنال', 'The paper'),
-                subtitle: S.t('كل سطر وراه رقم من الموسم',
-                    'Every line has a season number behind it'),
               ),
               body: items.isEmpty
                     ? _empty()

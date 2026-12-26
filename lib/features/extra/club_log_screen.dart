@@ -113,7 +113,6 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
     return PageShell(
       current: 'club',
       title: S.t('سجل النادي', 'Club log'),
-      subtitle: _count(s.clubEvents.length),
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) {

@@ -36,7 +36,6 @@ class MessagesScreen extends StatelessWidget {
     return PageShell(
       current: 'messages',
       title: S.t('الرسايل', 'Messages'),
-      subtitle: S.t('${rows.length} رسالة', '${rows.length} messages'),
       cards: [
         UiCard(_list(context, rows), weight: 3),
         UiCard(_round(s), weight: 1),

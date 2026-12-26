@@ -26,7 +26,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               header:               ScreenHeader(
         trailing: const LangToggle(),
                 title: S.t('الإعدادات', 'Settings'),
-                subtitle: S.t('الحساب والتفضيلات', 'Account and preferences'),
               ),
               body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -133,11 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: C.surface,
         title: Text(S.t('تصفير الموسم', 'Reset the season'),
             style: ts(size: 19, weight: FontWeight.w700)),
-        content: Text(
-            S.t(
-                'هيتشال: بداية الموسم ونتايج كل الجولات وحجوزات الأندية والتجسس وبروفايل النادي. الموسم الجديد يبدأ من أول واحد يسجّل.',
-                'This clears the season start, every round result, the club bookings, the scouting records and the club profile. The new season starts with the first manager who signs.'),
-            style: ts(size: 16, weight: FontWeight.w400, height: 1.5)),
+        content: const SizedBox.shrink(),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

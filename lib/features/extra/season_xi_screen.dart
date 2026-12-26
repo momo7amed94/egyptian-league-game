@@ -30,7 +30,6 @@ class SeasonXiScreen extends StatelessWidget {
     return PageShell(
       current: 'seasonxi',
       title: S.t('لاعيبة الموسم', 'Season XI'),
-      subtitle: S.t('أعلى 11 تقييم في الدوري', 'The league’s eleven best ratings'),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
         child: LayoutBuilder(

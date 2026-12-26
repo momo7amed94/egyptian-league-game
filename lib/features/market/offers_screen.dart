@@ -138,8 +138,6 @@ class _OffersScreenState extends State<OffersScreen> {
                   TopBar(
                     current: 'offers',
                     title: S.t('العروض', 'Offers'),
-                    subtitle: S.t('${incoming.length} وارد · ${mine.length} صادر',
-                        '${incoming.length} in · ${mine.length} out'),
                     money: s.availableMoney,
                   ),
                   Padding(

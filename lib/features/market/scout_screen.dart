@@ -73,7 +73,7 @@ class _ScoutScreenState extends State<ScoutScreen> {
                   ScreenHeader(
                 title: S.t('السكاوت', 'Scout'),
                 subtitle: S.t(
-                  'ابعت سكاوت بمواصفات وارجع بعد ساعة',
+                  '',
                   'Two criteria, one hour, three names',
                 ),
               ),

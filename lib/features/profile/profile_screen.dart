@@ -47,7 +47,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: ScreenShell(
             header: ScreenHeader(
                 title: S.t('الملف الشخصي', 'Profile'),
-                subtitle: S.t('مدير الفريق', 'Team manager'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
