@@ -44,9 +44,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('الملف الشخصي', 'Profile'),
                 subtitle: S.t('مدير الفريق', 'Team manager'),
                 trailing: Row(
@@ -63,8 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -223,8 +221,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),

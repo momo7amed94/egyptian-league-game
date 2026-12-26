@@ -612,3 +612,20 @@ String groupLabel(String g) {
   }
   return g;
 }
+
+/// A page whose header rides with the content: the header scrolls away first,
+/// then the body keeps going. The same shape as PageShell, for the screens that
+/// draw their own ScreenHeader instead of the shared bar.
+class ScreenShell extends StatelessWidget {
+  final Widget header;
+  final Widget body;
+  const ScreenShell({super.key, required this.header, required this.body});
+
+  @override
+  Widget build(BuildContext context) => NestedScrollView(
+        headerSliverBuilder: (context, inner) => [
+          SliverToBoxAdapter(child: header),
+        ],
+        body: body,
+      );
+}

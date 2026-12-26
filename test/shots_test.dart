@@ -14,6 +14,8 @@ import 'package:egyptleague/features/extra/coach_tools_screen.dart';
 import 'package:egyptleague/features/team/player_screen.dart';
 import 'package:egyptleague/features/extra/extra_screens.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
+import 'package:egyptleague/features/team/specialists_screen.dart';
+import 'package:egyptleague/features/team/detailed_tactics_screen.dart';
 import 'package:egyptleague/features/team/tactics_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/team/squad_screen.dart';
@@ -197,14 +199,12 @@ void main() {
     s0.fillEmptySlots();
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
-    await t.pumpWidget(_wrap(const TacticsScreen()));
+    // The captain picker lives on the specialists screen now.
+    await t.pumpWidget(_wrap(const SpecialistsScreen()));
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
-    await t.scrollUntilVisible(find.text('الكابتن'), 250,
-        scrollable: find.byType(Scrollable).first);
-    await t.pump(const Duration(milliseconds: 60));
-    await t.tap(find.byType(TextButton).first);
+    await t.tap(find.text('الكابتن').first);
     for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
@@ -321,7 +321,7 @@ void main() {
     if (c != null) s0.club = c;
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
-    await t.pumpWidget(_wrap(const TacticsScreen()));
+    await t.pumpWidget(_wrap(const DetailedTacticsScreen()));
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
@@ -470,7 +470,7 @@ void main() {
     if (c != null) s0.club = c;
     t.view.physicalSize = const Size(420, 1180);
     t.view.devicePixelRatio = 1.0;
-    await t.pumpWidget(_wrap(const TacticsScreen()));
+    await t.pumpWidget(_wrap(const DetailedTacticsScreen()));
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }

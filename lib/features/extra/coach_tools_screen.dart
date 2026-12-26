@@ -45,9 +45,8 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
         child: SafeArea(
           child: ListenableBuilder(
             listenable: s,
-            builder: (context, _) => Column(
-              children: [
-                ScreenHeader(
+            builder: (context, _) => ScreenShell(
+              header:                 ScreenHeader(
                   trailing: const LangToggle(),
                   title: widget.focus == null
                       ? S.t('أدوات المدرب', "The coach's tools")
@@ -63,8 +62,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                         )
                       : null,
                 ),
-                Expanded(
-                  child: ListView(
+              body: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     children: [
                       Row(
@@ -197,8 +195,6 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                       ],
                     ],
                   ),
-                ),
-              ],
             ),
           ),
         ),

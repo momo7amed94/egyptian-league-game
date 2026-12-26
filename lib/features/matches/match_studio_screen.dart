@@ -74,11 +74,9 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _header(s, home, away, round),
-              Expanded(
-                child: LayoutBuilder(builder: (context, box) {
+          child: ScreenShell(
+            header: _header(s, home, away, round),
+            body: LayoutBuilder(builder: (context, box) {
                   final w = box.maxWidth;
                   final h = box.maxHeight;
                   final screenW = w * 0.75;
@@ -212,8 +210,6 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                     ],
                   );
                 }),
-              ),
-            ],
           ),
         ),
       ),

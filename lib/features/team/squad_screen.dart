@@ -39,11 +39,9 @@ class _SquadScreenState extends State<SquadScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _topBar(context, club),
-              Expanded(
-                child: Padding(
+          child: ScreenShell(
+            header: _topBar(context, club),
+            body: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,8 +52,6 @@ class _SquadScreenState extends State<SquadScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -84,8 +80,12 @@ class _SquadScreenState extends State<SquadScreen> {
           const SizedBox(width: 4),
           ClubBadge(club: club, size: 30),
           const SizedBox(width: 8),
-          Text(club.name(s.arabic),
-              style: ts(size: 17, weight: FontWeight.w700)),
+          Flexible(
+            child: Text(club.name(s.arabic),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(size: 17, weight: FontWeight.w700)),
+          ),
           const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -451,7 +451,7 @@ class _SquadScreenState extends State<SquadScreen> {
         children: [
           for (final g in groups)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
+              padding: const EdgeInsetsDirectional.only(end: 4),
               child: Material(
                 color:
                     _group == g ? C.accent.withValues(alpha: 0.2) : C.surface2,
@@ -461,7 +461,7 @@ class _SquadScreenState extends State<SquadScreen> {
                   onTap: () => setState(() => _group = g),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                        horizontal: 6, vertical: 5),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(

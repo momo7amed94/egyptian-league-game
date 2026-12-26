@@ -31,9 +31,8 @@ class PlayerScreen extends StatelessWidget {
         return Scaffold(
           body: AppBackground(
             child: SafeArea(
-              child: Column(
-                children: [
-                  ScreenHeader(
+              child: ScreenShell(
+            header: ScreenHeader(
                     title: ar ? player.ar : player.en,
                     subtitleWidget: club == null
                         ? null
@@ -55,8 +54,7 @@ class PlayerScreen extends StatelessWidget {
                           ),
                     showBack: true,
                   ),
-                  Expanded(
-                    child: ListView(
+            body: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       children: [
                         CardBox(
@@ -294,9 +292,7 @@ class PlayerScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
+          ),
             ),
           ),
         );

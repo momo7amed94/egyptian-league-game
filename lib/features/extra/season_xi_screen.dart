@@ -161,9 +161,11 @@ class _Pitch extends StatelessWidget {
           Text(
             AppState.I.arabic ? e.p.ar : e.p.en,
             textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Almarai',
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               color: C.cream,
               height: 1.08,

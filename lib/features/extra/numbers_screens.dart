@@ -18,14 +18,12 @@ class SplitStandingsScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header:               ScreenHeader(
                 title: S.t('ترتيب المجموعتين', 'Split standings'),
                 subtitle: S.t('بيتحدد بعد الجولة 21', 'Set after round 21'),
               ),
-              Expanded(
-                child: ListView(
+              body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     _groupTitle(S.t('مجموعة البطولة', 'Championship group'),
@@ -39,9 +37,7 @@ class SplitStandingsScreen extends StatelessWidget {
                     for (var i = 0; i < rest.length; i++) _row(rest[i], i + 7, ar),
                   ],
                 ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );
@@ -104,14 +100,12 @@ class SeasonNumbersScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('أرقام الموسم', 'Season numbers'),
                 subtitle: S.t('قبل أول صافرة', 'Before the first whistle'),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -152,8 +146,6 @@ class SeasonNumbersScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),

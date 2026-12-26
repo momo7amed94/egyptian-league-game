@@ -66,16 +66,18 @@ class _ScoutScreenState extends State<ScoutScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                  ScreenHeader(
                 title: S.t('السكاوت', 'Scout'),
                 subtitle: S.t(
                   'ابعت سكاوت بمواصفات وارجع بعد ساعة',
                   'Two criteria, one hour, three names',
                 ),
               ),
-              Padding(
+                  Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: Row(
                   children: [
@@ -95,8 +97,9 @@ class _ScoutScreenState extends State<ScoutScreen> {
                   ],
                 ),
               ),
-              Expanded(
-                child: ListView(
+              ],
+            ),
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
                     CardBox(
@@ -326,8 +329,6 @@ class _ScoutScreenState extends State<ScoutScreen> {
                     ],
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),

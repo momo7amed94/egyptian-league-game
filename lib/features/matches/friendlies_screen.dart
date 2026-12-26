@@ -31,16 +31,12 @@ class _FriendliesScreenState extends State<FriendliesScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _topBar(context, club),
-              Expanded(
-                child: Padding(
+          child: ScreenShell(
+            header: _topBar(context, club),
+            body: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   child: _opponents(context),
                 ),
-              ),
-            ],
           ),
         ),
       ),

@@ -38,9 +38,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
             builder: (context, _) {
               final squad = [...club.players]
                 ..sort((a, b) => s.ratingOf(b).compareTo(s.ratingOf(a)));
-              return Column(
-                children: [
-                  ScreenHeader(
+              return ScreenShell(
+              header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ScreenHeader(
                     trailing: const LangToggle(),
                     title: S.t('الانتقالات', 'Transfers'),
                     subtitle: S.t(
@@ -68,14 +70,13 @@ class _TransfersScreenState extends State<TransfersScreen> {
                         ),
                       ],
                     ),
+                  )
+                    ],
                   ),
-                  Expanded(
-                    child: _market
+                  body: _market
                         ? _marketList(context, s)
                         : _myList(context, s, squad),
-                  ),
-                ],
-              );
+            );
             },
           ),
         ),
@@ -530,17 +531,15 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('تطوير اللاعب', 'Player development'),
                 subtitle: S.t(
                   'نقاط التطوير: ${s.devPoints}',
                   'Development points: ${s.devPoints}',
                 ),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -746,8 +745,6 @@ class _DevelopmentScreenState extends State<DevelopmentScreen> {
                     ],
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -780,14 +777,12 @@ class SeasonSummaryScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('ملخص الموسم', 'Season summary'),
                 subtitle: S.t('موسم 2026/2027', 'Season 2026/2027'),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     if (played == 0)
@@ -934,8 +929,6 @@ class SeasonSummaryScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),

@@ -72,9 +72,11 @@ class _TrainingScreenState extends State<TrainingScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ScreenHeader(
                 trailing: const LangToggle(),
                 title: S.t('التدريب', 'Training'),
                 subtitle: S.t(
@@ -95,9 +97,10 @@ class _TrainingScreenState extends State<TrainingScreen> {
                             color: C.accentSoft)),
                   ],
                 ),
-              ),
-              Expanded(
-                child: ListView(
+              )
+                    ],
+                  ),
+                  body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
                     for (var i = 0; i < 6; i++) ...[
@@ -106,9 +109,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     ],
                   ],
                 ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );

@@ -22,15 +22,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header:               ScreenHeader(
         trailing: const LangToggle(),
                 title: S.t('الإعدادات', 'Settings'),
                 subtitle: S.t('الحساب والتفضيلات', 'Account and preferences'),
               ),
-              Expanded(
-                child: ListView(
+              body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -121,9 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ],
                 ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );

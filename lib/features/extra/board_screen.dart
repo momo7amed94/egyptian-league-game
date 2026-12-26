@@ -131,15 +131,22 @@ class BoardScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _figure(Icons.groups_2_outlined,
-                    S.t('\u0645\u0633\u062a\u0634\u0627\u0631', 'Adviser'), 40, C.muted),
+                Flexible(
+                  child: _figure(Icons.groups_2_outlined,
+                      S.t('\u0645\u0633\u062a\u0634\u0627\u0631', 'Adviser'), 40, C.muted),
+                ),
                 const SizedBox(width: 16),
-                _figure(Icons.account_balance_outlined,
-                    S.t('\u0627\u0644\u0631\u0626\u064a\u0633', 'President'), 58, C.accentSoft,
-                    highlight: true),
+                Flexible(
+                  child: _figure(Icons.account_balance_outlined,
+                      S.t('\u0627\u0644\u0631\u0626\u064a\u0633', 'President'), 58,
+                      C.accentSoft,
+                      highlight: true),
+                ),
                 const SizedBox(width: 16),
-                _figure(Icons.groups_2_outlined,
-                    S.t('\u0645\u0633\u062a\u0634\u0627\u0631', 'Adviser'), 40, C.muted),
+                Flexible(
+                  child: _figure(Icons.groups_2_outlined,
+                      S.t('\u0645\u0633\u062a\u0634\u0627\u0631', 'Adviser'), 40, C.muted),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -224,11 +231,16 @@ class BoardScreen extends StatelessWidget {
               size: size * 0.5, color: highlight ? C.accentSoft : C.muted),
         ),
         const SizedBox(height: 4),
-        Text(label,
-            style: ts(
-                size: highlight ? 13 : 12,
-                weight: FontWeight.w700,
-                color: highlight ? C.cream : C.muted)),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: ts(
+                  size: 15,
+                  weight: FontWeight.w700,
+                  color: highlight ? C.cream : C.muted)),
+        ),
       ],
     );
   }

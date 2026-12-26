@@ -107,15 +107,13 @@ class _ManagersScreenState extends State<ManagersScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('مديرين الموسم', 'This season\'s managers'),
                 subtitle: S.t('${_rows.length} مدير · ${clubs} نادي',
                     '${_rows.length} managers · ${clubs} clubs'),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
                     CardBox(
@@ -244,8 +242,6 @@ class _ManagersScreenState extends State<ManagersScreen> {
                       ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),

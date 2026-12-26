@@ -136,9 +136,11 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ScreenHeader(
                 title: widget.focus == 'protection'
                     ? S.t('التدريب السري', 'Secret training')
                     : S.t('محلل الأداء', 'Performance analyst'),
@@ -166,9 +168,10 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                     ),
                   ],
                 ),
-              ),
-              Expanded(
-                child: ListView(
+              )
+                    ],
+                  ),
+                  body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
                     if (widget.focus != 'protection') _opponentCard(s),
@@ -308,9 +311,7 @@ class _ScoutingScreenState extends State<ScoutingScreen> {
                       ),
                   ],
                 ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );

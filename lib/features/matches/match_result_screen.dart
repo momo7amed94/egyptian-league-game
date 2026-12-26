@@ -37,11 +37,9 @@ class MatchResultScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _header(s, f),
-              Expanded(
-                child: Padding(
+          child: ScreenShell(
+            header: _header(s, f),
+            body: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
                   child: (f == null || r == null)
                       ? Center(
@@ -190,8 +188,6 @@ class MatchResultScreen extends StatelessWidget {
                           );
                         }),
                 ),
-              ),
-            ],
           ),
         ),
       ),

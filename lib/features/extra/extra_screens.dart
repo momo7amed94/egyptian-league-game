@@ -32,17 +32,15 @@ class ClubValueScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header:               ScreenHeader(
                 title: S.t('قيمة كل فريق', 'Squad value'),
                 subtitle: S.t(
                   'القيمة السوقية للقايمة',
                   'Market value of each squad',
                 ),
               ),
-              Expanded(
-                child: ListView(
+              body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -106,9 +104,7 @@ class ClubValueScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );
@@ -127,17 +123,15 @@ class SquadSizeScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('حجم القوايم', 'Squad sizes'),
                 subtitle: S.t(
                   '$total لاعب في الدوري',
                   '$total players in the league',
                 ),
               ),
-              Expanded(
-                child: ListView.builder(
+            body: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   itemCount: rows.length,
                   itemBuilder: (_, i) {
@@ -176,8 +170,6 @@ class SquadSizeScreen extends StatelessWidget {
                     );
                   },
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -198,17 +190,15 @@ class CompetitivenessScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('مؤشر التنافسية', 'Competitiveness'),
                 subtitle: S.t(
                   'الأندية بترتيب قوة قوايمها',
                   'Clubs ranked by squad strength',
                 ),
               ),
-              Expanded(
-                child: ListView.builder(
+            body: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   itemCount: rows.length,
                   itemBuilder: (_, i) {
@@ -268,8 +258,6 @@ class CompetitivenessScreen extends StatelessWidget {
                     );
                   },
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -294,9 +282,8 @@ class FinanceScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: S.t('المالية', 'Finances'),
                 subtitleWidget: club == null
                     ? null
@@ -313,8 +300,7 @@ class FinanceScreen extends StatelessWidget {
                         ],
                       ),
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -516,8 +502,6 @@ class FinanceScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -727,17 +711,20 @@ class NewsScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                  ScreenHeader(
                 title: S.t('الأخبار', 'News'),
                 subtitle: S.t(
                   'جورنال الموسم قبل أول صافرة',
                   'Season paper before the first whistle',
                 ),
               ),
-              Expanded(
-                child: ListView.separated(
+              ],
+            ),
+            body: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -781,8 +768,6 @@ class NewsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            ],
           ),
         ),
       ),
@@ -844,14 +829,12 @@ class StadiumScreen extends StatelessWidget {
         return Scaffold(
           body: AppBackground(
             child: SafeArea(
-              child: Column(
-                children: [
-                  ScreenHeader(
-                    title: S.t('الاستاد والمرافق', 'Stadium and facilities'),
-                    subtitle: s.stadiumTitle(s.arabic),
-                  ),
-                  Expanded(
-                    child: ListView(
+              child: ScreenShell(
+                header: ScreenHeader(
+                  title: S.t('الاستاد والمرافق', 'Stadium and facilities'),
+                  subtitle: s.stadiumTitle(s.arabic),
+                ),
+                body: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       children: [
                         CardBox(
@@ -984,8 +967,6 @@ class StadiumScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ],
               ),
             ),
           ),

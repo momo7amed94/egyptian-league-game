@@ -36,9 +36,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
                   .where((m) => m.claimable)
                   .map((m) => m.def.reward)
                   .fold<int>(0, (a, b) => a + b);
-              return Column(
-                children: [
-                  ScreenHeader(
+              return ScreenShell(
+              header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ScreenHeader(
                     title: S.t('المهام والمكافآت', 'Missions & rewards'),
                     subtitle: open > 0
                         ? S.t(
@@ -57,9 +59,10 @@ class _MissionsScreenState extends State<MissionsScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: ListView(
+                  const SizedBox(height: 12)
+                    ],
+                  ),
+                  body: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                       children: [
                         _purse(s, all),
@@ -70,9 +73,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                         ],
                       ],
                     ),
-                  ),
-                ],
-              );
+            );
             },
           ),
         ),

@@ -23,15 +23,13 @@ class LeagueNewsScreen extends StatelessWidget {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+              header:               ScreenHeader(
                 title: S.t('الجورنال', 'The paper'),
                 subtitle: S.t('كل سطر وراه رقم من الموسم',
                     'Every line has a season number behind it'),
               ),
-              Expanded(
-                child: items.isEmpty
+              body: items.isEmpty
                     ? _empty()
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -39,9 +37,7 @@ class LeagueNewsScreen extends StatelessWidget {
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, i) => _item(s, items[i], ar),
                       ),
-              ),
-            ],
-          ),
+            ),
         ),
       ),
     );

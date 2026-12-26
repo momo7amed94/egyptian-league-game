@@ -35,15 +35,13 @@ class ClubPageScreen extends StatelessWidget {
       body: AppBackground(
         child: SafeArea(
           bottom: false,
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScreenShell(
+            header: ScreenHeader(
                 title: club.name(ar),
                 subtitle: S.t('${squad.length} لاعب', '${squad.length} players'),
                 showBack: true,
               ),
-              Expanded(
-                child: ListView(
+            body: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
                     CardBox(
@@ -181,8 +179,6 @@ class ClubPageScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-              ),
-            ],
           ),
         ),
       ),
