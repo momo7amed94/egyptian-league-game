@@ -301,8 +301,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
       Row(
         children: [
           Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 14 جولة · 12 ماتش لكل فريق', '7 clubs · 14 rounds · 12 matches each'))),
-          const SizedBox(width: 10),
-          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('13 نادي · 26 جولة · 24 ماتش لكل فريق', '13 clubs · 26 rounds · 24 matches each'))),
+
         ],
       ),
       const SizedBox(height: 14),

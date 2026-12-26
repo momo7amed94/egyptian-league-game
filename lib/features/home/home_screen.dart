@@ -168,8 +168,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  S.t('الدوري المصري · الجولة ${s.currentRound}',
-                      'Egyptian League · Round ${s.currentRound}'),
+                  prepCountdown(s.prepDaysLeft, s.arabic) != null
+                      ? S.t(
+                          'الدوري المصري · ${prepCountdown(s.prepDaysLeft, true)}',
+                          'Egyptian League · ${prepCountdown(s.prepDaysLeft, false)}')
+                      : S.t('الدوري المصري · الجولة ${s.currentRound}',
+                          'Egyptian League · Round ${s.currentRound}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: ts(size: 15, weight: FontWeight.w600, color: C.muted),

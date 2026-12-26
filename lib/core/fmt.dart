@@ -117,5 +117,31 @@ String arPlayer(int n) => arCount(n,
 String arDay(int n) => arCount(n,
     one: 'يوم واحد', two: 'يومين', few: '$n أيام', many: '$n يوم');
 
+String arHour(int n) => arCount(n,
+    one: 'ساعة واحدة', two: 'ساعتين', few: '$n ساعات', many: '$n ساعة');
+
+String arMinute(int n) => arCount(n,
+    one: 'دقيقة واحدة', two: 'دقيقتين', few: '$n دقايق', many: '$n دقيقة');
+
+/// «فاضل ٣ أيام إعداد» / «فاضل يومين» / «فاضل يوم» — the countdown before the
+/// first round. Null once the season has started, so the round number shows
+/// instead.
+String? prepCountdown(int daysLeft, bool arabic) {
+  if (daysLeft <= 0) return null;
+  if (arabic) {
+    if (daysLeft == 1) return 'فاضل يوم';
+    if (daysLeft == 2) return 'فاضل يومين';
+    return 'فاضل ${arDay(daysLeft)} إعداد';
+  }
+  return daysLeft == 1
+      ? 'One day of preparation left'
+      : '$daysLeft days of preparation left';
+}
+
 String arSlot(int n) => arCount(n,
     one: 'خانة واحدة', two: 'خانتين', few: '$n خانات', many: '$n خانة');
+
+/// Whether two instants fall on the same calendar day. The screens use it to
+/// say «النهاردة» only when it really is today.
+bool sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;

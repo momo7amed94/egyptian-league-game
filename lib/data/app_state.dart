@@ -2836,6 +2836,7 @@ class AppState extends ChangeNotifier {
   /// True while the season is still in its preparation days.
   bool get inPrep => results.isEmpty && currentRound == 1 && !matchDue;
 
+
   /// Whole days left until round 1 kicks off (0 once the match is due).
   int get prepDaysLeft {
     final now = appNow();
@@ -4476,6 +4477,24 @@ class AppState extends ChangeNotifier {
     seasonStart = g.seasonStart == null
         ? null
         : DateTime.tryParse(g.seasonStart!);
+    // The shared season document is the calendar every manager plays, so it
+    // wins over the saved copy whenever it can be read — and the round is
+    // worked out from it again. A save that carries a round the calendar has
+    // not reached (an old season, a hand-edited document) is corrected here
+    // instead of being trusted: قرار محمد (٢٦ ديسمبر ٢٠٢٦) الموسم يبدأ
+    // بتلات أيام إعداد والعدّ بيتصفّر.
+    if (firebaseReady) {
+      final shared = await SeasonCloud.I.ensureSeasonStart();
+      if (shared != null) {
+        seasonStart = shared;
+        final byCalendar = SeasonCloud.I.roundFor(
+          shared,
+          prepDays: currentPrepDays,
+          maxRound: leagueRounds,
+        );
+        if (byCalendar != currentRound) currentRound = byCalendar;
+      }
+    }
     // The preparation days are part of the calendar again, so a save's start
     // date means what it always meant. Nothing to shift.
     if (cupTies.any((tie) => tie.homeId >= 9001 || tie.awayId >= 9001)) {

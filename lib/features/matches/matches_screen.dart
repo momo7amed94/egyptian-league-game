@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/clock.dart';
 import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
@@ -44,19 +45,22 @@ class _MatchesScreenState extends State<MatchesScreen> {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-                child: Row(
-                  children: [
-                    GoldChip(label: S.t('الجولة ${s.currentRound}', 'Round ${s.currentRound}')),
-                    const Spacer(),
-                  ],
-                ),
-              ),
               ScreenHeader(
                 title: S.t('الماتشات', 'Matches'),
                 subtitle: S.t('الدوري المصري الممتاز · 2026/2027', 'Egyptian Premier League · 2026/2027'),
                 showBack: false,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                child: Row(
+                  children: [
+                    GoldChip(
+                        label: prepCountdown(s.prepDaysLeft, s.arabic) ??
+                            S.t('الجولة ${s.currentRound}',
+                                'Round ${s.currentRound}')),
+                    const Spacer(),
+                  ],
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -124,7 +128,10 @@ class _MatchesScreenState extends State<MatchesScreen> {
         children: [
           Row(
             children: [
-              Text(S.t('ماتش النهاردة', "Today's match"),
+              Text(
+                  sameDay(s.nextKickoff, appNow())
+                      ? S.t('ماتش النهاردة', "Today's match")
+                      : S.t('الماتش الجاي', 'Next match'),
                   style: ts(size: 19, weight: FontWeight.w800)),
               const Spacer(),
               GoldChip(
@@ -183,8 +190,13 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 Text(
                   played
                       ? S.t('الماتش خلص — شوف النتيجة', 'Full time — see the result')
-                      : S.t('الماتش النهاردة الساعة 9 — باقي ${_countdown(s.untilKickoff)}',
-                          "Today at 9 PM — in ${_countdown(s.untilKickoff)}"),
+                      : (sameDay(s.nextKickoff, appNow())
+                          ? S.t(
+                              'الماتش النهاردة الساعة 9 — باقي ${_countdown(s.untilKickoff)}',
+                              'Today at 9 PM — in ${_countdown(s.untilKickoff)}')
+                          : S.t(
+                              'الماتش يوم ${s.nextKickoff.day}/${s.nextKickoff.month} الساعة 9 — باقي ${_countdown(s.untilKickoff)}',
+                              'On ${s.nextKickoff.day}/${s.nextKickoff.month} at 9 PM — in ${_countdown(s.untilKickoff)}')),
                   style: ts(size: 15, weight: FontWeight.w700),
                 ),
               ],
@@ -513,8 +525,13 @@ String _countdown(Duration d) {
   if (h >= 24) {
     final days = d.inDays;
     final rh = h - days * 24;
-    return '$days يوم و $rh ساعة';
+    // «٣ أيام و٩ ساعات»، مش «3 يوم و 9 ساعة»: العدد مع الكلمة لازم يطلع
+    // بصيغة عربية سليمة.
+    final dText = arDay(days);
+    final hText = arHour(rh);
+    if (rh == 0) return dText;
+    return '$dText و$hText';
   }
-  if (h > 0) return '$h ساعة و $m دقيقة';
-  return '$m دقيقة';
+  if (h > 0) return '${arHour(h)} و${arMinute(m)}';
+  return arMinute(m);
 }
