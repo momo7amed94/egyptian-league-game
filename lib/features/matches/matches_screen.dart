@@ -203,7 +203,6 @@ class _MatchesScreenState extends State<MatchesScreen> {
                 : (locked
                     ? S.t('التشكيلة اتقفلت', 'The sheet is closed')
                     : S.t('تحضير الماتش', 'Match preparation')),
-            icon: played ? Icons.insights : Icons.groups,
             size: compact ? AppButtonSize.medium : AppButtonSize.large,
             onTap: played
                 ? () {
