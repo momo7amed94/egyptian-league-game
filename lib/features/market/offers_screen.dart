@@ -127,15 +127,26 @@ class _OffersScreenState extends State<OffersScreen> {
             : mine.where((o) => o.status.name == _filter).toList();
         final reserved = s.reservedMoney;
 
-        return PageShell(
-          current: 'offers',
-          title: S.t('العروض', 'Offers'),
-          subtitle: S.t('${incoming.length} وارد · ${mine.length} صادر',
-              '${incoming.length} in · ${mine.length} out'),
-          money: s.availableMoney,
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            children: [
+        // The bar rides with the page: a landscape phone has no height to
+        // spare for a header that never moves.
+        return Scaffold(
+          body: AppBackground(
+            child: SafeArea(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  TopBar(
+                    current: 'offers',
+                    title: S.t('العروض', 'Offers'),
+                    subtitle: S.t('${incoming.length} وارد · ${mine.length} صادر',
+                        '${incoming.length} in · ${mine.length} out'),
+                    money: s.availableMoney,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
               _section(
                 icon: Icons.south_west,
                 title: S.t('عروض واردة', 'Offers in'),
@@ -177,7 +188,7 @@ class _OffersScreenState extends State<OffersScreen> {
                                 S.t('محجوز من العروض المفتوحة: ${egp(reserved)}',
                                     'Held for open offers: ${egp(reserved)}'),
                                 style: ts(
-                                    size: 12,
+                                    size: 15,
                                     weight: FontWeight.w600,
                                     color: C.faint),
                               ),
@@ -200,7 +211,12 @@ class _OffersScreenState extends State<OffersScreen> {
                   ],
                 ),
               ),
-            ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -290,7 +306,7 @@ class _OffersScreenState extends State<OffersScreen> {
                   ),
                   child: Text('${it.$2} ${it.$3}',
                       style: ts(
-                          size: 12,
+                          size: 15,
                           weight: FontWeight.w700,
                           color: _filter == it.$1 ? C.cream : C.muted)),
                 ),
@@ -328,7 +344,7 @@ class _OffersScreenState extends State<OffersScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: ts(
-                              size: 12, weight: FontWeight.w500, color: C.faint)),
+                              size: 15, weight: FontWeight.w500, color: C.faint)),
                     ),
                   ],
                 ),
@@ -370,7 +386,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 'From ${fromClub?.name(false) ?? ''}'),
             club: fromClub,
             badgeSize: 13,
-            style: ts(size: 12, weight: FontWeight.w500, color: C.faint),
+            style: ts(size: 15, weight: FontWeight.w500, color: C.faint),
           ),
           const SizedBox(height: 6),
           Row(
@@ -409,7 +425,7 @@ class _OffersScreenState extends State<OffersScreen> {
 
   Widget _btn(String label, Color tone, VoidCallback onTap,
       {bool outlined = false}) {
-    final style = ts(size: 13, weight: FontWeight.w800);
+    final style = ts(size: 15, weight: FontWeight.w800);
     return SizedBox(
       height: 32,
       child: outlined
@@ -462,7 +478,7 @@ class _OffersScreenState extends State<OffersScreen> {
                     const SizedBox(width: 4),
                     Text(toClub == null ? '' : toClub.name(ar),
                         style: ts(
-                            size: 12, weight: FontWeight.w500, color: C.faint)),
+                            size: 15, weight: FontWeight.w500, color: C.faint)),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -475,7 +491,7 @@ class _OffersScreenState extends State<OffersScreen> {
                       ),
                       child: Text(status.$1,
                           style: ts(
-                              size: 11,
+                              size: 15,
                               weight: FontWeight.w700,
                               color: status.$2)),
                     ),
@@ -506,7 +522,7 @@ class _OffersScreenState extends State<OffersScreen> {
                       ),
                       child: Text(S.t('سحب', 'Withdraw'),
                           style: ts(
-                              size: 12,
+                              size: 15,
                               weight: FontWeight.w700,
                               color: C.red)),
                     ),

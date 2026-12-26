@@ -308,8 +308,8 @@ class IconChip extends StatelessWidget {
             top: -5,
             start: -5,
             child: Container(
-              constraints: const BoxConstraints(minWidth: 18),
-              height: 18,
+              constraints: const BoxConstraints(minWidth: 22),
+              height: 22,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -319,7 +319,7 @@ class IconChip extends StatelessWidget {
               ),
               child: Text('$count',
                   style: numStyle(size: 15, weight: FontWeight.w800, color: C.bg)
-                      .copyWith(fontSize: 11, height: 1.0)),
+                      .copyWith(height: 1.0)),
             ),
           ),
       ],

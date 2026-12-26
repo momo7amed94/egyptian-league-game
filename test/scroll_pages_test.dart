@@ -14,6 +14,7 @@ import 'package:egyptleague/features/matches/matches_screen.dart';
 import 'package:egyptleague/features/team/team_screen.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
+import 'package:egyptleague/features/market/offers_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       theme: buildTheme(),
@@ -112,6 +113,7 @@ void main() {
       await shot(t, 'team_scrolled', const TeamScreen(), size, scroll: 300);
       await shot(t, 'market', const MarketScreen(), size);
       await shot(t, 'formation', const FormationScreen(), size);
+      await shot(t, 'offers', const OffersScreen(), size);
     }
   });
 }

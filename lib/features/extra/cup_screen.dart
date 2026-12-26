@@ -307,7 +307,7 @@ class _CupScreenState extends State<CupScreen> {
                           'اتحسم في الوقت الإضافي ${t.etHome} - ${t.etAway}',
                           'Decided in extra time ${t.etHome}-${t.etAway}',
                         ),
-                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted),
+                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
                 ),
               ),
           ],
@@ -395,7 +395,7 @@ class _CupScreenState extends State<CupScreen> {
                             'Decided in extra time ${s.superEtHome}-${s.superEtAway}',
                           ),
                     style: ts(
-                      size: 14,
+                      size: 15,
                       weight: FontWeight.w400,
                       color: C.muted,
                     ),

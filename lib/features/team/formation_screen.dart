@@ -272,26 +272,6 @@ class FormationScreen extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              ScreenHeader(
-                trailing: const LangToggle(),
-                title: S.t('التشكيل والتكتيك', 'Lineup & tactics'),
-                subtitleWidget: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ClubBadge(club: club, size: 18),
-                    const SizedBox(width: 6),
-                    Text(
-                      S.t(
-                        '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
-                        '${club.name(s.arabic)} · ${s.formationCode}',
-                      ),
-                      style: ts(
-                          size: 15, weight: FontWeight.w400, color: C.muted),
-                    ),
-                  ],
-                ),
-                leading: GoldChip(label: _iso(s.formationCode)),
-              ),
               Expanded(
                 child: IgnorePointer(
                   // The screenshot build stays clickable so the pick list can
@@ -306,7 +286,7 @@ class FormationScreen extends StatelessWidget {
                       // size it gets in one column.
                       final wide = box.maxWidth >= 1000;
                       final pitchH = wide
-                          ? (box.maxHeight - 40).clamp(360.0, 640.0)
+                          ? (box.maxHeight - 62 - 40).clamp(360.0, 640.0)
                           : (box.maxHeight * 0.58).clamp(360.0, 640.0);
                       final pitch = SizedBox(
                         height: pitchH,
@@ -332,8 +312,10 @@ class FormationScreen extends StatelessWidget {
                           ),
                         ),
                       );
-                      final controls = <Widget>[
-                      if (s.lineupLocked) ...[
+                      // The lock notice sits above the pitch, where a manager
+                      // looks first.
+                      final lockBlock = <Widget>[
+                        if (s.lineupLocked) ...[
                         Row(
                           children: [
                             const Icon(
@@ -354,6 +336,8 @@ class FormationScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                       ],
+                      ];
+                      final controls = <Widget>[
                       const SizedBox(height: 16),
                       _sectionTitle(S.t('الشكل والأسلوب', 'Shape and style')),
                       const SizedBox(height: 10),
@@ -572,20 +556,90 @@ class FormationScreen extends StatelessWidget {
                       ];
                       if (!wide) {
                         return ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                          children: [pitch, ...controls],
+                          padding: EdgeInsets.zero,
+                          children: [
+                                          ScreenHeader(
+                trailing: const LangToggle(),
+                title: S.t('التشكيل والتكتيك', 'Lineup & tactics'),
+                subtitleWidget: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClubBadge(club: club, size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      S.t(
+                        '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
+                        '${club.name(s.arabic)} · ${s.formationCode}',
+                      ),
+                      style: ts(
+                          size: 15, weight: FontWeight.w400, color: C.muted),
+                    ),
+                  ],
+                ),
+                leading: GoldChip(label: _iso(s.formationCode)),
+              ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: lockBlock,
+                            ),
+                          ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                              child: Column(children: [pitch, ...controls]),
+                            ),
+                          ],
                         );
                       }
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            pitch,
-                            const SizedBox(width: 16),
-                            Expanded(child: ListView(children: controls)),
-                          ],
-                        ),
+                      return ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                                        ScreenHeader(
+                trailing: const LangToggle(),
+                title: S.t('التشكيل والتكتيك', 'Lineup & tactics'),
+                subtitleWidget: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClubBadge(club: club, size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      S.t(
+                        '${club.name(s.arabic)} · ${_iso(s.formationCode)}',
+                        '${club.name(s.arabic)} · ${s.formationCode}',
+                      ),
+                      style: ts(
+                          size: 15, weight: FontWeight.w400, color: C.muted),
+                    ),
+                  ],
+                ),
+                leading: GoldChip(label: _iso(s.formationCode)),
+              ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: lockBlock,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                            child: SizedBox(
+                              height: (box.maxHeight - 62 - 20)
+                                  .clamp(300.0, 2000.0),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  pitch,
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                      child: ListView(children: controls)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),

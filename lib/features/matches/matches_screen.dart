@@ -236,7 +236,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         ),
         if (mine)
           Text(S.t('أنت', 'You'),
-              style: ts(size: 13, weight: FontWeight.w700, color: C.green)),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.green)),
       ],
     );
   }
@@ -272,7 +272,26 @@ class _MatchesScreenState extends State<MatchesScreen> {
     final mine = s.myFixture;
     final played = s.matchPlayed;
     return [
-      if (mine != null) _todayCard(context, s, mine, played),
+      if (mine != null)
+        _todayCard(context, s, mine, played)
+      else
+        CardBox(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              const Icon(Icons.event_busy, size: 20, color: C.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  S.t(
+                      'مفيش ماتش ليك النهاردة — أول ما جولة جديدة تفتح هتلاقيها هنا.',
+                      'No match for you today — the next round shows up here.'),
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
+                ),
+              ),
+            ],
+          ),
+        ),
       const SizedBox(height: 14),
       CardBox(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -368,11 +387,21 @@ class _MatchesScreenState extends State<MatchesScreen> {
       ),
       CardBox(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-        child: Column(
-          children: [
-            for (final f in s.roundFixtures) _fixtureRow(f),
-          ],
-        ),
+        child: s.roundFixtures.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  S.t('ماتشات الجولة لسه ماوصلتش — هتظهر أول ما السيرفر يبعتها.',
+                      "This round's fixtures have not arrived yet."),
+                  textAlign: TextAlign.center,
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
+                ),
+              )
+            : Column(
+                children: [
+                  for (final f in s.roundFixtures) _fixtureRow(f),
+                ],
+              ),
       ),
       const SizedBox(height: 14),
     ];

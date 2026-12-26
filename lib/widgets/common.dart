@@ -379,7 +379,11 @@ class PlayerAvatar extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             takeChars(p?.ar ?? '?', 1),
-            style: ts(size: size * 0.40, weight: FontWeight.w800, color: C.cream),
+            // Never under 15: a small avatar still carries a readable letter.
+            style: ts(
+                size: size * 0.40 < 15 ? 15 : size * 0.40,
+                weight: FontWeight.w800,
+                color: C.cream),
           ),
         );
     return Container(
@@ -445,7 +449,10 @@ class RatingPill extends StatelessWidget {
       ),
       child: Text(
         rating?.toString() ?? '—',
-        style: ts(size: size * 0.42, weight: FontWeight.w700, color: col),
+        style: ts(
+            size: size * 0.42 < 15 ? 15 : size * 0.42,
+            weight: FontWeight.w700,
+            color: col),
       ),
     );
   }

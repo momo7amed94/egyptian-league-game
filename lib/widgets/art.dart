@@ -128,8 +128,8 @@ class Icon3D extends StatelessWidget {
             top: -5,
             start: -5,
             child: Container(
-              constraints: const BoxConstraints(minWidth: 19),
-              height: 19,
+              constraints: const BoxConstraints(minWidth: 24),
+              height: 24,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -147,7 +147,7 @@ class Icon3D extends StatelessWidget {
               child: Text('$count',
                   style: const TextStyle(
                       fontFamily: 'Almarai',
-                      fontSize: 11,
+                      fontSize: 15,
                       height: 1.0,
                       fontWeight: FontWeight.w800,
                       color: C.cream)),
