@@ -31,7 +31,8 @@ class _CupScreenState extends State<CupScreen> {
         child: SafeArea(
           child: ListenableBuilder(
             listenable: s,
-            builder: (context, _) => Column(
+            builder: (context, _) => ListView(
+              padding: EdgeInsets.zero,
               children: [
                 ScreenHeader(
                   title: S.t('كأس مصر', 'Egypt Cup'),
@@ -72,36 +73,11 @@ class _CupScreenState extends State<CupScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Expanded(
-                  child: LayoutBuilder(builder: (ctx, cs) {
-                    if (_tab == 1) {
-                      return ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                        children: _super(s),
-                      );
-                    }
-                    // With a short bracket the tie rows grow to take the
-                    // height, so the tab never ends in a dead half-screen.
-                    var ties = 0;
-                    for (var r = 0; r < 5; r++) {
-                      ties += s.tiesForRound(r).length;
-                    }
-                    // Only grow the rows when there is real room for them:
-                    // on a short container the rows keep their natural height
-                    // and scroll, so no row is ever taller than its space.
-                    double? rowH;
-                    if (ties > 0 && ties <= 8) {
-                      final avail = cs.maxHeight - 96;
-                      final target = avail / ties - 8;
-                      if (target >= 58) {
-                        rowH = target.clamp(58.0, 84.0);
-                      }
-                    }
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                      children: _bracket(s, rowH: rowH),
-                    );
-                  }),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                  child: Column(
+                    children: _tab == 1 ? _super(s) : _bracket(s),
+                  ),
                 ),
               ],
             ),

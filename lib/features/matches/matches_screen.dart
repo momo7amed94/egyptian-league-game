@@ -5,6 +5,8 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import 'package:egypt_engine/engine.dart';
 import '../../widgets/common.dart';
+import '../../widgets/design.dart';
+import '../team/formation_screen.dart';
 import '../extra/cup_screen.dart';
 import 'match_view_screen.dart';
 
@@ -38,7 +40,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
       body: AppBackground(
         child: SafeArea(
           bottom: false,
-          child: Column(
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -87,10 +90,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              SizedBox(
+                  height: MediaQuery.sizeOf(context).height < 520 ? 8 : 14),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: Column(
                   children: _tab == 0 ? _leagueTab(context) : _cupTab(),
                 ),
               ),
@@ -101,8 +105,145 @@ class _MatchesScreenState extends State<MatchesScreen> {
     );
   }
 
+  /// The day's match as a card a manager can act on: the two crests, the
+  /// countdown, the squad warnings and one button that does the next thing.
+  Widget _todayCard(
+      BuildContext context, AppState s, Fixture mine, bool played) {
+    final home = s.clubById(mine.homeId);
+    final away = s.clubById(mine.awayId);
+    final locked = s.settingsLocked && !played;
+    // a phone in landscape has 390 points of height: the card has to fit the
+    // crests, the countdown and the button without pushing the button off it
+    final compact = MediaQuery.sizeOf(context).height < 520;
+    return CardBox(
+      padding: EdgeInsets.fromLTRB(14, compact ? 8 : 12, 14, compact ? 10 : 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(S.t('ماتش النهاردة', "Today's match"),
+                  style: ts(size: 19, weight: FontWeight.w800)),
+              const Spacer(),
+              GoldChip(
+                  label: S.t('الجولة ${mine.round}', 'Round ${mine.round}')),
+            ],
+          ),
+          SizedBox(height: compact ? 6 : 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                  child: _heroSide(home, mine.homeId == s.club?.id,
+                      size: compact ? 36 : 52)),
+              Container(
+                width: compact ? 36 : 44,
+                height: compact ? 36 : 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF7A34B8), Color(0xFF3D1263)],
+                  ),
+                  border: Border.all(color: const Color(0x66F2C230)),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: Text('VS',
+                    style: numStyle(
+                        size: compact ? 14 : 16,
+                        weight: FontWeight.w900,
+                        color: C.cream)),
+              ),
+              Expanded(
+                  child: _heroSide(away, mine.awayId == s.club?.id,
+                      size: compact ? 36 : 52)),
+            ],
+          ),
+          SizedBox(height: compact ? 8 : 10),
+          Container(
+            height: compact ? 28 : 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFF221C31),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0x2EEFE7DA)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(played ? Icons.check_circle : Icons.schedule,
+                    size: 17, color: played ? C.green : C.accentSoft),
+                const SizedBox(width: 6),
+                Text(
+                  played
+                      ? S.t('الماتش خلص — شوف النتيجة', 'Full time — see the result')
+                      : S.t('الماتش النهاردة الساعة 9 — باقي ${_countdown(s.untilKickoff)}',
+                          "Today at 9 PM — in ${_countdown(s.untilKickoff)}"),
+                  style: ts(size: 15, weight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          if (!played && !s.lineupComplete) ...[
+            const SizedBox(height: 8),
+            Text(
+              S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة من 11.',
+                  'The lineup is short — ${s.emptySlotsCount} of 11 slots are empty.'),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
+            ),
+          ],
+          SizedBox(height: compact ? 8 : 12),
+          AppButton(
+            label: played
+                ? S.t('شوف النتيجة', 'See the result')
+                : (locked
+                    ? S.t('التشكيلة اتقفلت', 'The sheet is closed')
+                    : S.t('تحضير الماتش', 'Match preparation')),
+            icon: played ? Icons.insights : Icons.dashboard_customize,
+            size: compact ? AppButtonSize.medium : AppButtonSize.large,
+            onTap: played
+                ? () {
+                    final res = s.results[mine.id];
+                    if (res == null) return;
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => MatchViewScreen(fixture: mine, result: res)));
+                  }
+                : (locked
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const FormationScreen()))),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroSide(Club? club, bool mine, {double size = 52}) {
+    return Column(
+      children: [
+        ClubBadge(club: club, size: size),
+        SizedBox(height: size > 40 ? 6 : 4),
+        Text(
+          club?.name(AppState.I.arabic) ?? '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: ts(size: 16, weight: mine ? FontWeight.w800 : FontWeight.w700),
+        ),
+        if (mine)
+          Text(S.t('أنت', 'You'),
+              style: ts(size: 13, weight: FontWeight.w700, color: C.green)),
+      ],
+    );
+  }
+
   Widget _seg(int i, String label) {
     final active = _tab == i;
+    final short = MediaQuery.sizeOf(context).height < 520;
     return Material(
       color: active ? C.accent.withValues(alpha: 0.16) : C.surface.withValues(alpha: 0.85),
       borderRadius: BorderRadius.circular(14),
@@ -110,7 +251,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() => _tab = i),
         child: Container(
-          height: 46,
+          height: short ? 38 : 46,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -131,93 +272,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
     final mine = s.myFixture;
     final played = s.matchPlayed;
     return [
-      if (mine != null)
-        CardBox(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                  S.t('ماتش النهاردة', "Today's match"),
-                  style: ts(size: 20, weight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              _fixtureRow(mine, big: true),
-              if (!s.lineupComplete) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: C.accentSoft, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة من 11.',
-                            'The lineup is short — ${s.emptySlotsCount} of 11 slots are empty.'),
-                        style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft, height: 1.4),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (s.lineupWarnings.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                for (final w in s.lineupWarnings)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            color: C.accentSoft, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(w,
-                              style: ts(
-                                  size: 15,
-                                  weight: FontWeight.w600,
-                                  color: C.accentSoft)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-              const SizedBox(height: 14),
-              if (s.matchPlayed)
-                GestureDetector(behavior: HitTestBehavior.opaque, 
-                  onTap: () {
-                    final res = s.results[mine.id];
-                    if (res == null) return;
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => MatchViewScreen(fixture: mine, result: res),
-                    ));
-                  },
-                  child: Row(
-                    children: [
-                      const Icon(Icons.check_circle, color: C.green, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          S.t('الماتش خلص.', 'Full time.'),
-                          style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Row(
-                  children: [
-                    const Icon(Icons.schedule, color: C.accentSoft, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        S.t('الماتش النهاردة الساعة 9 — ${_countdown(s.untilKickoff)}',
-                            "Today's match at 9 PM — in ${_countdown(s.untilKickoff)}"),
-                        style: ts(size: 16, weight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
+      if (mine != null) _todayCard(context, s, mine, played),
       const SizedBox(height: 14),
       CardBox(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

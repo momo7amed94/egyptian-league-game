@@ -112,8 +112,9 @@ class BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final short = MediaQuery.sizeOf(context).height < 520;
     return Container(
-      height: 72,
+      height: short ? 46 : 72,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: C.barBorder)),
@@ -217,22 +218,48 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A phone in landscape has 390 points of height: the header has to give
+    // the page most of it, so on short screens it shrinks to one line.
+    final short = MediaQuery.sizeOf(context).height < 520;
     return Column(
       children: [
         BrandHeader(kicker: kicker, trailing: trailing, showBack: showBack),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: EdgeInsets.fromLTRB(16, short ? 6 : 12, 16, short ? 4 : 8),
           child: Column(
             children: [
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: titleStyle(size: 28)),
-              if (subtitleWidget != null)
+              if (short)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(title, style: titleStyle(size: 21)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: subtitleWidget ??
+                          (subtitle == null
+                              ? const SizedBox.shrink()
+                              : Text(subtitle!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ts(
+                                      size: 15,
+                                      weight: FontWeight.w400,
+                                      color: C.muted))),
+                    ),
+                  ],
+                )
+              else
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: titleStyle(size: 28)),
+              if (!short && subtitleWidget != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: EdgeInsets.only(top: short ? 2 : 4),
                   child: subtitleWidget!,
                 )
-              else if (subtitle != null)
+              else if (!short && subtitle != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(subtitle!,

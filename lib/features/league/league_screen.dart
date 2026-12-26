@@ -30,7 +30,8 @@ class _LeagueScreenState extends State<LeagueScreen> {
       body: AppBackground(
         child: SafeArea(
           bottom: false,
-          child: Column(
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -57,9 +58,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                child: Column(
                   children: _tab == 0 ? _tableTab() : _seasonTab(),
                 ),
               ),
@@ -282,15 +283,15 @@ class _LeagueScreenState extends State<LeagueScreen> {
       const SizedBox(height: 14),
       Row(
         children: [
-          Expanded(child: _mini(S.t('المرحلة الأولى', 'First phase'), S.t('21 جولة · كل فريق يلعب مع كل فريق مرة ويرتاح جولة', '21 rounds · each club plays each once with one bye'))),
+          Expanded(child: _mini(S.t('المرحلة الأولى', 'First phase'), S.t('19 جولة · 190 ماتش · كل فريق يلعب مع كل فريق مرة', '19 rounds · 190 matches · each club plays each once'))),
         ],
       ),
       const SizedBox(height: 10),
       Row(
         children: [
-          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 6 ماتش لكل فريق', '7 clubs · 6 matches each'))),
+          Expanded(child: _mini(S.t('مجموعة البطولة', 'Championship group'), S.t('7 أندية · 14 جولة · 12 ماتش لكل فريق', '7 clubs · 14 rounds · 12 matches each'))),
           const SizedBox(width: 10),
-          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('14 نادي · 13 ماتش لكل فريق', '14 clubs · 13 matches each'))),
+          Expanded(child: _mini(S.t('مجموعة الهبوط', 'Relegation group'), S.t('13 نادي · 26 جولة · 24 ماتش لكل فريق', '13 clubs · 26 rounds · 24 matches each'))),
         ],
       ),
       const SizedBox(height: 14),
