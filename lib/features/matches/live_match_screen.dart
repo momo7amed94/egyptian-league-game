@@ -105,10 +105,17 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _header(s, home, away, homeGoals, awayGoals),
-              Expanded(
+          child: ScrollAway(
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _header(s, home, away, homeGoals, awayGoals),
+              ],
+            ),
+            body: Column(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                   child: Row(
@@ -130,8 +137,9 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                   ),
                 ),
               ),
-              _controls(r, f),
-            ],
+                _controls(r, f),
+              ],
+            ),
           ),
         ),
       ),
@@ -143,7 +151,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   Widget _header(
       AppState s, Club? home, Club? away, int homeGoals, int awayGoals) {
     return Container(
-      height: 64,
+      height: 78,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: const BoxDecoration(
         gradient: LinearGradient(

@@ -629,3 +629,24 @@ class ScreenShell extends StatelessWidget {
         body: body,
       );
 }
+
+/// A page whose header rides the scroll. The header scrolls away like every
+/// other page's, and the body still gets the full height of the screen so its
+/// own rows keep the layout they were built for.
+class ScrollAway extends StatelessWidget {
+  final Widget header;
+  final Widget body;
+  const ScrollAway({super.key, required this.header, required this.body});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: Column(
+            children: [
+              header,
+              SizedBox(height: box.maxHeight, child: body),
+            ],
+          ),
+        ),
+      );
+}

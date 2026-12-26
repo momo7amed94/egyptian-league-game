@@ -55,11 +55,18 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              _header(s, f),
-              if (r != null && f != null) _tabsRow(ar),
-              Expanded(
+          child: ScrollAway(
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _header(s, f),
+                if (r != null && f != null) _tabsRow(ar),
+              ],
+            ),
+            body: Column(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
                   child: (r == null || f == null)
@@ -87,7 +94,8 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                         ),
                 ),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

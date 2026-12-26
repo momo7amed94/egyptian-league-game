@@ -28,6 +28,11 @@ import 'package:egyptleague/features/market/market_screen.dart';
 import 'package:egyptleague/features/market/offers_screen.dart';
 import 'package:egyptleague/features/market/scout_screen.dart';
 import 'package:egyptleague/features/matches/friendlies_screen.dart';
+import 'package:egyptleague/features/matches/live_match_screen.dart';
+import 'package:egyptleague/features/matches/match_result_screen.dart';
+import 'package:egyptleague/features/matches/match_stats_screen.dart';
+import 'package:egyptleague/features/matches/match_studio_screen.dart';
+import 'package:egyptleague/features/matches/match_view_screen.dart';
 import 'package:egyptleague/features/matches/matches_screen.dart';
 import 'package:egyptleague/features/onboarding/club_pick_screen.dart';
 import 'package:egyptleague/features/profile/profile_screen.dart';
@@ -102,6 +107,16 @@ void main() {
   setUpAll(() async {
     final s = AppState.I;
     await s.loadDemo();
+    // Round 1 is played so the match screens have a real result to draw.
+    s.seasonStart =
+        DateTime.now().subtract(const Duration(days: AppState.prepDays + 1));
+    s.currentRound = 1;
+    s.results.clear();
+    s.lastPlayedDay = null;
+    s.fillLineupByPosition();
+    s.syncToNow();
+    // Watching the round clears the lineup lock, so the page still scrolls.
+    s.markMatchWatched();
     s.fillLineupByPosition();
   });
 
@@ -150,8 +165,30 @@ void main() {
     'club_pick': const ClubPickScreen(),
   };
 
-  for (final entry in screens.entries) {
-    testWidgets('${entry.key}: text is at least 15px and the header scrolls',
+  // The match screens need a match, so they are built inside the test body
+  // from the demo season loaded in setUpAll.
+  _fixture() {
+    final s = AppState.I;
+    expect(s.schedule, isNotEmpty, reason: 'the demo season did not load');
+    return s.myFixture ?? s.schedule.first;
+  }
+
+  final matchScreens = <String, Widget Function()>{
+    'match_studio': () => MatchStudioScreen(fixture: _fixture()),
+    'match_view': () {
+      // A played match, so the page draws a real report instead of its
+      // "no events yet" placeholder.
+      final s = AppState.I;
+      final f = s.schedule.firstWhere((x) => s.results.containsKey(x.id));
+      return MatchViewScreen(fixture: f, result: s.results[f.id]!);
+    },
+    'match_result': () => MatchResultScreen(fixture: _fixture()),
+    'match_stats': () => MatchStatsScreen(fixture: _fixture()),
+    'live_match': () => LiveMatchScreen(fixture: _fixture()),
+  };
+
+  void check(String name, Widget Function() build) {
+    testWidgets('$name: text is at least 15px and the header scrolls',
         (t) async {
       t.view.physicalSize = const Size(844, 390);
       t.view.devicePixelRatio = 1.0;
@@ -160,51 +197,64 @@ void main() {
       final details = <FlutterErrorDetails>[];
       final prevOnError = FlutterError.onError;
       FlutterError.onError = details.add;
-      await t.pumpWidget(_wrap(KeyedSubtree(
-          key: ValueKey('rules-${entry.key}'), child: entry.value)));
-      for (var i = 0; i < 6; i++) {
-        await t.pump(const Duration(milliseconds: 120));
-      }
+      try {
+        await t.pumpWidget(
+            _wrap(KeyedSubtree(key: ValueKey('rules-$name'), child: build())));
+        for (var i = 0; i < 6; i++) {
+          await t.pump(const Duration(milliseconds: 120));
+        }
 
-      final sizes = _fontSizes(t);
-      expect(sizes, isNotEmpty, reason: '${entry.key} painted no text');
-      expect(sizes.first, greaterThanOrEqualTo(15.0),
-          reason:
-              '${entry.key} paints text at ${sizes.first}px, below the 15px rule');
+        final sizes = _fontSizes(t);
+        expect(sizes, isNotEmpty, reason: '$name painted no text');
+        expect(sizes.first, greaterThanOrEqualTo(15.0),
+            reason:
+                '$name paints text at ${sizes.first}px, below the 15px rule');
 
-      final before = _topText(t);
-      expect(before, isNotNull, reason: '${entry.key} painted no words');
-      final handle = find.text(before!.$2).first;
-      await t.drag(handle, const Offset(0, -160));
-      for (var i = 0; i < 4; i++) {
-        await t.pump(const Duration(milliseconds: 120));
+        final before = _topText(t);
+        expect(before, isNotNull, reason: '$name painted no words');
+        final handle = find.text(before!.$2).first;
+        await t.drag(handle, const Offset(0, -160));
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(milliseconds: 120));
+        }
+        final after = _topText(t);
+        final moved = after == null ||
+            after.$2 != before!.$2 ||
+            after.$1 < before.$1 - 1;
+        expect(moved, isTrue,
+            reason:
+                '$name keeps its top ("${before!.$2}") fixed instead of scrolling');
+      } finally {
+        FlutterError.onError = prevOnError;
       }
-      final after = _topText(t);
-      final moved = after == null ||
-          after.$2 != before!.$2 ||
-          after.$1 < before.$1 - 1;
-      expect(moved, isTrue,
-          reason:
-              '${entry.key} keeps its top ("${before!.$2}") fixed instead of scrolling');
-      FlutterError.onError = prevOnError;
       if (details.isNotEmpty) {
         final lines = details.first.toString().split('\n');
         // ignore: avoid_print
-        print('DETAIL ${entry.key} :: ' +
-            lines.where((l) =>
-                l.contains('creator:') ||
-                l.contains('error-causing') ||
-                l.contains('.dart:')).take(4).join(' | '));
+        print('DETAIL $name :: ' +
+            lines
+                .where((l) =>
+                    l.contains('creator:') ||
+                    l.contains('error-causing') ||
+                    l.contains('.dart:'))
+                .take(4)
+                .join(' | '));
       }
       expect(details, isEmpty,
-          reason: '${entry.key} threw while laying out: '
+          reason: '$name threw while laying out: '
               '${details.isEmpty ? '' : details.first.exceptionAsString()}');
       final err = t.takeException();
       if (err != null) {
         // ignore: avoid_print
-        print('SCREEN_ERR ${entry.key} :: $err');
+        print('SCREEN_ERR $name :: $err');
       }
       expect(err, isNull);
     });
+  }
+
+  for (final e in screens.entries) {
+    check(e.key, () => e.value);
+  }
+  for (final e in matchScreens.entries) {
+    check(e.key, e.value);
   }
 }

@@ -89,15 +89,17 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              ScreenHeader(
+          child: ScrollAway(
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScreenHeader(
         trailing: const LangToggle(),
                 title: S.t('الماتش', 'Match'),
                 subtitle: S.t('الجولة ${widget.fixture.round} · 2026/2027',
                     'Round ${widget.fixture.round} · 2026/2027'),
               ),
-              Padding(
+                Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: CardBox(
                   child: Column(
@@ -191,8 +193,13 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Expanded(
+                const SizedBox(height: 10),
+              ],
+            ),
+            body: Column(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Expanded(
                 child: visible.isEmpty
                     ? Center(
                         child: Text(
@@ -215,7 +222,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                         },
                       ),
               ),
-              Padding(
+                Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                 child: Row(
                   children: [
@@ -251,7 +258,8 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                   ],
                 ),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
