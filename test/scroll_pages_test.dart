@@ -51,13 +51,19 @@ void main() {
         break;
       }
     }
-    freezeClock(DateTime(2026, 12, 24, 18, 30));
     final s = AppState.I;
+    freezeClock(DateTime(2026, 12, 18, 18, 30));
     await s.loadDemo();
     s.fillLineupByPosition();
-    s.seasonStart = DateTime.now().subtract(const Duration(days: 5));
-    s.currentRound = 2;
-    s.syncToNow();
+    s.seasonStart = DateTime(2026, 12, 18, 18, 30);
+    // Six real rounds through the app's own engine, one per day, so the table
+    // on the frame carries the numbers a player actually sees, not a row of
+    // zeros from a season that never kicked off.
+    for (var d = 1; d <= 6; d++) {
+      freezeClock(DateTime(2026, 12, 18 + d, 18, 30));
+      s.syncToNow();
+    }
+    freezeClock(DateTime(2026, 12, 24, 18, 30));
   });
 
   Future<void> shot(WidgetTester t, String name, Widget screen, Size size,

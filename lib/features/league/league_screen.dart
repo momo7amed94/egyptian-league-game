@@ -188,56 +188,57 @@ class _LeagueScreenState extends State<LeagueScreen> {
                     height: 1.15,
                     weight: isMine ? FontWeight.w700 : FontWeight.w600)),
           ),
-          Container(width: 1, height: 18, color: C.line),
-          const SizedBox(width: 4),
-          Row(children: [
-            _c('${r.points}', w: 30, strong: true),
-            _c('${r.played}', w: 22),
-            _c('${r.won}', w: 22),
-            _c('${r.drawn}', w: 38),
-            _c('${r.lost}', w: 26),
-            _c('${r.gf}', w: 16),
-            _c('${r.ga}', w: 22),
-            _c('${r.gd > 0 ? '+' : ''}${r.gd}', w: 26),
-          ]),
+          _cells([
+            '${r.points}',
+            '${r.played}',
+            '${r.won}',
+            '${r.drawn}',
+            '${r.lost}',
+            '${r.gf}',
+            '${r.ga}',
+            '${r.gd > 0 ? '+' : ''}${r.gd}',
+          ], mine: isMine),
         ],
         ),
       ),
     );
   }
 
-  Widget _c(String t, {double w = 36, bool strong = false}) => SizedBox(
-        width: w,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(t,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              style: numStyle(
-                  size: 15,
-                  color: strong ? C.accentSoft : C.cream,
-                  weight: strong ? FontWeight.w700 : FontWeight.w400)),
-        ),
-      );
+  static const List<double> _colW = [
+    38, 30, 30, 44, 34, 26, 34, 34,
+  ];
 
-  Widget _h(String t, double w) => Container(
-        width: w,
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: Color(0x1AEFE7DA))),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(t,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                softWrap: false,
-                style: numStyle(
-                    size: 15, weight: FontWeight.w600, color: C.muted)),
-          ),
-        ),
+  Widget _cells(List<String> values, {bool head = false, bool mine = false}) => Row(
+        children: [
+          for (var i = 0; i < values.length; i++)
+            Container(
+              width: _colW[i],
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                border: Border(
+                    left: BorderSide(
+                        color: head ? C.line : const Color(0x14EFE7DA))),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(values[i],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: numStyle(
+                        size: 15,
+                        color: head
+                            ? C.muted
+                            : (mine && i == 0 ? C.accentSoft : C.cream),
+                        weight: head
+                            ? FontWeight.w600
+                            : (mine && i == 0
+                                ? FontWeight.w700
+                                : FontWeight.w400))),
+              ),
+            ),
+        ],
       );
 
   Widget _head() {
@@ -264,18 +265,16 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Text(S.t('الفريق', 'Club'),
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
-          Container(width: 1, height: 16, color: C.line),
-          const SizedBox(width: 4),
-          Row(children: [
-            _h(S.t('نقاط', 'Pts'), 30),
-            _h(S.t('لعب', 'Pl'), 22),
-            _h(S.t('فاز', 'W'), 22),
-            _h(S.t('تعادل', 'D'), 38),
-            _h(S.t('خسر', 'L'), 26),
-            _h(S.t('له', 'GF'), 16),
-            _h(S.t('عليه', 'GA'), 22),
-            _h(S.t('فرق', 'GD'), 26),
-          ]),
+          _cells([
+            S.t('نقاط', 'Pts'),
+            S.t('لعب', 'Pl'),
+            S.t('فاز', 'W'),
+            S.t('تعادل', 'D'),
+            S.t('خسر', 'L'),
+            S.t('له', 'GF'),
+            S.t('عليه', 'GA'),
+            S.t('فرق', 'GD'),
+          ], head: true),
         ],
       ),
     );

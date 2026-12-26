@@ -91,9 +91,10 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   ),
                 ),
               SizedBox(
-                  height: MediaQuery.sizeOf(context).height < 520 ? 8 : 14),
+                  height: MediaQuery.sizeOf(context).height < 520 ? 6 : 14),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: EdgeInsets.fromLTRB(16, 0, 16,
+                    MediaQuery.sizeOf(context).height < 520 ? 16 : 24),
                 child: Column(
                   children: _tab == 0 ? _leagueTab(context) : _cupTab(),
                 ),
@@ -116,7 +117,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
     // crests, the countdown and the button without pushing the button off it
     final compact = MediaQuery.sizeOf(context).height < 520;
     return CardBox(
-      padding: EdgeInsets.fromLTRB(14, compact ? 8 : 12, 14, compact ? 10 : 14),
+      padding: EdgeInsets.fromLTRB(14, compact ? 6 : 12, 14, compact ? 8 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -129,16 +130,16 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   label: S.t('الجولة ${mine.round}', 'Round ${mine.round}')),
             ],
           ),
-          SizedBox(height: compact ? 6 : 10),
+          SizedBox(height: compact ? 4 : 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                   child: _heroSide(home, mine.homeId == s.club?.id,
-                      size: compact ? 36 : 52)),
+                      size: compact ? 32 : 52)),
               Container(
-                width: compact ? 36 : 44,
-                height: compact ? 36 : 44,
+                width: compact ? 32 : 44,
+                height: compact ? 32 : 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -160,12 +161,12 @@ class _MatchesScreenState extends State<MatchesScreen> {
               ),
               Expanded(
                   child: _heroSide(away, mine.awayId == s.club?.id,
-                      size: compact ? 36 : 52)),
+                      size: compact ? 32 : 52)),
             ],
           ),
-          SizedBox(height: compact ? 8 : 10),
+          SizedBox(height: compact ? 6 : 10),
           Container(
-            height: compact ? 28 : 32,
+            height: compact ? 26 : 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: const Color(0xFF221C31),
@@ -196,7 +197,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
               style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
             ),
           ],
-          SizedBox(height: compact ? 8 : 12),
+          SizedBox(height: compact ? 6 : 12),
           AppButton(
             label: played
                 ? S.t('شوف النتيجة', 'See the result')
@@ -250,7 +251,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() => _tab = i),
         child: Container(
-          height: short ? 38 : 46,
+          height: short ? 36 : 46,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
