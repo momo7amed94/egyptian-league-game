@@ -77,7 +77,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   children: [
                     GoldChip(
                       label: S.t(
-                        '${rows.length} لاعب',
+                        '${arPlayer(rows.length)}',
                         '${rows.length} players',
                       ),
                     ),

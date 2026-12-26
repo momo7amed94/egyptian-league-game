@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
@@ -136,7 +137,7 @@ class _CupScreenState extends State<CupScreen> {
         CardBox(
           child: Text(
             S.t(
-              'لأنك متأهل مباشرة لدور الـ16.',
+              'ناديك متأهل مباشرة لدور الـ16.',
               'You are straight through to the round of 16.',
             ),
             style: ts(size: 15, weight: FontWeight.w600),
@@ -158,7 +159,7 @@ class _CupScreenState extends State<CupScreen> {
               ),
               const Spacer(),
               Text(
-                S.t('${ties.length} ماتشات', '${ties.length} ties'),
+                S.t('${arMatch(ties.length)}', '${ties.length} ties'),
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
               ),
             ],

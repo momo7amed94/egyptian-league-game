@@ -7,6 +7,8 @@ import 'package:egyptleague/features/league/league_screen.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
 import 'package:egyptleague/features/market/offers_screen.dart';
 import 'package:egyptleague/features/matches/matches_screen.dart';
+import 'package:egyptleague/features/extra/my_transfers_screen.dart';
+import 'package:egyptleague/features/extra/sponsors_screen.dart';
 import 'package:egyptleague/features/home/home_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/team/team_screen.dart';
@@ -54,6 +56,8 @@ void main() {
     'team': (const TeamScreen(), 'لياقة'),
     'formation': (const FormationScreen(), 'التشكيل والتكتيك'),
     'home': (const HomeScreen(), 'الدوري المصري · الجولة'),
+    'my_transfers': (const MyTransfersScreen(), 'انتقالاتي'),
+    'sponsors': (const SponsorsScreen(), 'الرعاة'),
   };
 
   for (final entry in screens.entries) {

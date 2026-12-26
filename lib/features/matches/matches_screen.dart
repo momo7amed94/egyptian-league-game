@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
+import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import 'package:egypt_engine/engine.dart';
@@ -192,7 +193,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
           if (!played && !s.lineupComplete) ...[
             const SizedBox(height: 8),
             Text(
-              S.t('التشكيلة ناقصة — فاضي ${s.emptySlotsCount} خانة من 11.',
+              S.t('التشكيلة ناقصة — فاضي ${arSlot(s.emptySlotsCount)} من 11.',
                   'The lineup is short — ${s.emptySlotsCount} of 11 slots are empty.'),
               style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft),
             ),

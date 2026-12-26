@@ -242,7 +242,7 @@ class _ClubSheet extends StatelessWidget {
           Text(club.name(ar), style: ts(size: 22, weight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(
-            S.t('${club.players.length} لاعب · متوسط التقييم ${rating1(club.rating)}',
+            S.t('${arPlayer(club.players.length)} · متوسط التقييم ${rating1(club.rating)}',
                 '${club.players.length} players · avg ${rating1(club.rating)}'),
             style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
           ),

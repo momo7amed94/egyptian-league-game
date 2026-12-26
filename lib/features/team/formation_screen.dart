@@ -402,7 +402,7 @@ class FormationScreen extends StatelessWidget {
                                 'The eleven is complete.',
                               )
                             : S.t(
-                                'فاضي ${s.emptySlotsCount} خانة من 11.',
+                                'فاضي ${arSlot(s.emptySlotsCount)} من 11.',
                                 '${s.emptySlotsCount} of 11 slots are empty. The button puts every player in his own position, best rated first.',
                               ),
                         textAlign: TextAlign.center,
@@ -1021,7 +1021,7 @@ class FormationScreen extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    S.t('${pool.length} لاعب', '${pool.length} players'),
+                    S.t(arPlayer(pool.length), '${pool.length} players'),
                     style: ts(
                       size: 15,
                       weight: FontWeight.w400,

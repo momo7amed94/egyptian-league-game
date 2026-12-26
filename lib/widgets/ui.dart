@@ -22,12 +22,17 @@ class CardColumns extends StatelessWidget {
   final double gap;
   final int maxColumns;
 
+  /// False when the cards already sit inside a page that scrolls: a scrollable
+  /// inside a scrollable has no height to lay itself out in.
+  final bool scrolls;
+
   const CardColumns({
     super.key,
     required this.cards,
     this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 10),
     this.gap = 12,
     this.maxColumns = 3,
+    this.scrolls = true,
   });
 
   @override
@@ -38,7 +43,8 @@ class CardColumns extends StatelessWidget {
         final count =
             (usable / 400).floor().clamp(1, maxColumns).clamp(1, cards.length);
         if (count <= 1) {
-          return _Column(cards: cards, padding: padding, gap: gap);
+          return _Column(
+              cards: cards, padding: padding, gap: gap, scrolls: scrolls);
         }
         final buckets = List.generate(count, (_) => <UiCard>[]);
         final loads = List<double>.filled(count, 0);
@@ -56,6 +62,7 @@ class CardColumns extends StatelessWidget {
             for (var i = 0; i < count; i++)
               Expanded(
                 child: _Column(
+                  scrolls: scrolls,
                   cards: buckets[i],
                   padding: EdgeInsets.fromLTRB(
                     i == 0 ? padding.left : gap / 2,
@@ -77,10 +84,30 @@ class _Column extends StatelessWidget {
   final List<UiCard> cards;
   final EdgeInsets padding;
   final double gap;
-  const _Column({required this.cards, required this.padding, required this.gap});
+  final bool scrolls;
+  const _Column({
+    required this.cards,
+    required this.padding,
+    required this.gap,
+    this.scrolls = true,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (!scrolls) {
+      return Padding(
+        padding: padding.copyWith(bottom: padding.bottom + 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              if (i > 0) SizedBox(height: gap),
+              cards[i].child,
+            ],
+          ],
+        ),
+      );
+    }
     return ShaderMask(
       shaderCallback: (rect) => const LinearGradient(
         begin: Alignment.topCenter,
@@ -247,22 +274,24 @@ class PageShell extends StatelessWidget {
         child: SafeArea(
           child: ListenableBuilder(
             listenable: AppState.I,
-            builder: (context, _) => Column(
-              children: [
-                TopBar(
-                  title: title,
-                  subtitle: subtitle,
-                  subtitleWidget: subtitleWidget,
-                  trailing: trailing,
-                  showBack: showBack,
-                  showMoney: showMoney,
-                  current: current,
-                  money: money,
-                ),
-                Expanded(
-                  child: body ?? CardColumns(cards: cards),
+            builder: (context, _) => NestedScrollView(
+              // The bar scrolls away first, then the page carries on: a
+              // landscape phone keeps every point of height for the content.
+              headerSliverBuilder: (context, inner) => [
+                SliverToBoxAdapter(
+                  child: TopBar(
+                    title: title,
+                    subtitle: subtitle,
+                    subtitleWidget: subtitleWidget,
+                    trailing: trailing,
+                    showBack: showBack,
+                    showMoney: showMoney,
+                    current: current,
+                    money: money,
+                  ),
                 ),
               ],
+              body: body ?? CardColumns(cards: cards),
             ),
           ),
         ),

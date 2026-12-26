@@ -98,7 +98,7 @@ class PlayerScreen extends StatelessWidget {
                                               const SizedBox(width: 6),
                                               _pill(
                                                 S.t(
-                                                  'مصاب ${s.injuryDays[player.id]} ماتش',
+                                                  'مصاب ${arMatch(s.injuryDays[player.id] ?? 0)}',
                                                   'Injured',
                                                 ),
                                               ),
@@ -453,11 +453,11 @@ class PlayerScreen extends StatelessWidget {
           Text(
             hurt
                 ? S.t(
-                    'مصاب ${s.injuryDays[p.id] ?? 0} ماتش',
+                    'مصاب ${arMatch(s.injuryDays[p.id] ?? 0)}',
                     'Out for ${s.injuryDays[p.id] ?? 0} matches',
                   )
                 : S.t(
-                    'موقوف ${s.banDays[p.id] ?? 0} ماتش',
+                    'موقوف ${arMatch(s.banDays[p.id] ?? 0)}',
                     'Banned for ${s.banDays[p.id] ?? 0} matches',
                   ),
             style: ts(size: 15, weight: FontWeight.w400, color: C.muted),

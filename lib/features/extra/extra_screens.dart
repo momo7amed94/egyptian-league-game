@@ -654,7 +654,7 @@ class NewsScreen extends StatelessWidget {
       items.add((
         S.t('الجولة $lastRound خلصت', 'Round $lastRound is done'),
         S.t(
-          '${last.length} ماتشات اتلعبت. أكبر نتيجة:',
+          '${arMatch(last.length)} اتلعبت. أكبر نتيجة:',
           '${last.length} matches played. Biggest score:',
         ),
         null,

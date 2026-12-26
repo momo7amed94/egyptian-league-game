@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/core/theme.dart';
+import 'package:egyptleague/widgets/app_menu.dart';
 import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/scouting_screen.dart';
 import 'package:egyptleague/features/market/scout_screen.dart';
@@ -188,7 +189,7 @@ void main() {
     if (c != null) s0.club = c;
     // A bad saved lineup: the same man left in three slots.
     final keys = s0.slots.map((x) => x.key).toList();
-    final dup = c!.players.firstWhere((p) => p.ar.contains('بلحاج'));
+    final dup = c!.players.first;
     s0.lineup.clear();
     s0.lineup[keys[0]] = dup.id;
     s0.lineup[keys[1]] = dup.id;
@@ -288,7 +289,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
-    await t.tap(find.text('القائمة'));
+    await t.tap(find.byType(MenuButton).first);
     await t.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),

@@ -123,7 +123,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                               s,
                               p,
                               S.t(
-                                '${s.injuryDays[p.id]} يوم',
+                                '${arDay(s.injuryDays[p.id] ?? 0)}',
                                 '${s.injuryDays[p.id]} days',
                               ),
                               s.doctorLeft > 0
@@ -161,7 +161,7 @@ class _CoachToolsScreenState extends State<CoachToolsScreen> {
                               s,
                               p,
                               S.t(
-                                '${s.banDays[p.id]} ماتش',
+                                '${arMatch(s.banDays[p.id] ?? 0)}',
                                 '${s.banDays[p.id]} matches',
                               ),
                               s.lawyerLeft > 0 &&

@@ -40,7 +40,7 @@ class _TeamScreenState extends State<TeamScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                 child: Row(
                   children: [
-                    GoldChip(label: S.t('\u2066${club.players.length} لاعب\u2069',
+                    GoldChip(label: S.t('\u2066${arPlayer(club.players.length)}\u2069',
                         '${club.players.length} players')),
                     const SizedBox(width: 8),
                     Expanded(

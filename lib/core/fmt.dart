@@ -86,3 +86,36 @@ String rewardsReadyAr(int n) {
 /// The version the settings screen shows. `test/version_test.dart` keeps it
 /// equal to the `version:` line in pubspec.yaml, so it can never drift again.
 const String appVersion = '1.9.3+24';
+
+/// The Arabic count of a noun. Arabic changes the noun with the number:
+/// one takes the singular, two the dual, three to ten the plural, and eleven
+/// and up go back to a singular. Getting this wrong reads as broken Arabic
+/// even when every word is spelled right.
+String arCount(
+  int n, {
+  required String one,
+  required String two,
+  required String few,
+  required String many,
+}) {
+  final x = n.abs();
+  if (x == 1) return one;
+  if (x == 2) return two;
+  if (x >= 3 && x <= 10) return few;
+  return many;
+}
+
+String arRound(int n) => arCount(n,
+    one: 'جولة واحدة', two: 'جولتين', few: '$n جولات', many: '$n جولة');
+
+String arMatch(int n) => arCount(n,
+    one: 'ماتش واحد', two: 'ماتشين', few: '$n ماتشات', many: '$n ماتش');
+
+String arPlayer(int n) => arCount(n,
+    one: 'لاعب واحد', two: 'لاعبين', few: '$n لاعبين', many: '$n لاعب');
+
+String arDay(int n) => arCount(n,
+    one: 'يوم واحد', two: 'يومين', few: '$n أيام', many: '$n يوم');
+
+String arSlot(int n) => arCount(n,
+    one: 'خانة واحدة', two: 'خانتين', few: '$n خانات', many: '$n خانة');

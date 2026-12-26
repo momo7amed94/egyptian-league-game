@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
 import '../../core/l10n.dart';
+import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/formations.dart';
 import '../../data/models.dart';
@@ -105,7 +106,7 @@ class _SquadScreenState extends State<SquadScreen> {
           ),
           const Spacer(),
           Text(
-            S.t('${club.players.length} لاعب', '${club.players.length}'),
+            S.t(arPlayer(club.players.length), '${club.players.length}'),
             style: numStyle(size: 15, weight: FontWeight.w400, color: C.muted),
           ),
           const SizedBox(width: 12),
@@ -633,7 +634,7 @@ class _SquadScreenState extends State<SquadScreen> {
                       Text(S.t(slot.labelAr, slot.labelEn),
                           style: ts(size: 18, weight: FontWeight.w700)),
                       const SizedBox(width: 8),
-                      Text(S.t('${pool.length} لاعب متاح',
+                      Text(S.t('${arPlayer(pool.length)} متاح',
                               '${pool.length} available'),
                           style:
                               ts(size: 15, weight: FontWeight.w400, color: C.muted)),
