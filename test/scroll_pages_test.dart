@@ -11,6 +11,8 @@ import 'package:egyptleague/data/app_state.dart';
 import 'package:egyptleague/features/extra/cup_screen.dart';
 import 'package:egyptleague/features/league/league_screen.dart';
 import 'package:egyptleague/features/matches/matches_screen.dart';
+import 'package:egyptleague/features/team/team_screen.dart';
+import 'package:egyptleague/features/market/market_screen.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       theme: buildTheme(),
@@ -105,6 +107,9 @@ void main() {
       await shot(t, 'matches_scrolled', const MatchesScreen(), size, scroll: 320);
       await shot(t, 'league', const LeagueScreen(), size);
       await shot(t, 'cup', const CupScreen(), size);
+      await shot(t, 'team', const TeamScreen(), size);
+      await shot(t, 'team_scrolled', const TeamScreen(), size, scroll: 300);
+      await shot(t, 'market', const MarketScreen(), size);
     }
   });
 }

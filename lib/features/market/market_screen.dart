@@ -68,7 +68,8 @@ class _MarketScreenState extends State<MarketScreen> {
       body: AppBackground(
         child: SafeArea(
           bottom: false,
-          child: Column(
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -194,13 +195,8 @@ class _MarketScreenState extends State<MarketScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  itemCount: rows.length,
-                  itemBuilder: (context, i) => _row(context, rows[i]),
-                ),
-              ),
+              ...rows.map((r) => _row(context, r)),
+              const SizedBox(height: 20),
             ],
           ),
         ),

@@ -33,7 +33,8 @@ class _TeamScreenState extends State<TeamScreen> {
       body: AppBackground(
         child: SafeArea(
           bottom: false,
-          child: Column(
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -118,13 +119,8 @@ class _TeamScreenState extends State<TeamScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) => _row(context, list[i], club),
-                ),
-              ),
+              ...list.map((p) => _row(context, p, club)),
+              const SizedBox(height: 96),
             ],
           ),
         ),
