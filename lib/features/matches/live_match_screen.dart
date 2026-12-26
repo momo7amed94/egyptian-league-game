@@ -188,7 +188,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
           ),
           Text("$_minute'",
               style: numStyle(
-                  size: 12,
+                  size: 15,
                   weight: FontWeight.w900,
                   color: _done ? C.green : C.cream)),
         ],
@@ -201,7 +201,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     final name = Text(c?.name(s.arabic) ?? '',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: ts(size: 14, weight: FontWeight.w700, color: C.cream));
+        style: ts(size: 15, weight: FontWeight.w700, color: C.cream));
     return Row(
       mainAxisAlignment:
           mirror ? MainAxisAlignment.start : MainAxisAlignment.end,
@@ -275,7 +275,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                           ? const SizedBox.shrink()
                           : Text('${men[i].$3}',
                               style: numStyle(
-                                  size: 10 * scale,
+                                  size: 15 * scale,
                                   weight: FontWeight.w900,
                                   color: const Color(0xFF12101A))),
                     ),
@@ -335,7 +335,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                               ? S.t('قبل الماتش', 'Pre-match')
                               : S.t('مباشر', 'LIVE')),
                       style: ts(
-                          size: 11, weight: FontWeight.w800, color: C.cream)),
+                          size: 15, weight: FontWeight.w800, color: C.cream)),
                 ],
               ),
             ),
@@ -390,7 +390,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(S.t('أحداث الماتش', 'Match events'),
-              style: ts(size: 14, weight: FontWeight.w800, color: C.cream)),
+              style: ts(size: 15, weight: FontWeight.w800, color: C.cream)),
           const SizedBox(height: 4),
           Expanded(
             child: shown.isEmpty
@@ -400,7 +400,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                             ? S.t('الماتش لسه ما بدأش', 'The match has not started')
                             : S.t('مفيش أحداث لسه', 'No events yet'),
                         style: ts(
-                            size: 12, weight: FontWeight.w500, color: C.muted)),
+                            size: 15, weight: FontWeight.w500, color: C.muted)),
                   )
                 : ListView.separated(
                     padding: EdgeInsets.zero,
@@ -471,7 +471,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                         ),
                         child: Text("${e.minute}'",
                             style: numStyle(
-                                size: 10, weight: FontWeight.w900, color: tone)),
+                                size: 15, weight: FontWeight.w900, color: tone)),
                       ),
                       const SizedBox(width: 5),
                       Icon(icon, size: 12, color: tone),
@@ -485,7 +485,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: ts(
-                                size: 11,
+                                size: 15,
                                 weight: FontWeight.w700,
                                 color: C.cream)),
                       ),
@@ -496,7 +496,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: ts(
-                          size: 12, weight: FontWeight.w600, color: C.cream)),
+                          size: 15, weight: FontWeight.w600, color: C.cream)),
                 ],
               ),
             ),
@@ -512,7 +512,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         ? '?'
         : (parts.length == 1 ? parts.first.characters.first : parts.first.characters.first);
     return Text(txt,
-        style: numStyle(size: 13, weight: FontWeight.w900, color: tone));
+        style: numStyle(size: 15, weight: FontWeight.w900, color: tone));
   }
 
   Player? _playerOf(String? id) {
@@ -578,7 +578,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
               child: Text(line,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 12, weight: FontWeight.w600, color: C.cream)),
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.cream)),
             ),
           ),
         ],
@@ -625,7 +625,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                       child: Center(
                         child: Text(S.t('الملخص', 'Summary'),
                             style: ts(
-                                size: 12,
+                                size: 15,
                                 weight: FontWeight.w800,
                                 color: C.cream)),
                       ),
@@ -647,7 +647,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                     RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               child: Text(S.t('تخطي', 'Skip'),
-                  style: ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
             ),
           ),
         ],
@@ -671,7 +671,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         ),
         child: Text('${sp}x',
             style: numStyle(
-                size: 11,
+                size: 15,
                 weight: FontWeight.w900,
                 color: on ? C.cream : C.muted)),
       ),

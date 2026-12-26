@@ -36,7 +36,7 @@ class _OffersScreenState extends State<OffersScreen> {
       'BAD' => S.t('المبلغ مش صح', 'That amount is not valid'),
       'REFUSED' => S.t('مش متاح دلوقتي', 'Not available now'),
       'WITHDRAWN' => S.t('العرض اتسحب', 'Offer withdrawn'),
-      _ => S.t('حصلت مشكلة، جرب تاني', 'Something went wrong, try again'),
+      _ => S.t('حصلت مشكلة، جرّب تاني', 'Something went wrong, try again'),
     };
     if (!mounted) return;
     ScaffoldMessenger.of(context)

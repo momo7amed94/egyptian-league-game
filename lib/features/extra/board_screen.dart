@@ -154,7 +154,7 @@ class BoardScreen extends StatelessWidget {
                   label: Text(
                       S.t('\u0627\u0633\u062a\u0642\u0627\u0644\u0629', 'Resign'),
                       style: ts(
-                          size: 13,
+                          size: 15,
                           weight: FontWeight.w700,
                           color: const Color(0xFFF0A6A6))),
                   style: TextButton.styleFrom(
@@ -194,12 +194,12 @@ class BoardScreen extends StatelessWidget {
               const SizedBox(width: 5),
               Text(S.t('\u0627\u0644\u0631\u0626\u064a\u0633', 'The president'),
                   style: ts(
-                      size: 12, weight: FontWeight.w700, color: C.accentSoft)),
+                      size: 15, weight: FontWeight.w700, color: C.accentSoft)),
             ],
           ),
           const SizedBox(height: 6),
           Text(text,
-              style: ts(size: 14, weight: FontWeight.w400, height: 1.5)),
+              style: ts(size: 15, weight: FontWeight.w400, height: 1.5)),
         ],
       ),
     );
@@ -335,7 +335,7 @@ class BoardScreen extends StatelessWidget {
                         style: ts(size: 18, weight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(moodAr,
-                        style: ts(size: 14, weight: FontWeight.w700, color: color)),
+                        style: ts(size: 15, weight: FontWeight.w700, color: color)),
                   ],
                 ),
               ),
@@ -432,7 +432,7 @@ class BoardScreen extends StatelessWidget {
           Text(
               S.t('${r.met} أهداف اتحققت من ${r.objectives.length}',
                   '${r.met} of ${r.objectives.length} met'),
-              style: ts(size: 13, weight: FontWeight.w600, color: C.muted)),
+              style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
         ],
       ),
     );

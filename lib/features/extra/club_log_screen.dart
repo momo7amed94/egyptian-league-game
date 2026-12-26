@@ -207,7 +207,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
           const SizedBox(height: 3),
           Text(_label(kind),
               maxLines: 1,
-              style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+              style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
         ],
       );
 
@@ -226,7 +226,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
             child: Text(label,
                 maxLines: 1,
                 style: ts(
-                    size: 14,
+                    size: 15,
                     weight: on ? FontWeight.w700 : FontWeight.w500,
                     color: on ? C.accentSoft : C.muted)),
           ),
@@ -250,7 +250,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
               const Spacer(),
               Text(S.t('موسم $season', 'Season $season'),
                   style: ts(
-                      size: 12, weight: FontWeight.w600, color: C.faint)),
+                      size: 15, weight: FontWeight.w600, color: C.faint)),
             ],
           ),
           const SizedBox(height: 6),
@@ -276,7 +276,7 @@ class _ClubLogScreenState extends State<ClubLogScreen> {
                 Expanded(
                   child: Text(ar ? events[i].ar : events[i].en,
                       style: ts(
-                          size: 14, weight: FontWeight.w500, color: C.cream)),
+                          size: 15, weight: FontWeight.w500, color: C.cream)),
                 ),
               ],
             ),

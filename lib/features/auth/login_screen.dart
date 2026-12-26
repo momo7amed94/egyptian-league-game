@@ -41,13 +41,13 @@ class _LoginScreenState extends State<LoginScreen> {
         case 'weak-password':
           return S.t('كلمة السر ضعيفة، 6 حروف على الأقل', 'Password too weak, 6+ characters');
         case 'network-request-failed':
-          return S.t('مفيش نت، جرب تاني', 'No connection, try again');
+          return S.t('مفيش نت، جرّب تاني', 'No connection, try again');
         case 'too-many-requests':
           return S.t('محاولات كتير، استنى شوية', 'Too many attempts, wait a bit');
       }
       return e.message ?? S.t('حصل خطأ', 'Something went wrong');
     }
-    return S.t('حصل خطأ، جرب تاني', 'Something went wrong, try again');
+    return S.t('حصل خطأ، جرّب تاني', 'Something went wrong, try again');
   }
 
   Future<void> _submit() async {

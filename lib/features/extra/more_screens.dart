@@ -821,7 +821,7 @@ class SeasonSummaryScreen extends StatelessWidget {
                               Text(
                                 S.t('موسمك', 'Your season'),
                                 style: ts(
-                                    size: 13,
+                                    size: 15,
                                     weight: FontWeight.w400,
                                     color: C.muted),
                               ),
@@ -871,7 +871,7 @@ class SeasonSummaryScreen extends StatelessWidget {
                                       child: Text(
                                         S.t('انتقالات', 'transfers'),
                                         style: ts(
-                                            size: 14,
+                                            size: 15,
                                             weight: FontWeight.w600,
                                             color: C.muted),
                                       ),
@@ -886,7 +886,7 @@ class SeasonSummaryScreen extends StatelessWidget {
                                   ),
                                   maxLines: 2,
                                   style: ts(
-                                      size: 13,
+                                      size: 15,
                                       weight: FontWeight.w400,
                                       color: C.muted),
                                 ),
@@ -922,7 +922,7 @@ class SeasonSummaryScreen extends StatelessWidget {
                                   ),
                                   maxLines: 2,
                                   style: ts(
-                                      size: 13,
+                                      size: 15,
                                       weight: FontWeight.w400,
                                       color: C.muted),
                                 ),
@@ -956,7 +956,7 @@ class SeasonSummaryScreen extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: ts(size: 13, weight: FontWeight.w400, color: C.muted),
+              style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
             ),
           ],
         ),

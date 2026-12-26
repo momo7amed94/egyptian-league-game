@@ -123,10 +123,10 @@ class SponsorsScreen extends StatelessWidget {
             children: [
               Text('\u2066${(pct * 100).round()}%\u2069',
                   style: numStyle(
-                      size: 13, weight: FontWeight.w700, color: C.accentSoft)),
+                      size: 15, weight: FontWeight.w700, color: C.accentSoft)),
               const Spacer(),
               Text(S.t('اتقبض من إجمالي الموسم', 'Collected of the season'),
-                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
             ],
           ),
           const SizedBox(height: 10),

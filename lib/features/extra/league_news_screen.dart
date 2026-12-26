@@ -108,7 +108,7 @@ class LeagueNewsScreen extends StatelessWidget {
         border: Border.all(color: tone.withValues(alpha: 0.45)),
       ),
       child: Text(label,
-          style: ts(size: 11, weight: FontWeight.w700, color: tone)),
+          style: ts(size: 15, weight: FontWeight.w700, color: tone)),
     );
   }
 

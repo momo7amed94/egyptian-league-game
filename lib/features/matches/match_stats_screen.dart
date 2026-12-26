@@ -125,7 +125,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
           const Spacer(),
           if (f != null)
             Text(S.t('الجولة ${f.round}', 'Round ${f.round}'),
-                style: ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+                style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
         ],
       ),
     );
@@ -155,7 +155,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
               ),
               child: Text(tabs[i],
                   style: ts(
-                      size: 12,
+                      size: 15,
                       weight: FontWeight.w800,
                       color: on ? C.cream : C.muted)),
             ),
@@ -180,7 +180,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
   Widget _empty(String ar, String en) => _card(
         child: Center(
           child: Text(S.t(ar, en),
-              style: ts(size: 13, weight: FontWeight.w600, color: C.muted)),
+              style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
         ),
       );
 
@@ -193,14 +193,14 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
           child: Text(home?.name(ar) ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: ts(size: 12, weight: FontWeight.w700, color: C.cream)),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
         ),
         Expanded(
           child: Text(away?.name(ar) ?? '',
               maxLines: 1,
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
-              style: ts(size: 12, weight: FontWeight.w700, color: C.cream)),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
         ),
         const SizedBox(width: 6),
         ClubBadge(club: away, size: 26),
@@ -243,13 +243,13 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
   }
 
   Widget _miniPair(String label, int h, int a, {String? unit}) {
-    final st = numStyle(size: 13, weight: FontWeight.w900, color: C.cream);
+    final st = numStyle(size: 15, weight: FontWeight.w900, color: C.cream);
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(label,
-              style: ts(size: 10, weight: FontWeight.w600, color: C.muted)),
+              style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
           const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -277,16 +277,16 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
             children: [
               Text('$h${unit ?? ''}',
                   style: numStyle(
-                      size: 14, weight: FontWeight.w900, color: C.cream)),
+                      size: 15, weight: FontWeight.w900, color: C.cream)),
               Expanded(
                 child: Text(label,
                     textAlign: TextAlign.center,
                     style: ts(
-                        size: 12, weight: FontWeight.w600, color: C.muted)),
+                        size: 15, weight: FontWeight.w600, color: C.muted)),
               ),
               Text('$a${unit ?? ''}',
                   style: numStyle(
-                      size: 14, weight: FontWeight.w900, color: C.cream)),
+                      size: 15, weight: FontWeight.w900, color: C.cream)),
             ],
           ),
           SizedBox(height: gap),
@@ -334,7 +334,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
               child: Text(ar ? e.textAr : e.textEn,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 12, weight: FontWeight.w600, color: C.cream)),
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.cream)),
             ),
           ],
         ),
@@ -362,7 +362,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
-                          ts(size: 12, weight: FontWeight.w800, color: C.cream)),
+                          ts(size: 15, weight: FontWeight.w800, color: C.cream)),
                 ),
                 Container(
                   padding:
@@ -374,7 +374,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                   ),
                   child: Text('${list.length}',
                       style: numStyle(
-                          size: 11, weight: FontWeight.w900, color: tone)),
+                          size: 15, weight: FontWeight.w900, color: tone)),
                 ),
               ],
             ),
@@ -385,7 +385,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                     child: Center(
                       child: Text(S.t('مفيش أهداف', 'No goals'),
                           style: ts(
-                              size: 11,
+                              size: 15,
                               weight: FontWeight.w600,
                               color: C.muted)),
                     ),
@@ -591,14 +591,14 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ts(
-                                    size: 13,
+                                    size: 15,
                                     weight: FontWeight.w600,
                                     color: C.cream)),
                           ),
                           if (p != null)
                             Text(ar ? p.posAr : p.pos,
                                 style: ts(
-                                    size: 11,
+                                    size: 15,
                                     weight: FontWeight.w600,
                                     color: C.muted)),
                         ],
@@ -625,7 +625,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(S.t('الاستحواذ', 'Possession'),
-                    style: ts(size: 13, weight: FontWeight.w600, color: C.muted)),
+                    style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -693,11 +693,11 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
-                          ts(size: 12, weight: FontWeight.w800, color: C.cream)),
+                          ts(size: 15, weight: FontWeight.w800, color: C.cream)),
                 ),
                 Text(code,
                     style:
-                        numStyle(size: 11, weight: FontWeight.w800, color: C.gold)),
+                        numStyle(size: 15, weight: FontWeight.w800, color: C.gold)),
               ],
             ),
             const SizedBox(height: 5),
@@ -794,14 +794,14 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 14, weight: FontWeight.w700, color: C.cream),
+                  style: ts(size: 15, weight: FontWeight.w700, color: C.cream),
                 ),
               ),
             ],
           )
         : Text(
             S.t('الوسط متقاسم بين الفريقين', 'Midfield is split between the two'),
-            style: ts(size: 14, weight: FontWeight.w700, color: C.cream),
+            style: ts(size: 15, weight: FontWeight.w700, color: C.cream),
           );
 
     // Compact: two short zone rows under the one-line summary.
@@ -820,7 +820,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
-                        ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+                        ts(size: 15, weight: FontWeight.w700, color: C.muted)),
               ),
             ],
           ),
@@ -839,7 +839,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                     ),
                     child: Text('${labels[i]} ${zones[i]}%',
                         style: ts(
-                            size: 10, weight: FontWeight.w700, color: C.cream)),
+                            size: 15, weight: FontWeight.w700, color: C.cream)),
                   ),
                 ),
                 if (i < zones.length - 1) const SizedBox(width: 3),
@@ -909,7 +909,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                           const SizedBox(width: 8),
                           Text("${e.minute}'",
                               style: numStyle(
-                                  size: 11,
+                                  size: 15,
                                   weight: FontWeight.w800,
                                   color: C.red)),
                           const SizedBox(width: 8),
@@ -918,7 +918,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ts(
-                                    size: 13,
+                                    size: 15,
                                     weight: FontWeight.w600,
                                     color: C.cream)),
                           ),

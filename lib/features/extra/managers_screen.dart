@@ -155,7 +155,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
                                             'أندية بدون مدير (${s.clubs.where((c) => _taken[c.id]?.isNotEmpty != true).length})',
                                             'Clubs without a manager (${s.clubs.where((c) => _taken[c.id]?.isNotEmpty != true).length})'),
                                         style: ts(
-                                            size: 14,
+                                            size: 15,
                                             weight: FontWeight.w600,
                                             color: C.muted),
                                       ),

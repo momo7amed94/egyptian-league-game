@@ -128,7 +128,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                   maxLines: 1,
                   softWrap: false,
                   style: ts(
-                      size: 13,
+                      size: 15,
                       weight: on ? FontWeight.w800 : FontWeight.w600,
                       color: on ? C.cream : C.muted)),
             ),
@@ -146,7 +146,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
   static const double _wMoney = 112;
   static const double _wAvg = 44;
 
-  TextStyle _h() => ts(size: 12, weight: FontWeight.w600, color: C.faint);
+  TextStyle _h() => ts(size: 15, weight: FontWeight.w600, color: C.faint);
 
   Widget _cell(String text, double w,
           {bool head = false, bool bold = false, Color? color, double size = 14}) =>
@@ -197,7 +197,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style:
-                    ts(size: 14, weight: mine ? FontWeight.w700 : FontWeight.w600)),
+                    ts(size: 15, weight: mine ? FontWeight.w700 : FontWeight.w600)),
             if (manager)
               Text(
                   c?.id == s.club?.id
@@ -205,7 +205,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                       : S.t('مدير آلي', 'CPU manager'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 11, weight: FontWeight.w400, color: C.faint)),
+                  style: ts(size: 15, weight: FontWeight.w400, color: C.faint)),
           ],
         ),
       );
@@ -227,7 +227,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style:
-                ts(size: 14, weight: mine ? FontWeight.w700 : FontWeight.w600)),
+                ts(size: 15, weight: mine ? FontWeight.w700 : FontWeight.w600)),
       );
 
   Widget _rankBadge(int rank) {
@@ -248,7 +248,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
       ),
       child: Text('$rank',
           style: numStyle(
-              size: 12, weight: FontWeight.w700, color: medal ?? C.muted)),
+              size: 15, weight: FontWeight.w700, color: medal ?? C.muted)),
     );
   }
 
@@ -348,7 +348,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: ts(
-                      size: 14,
+                      size: 15,
                       weight: rows[i].clubId == s.club?.id
                           ? FontWeight.w700
                           : FontWeight.w600)),
@@ -363,7 +363,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                           : s.playerById(rows[i].topScorerId!)!.en),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w500, color: C.muted)),
             ),
             _cell('${i + 1}', 40),
             _cell('${rows[i].goalDifference}', 40),
@@ -399,10 +399,10 @@ class _LeagueTabsState extends State<LeagueTabs> {
           _row([
             Expanded(child: _badgeClub(s, r.clubId)),
             _cell(egpShort(r.squadValue), _wMoney,
-                bold: true, size: 12,
+                bold: true, size: 15,
                 color: r.clubId == s.club?.id ? C.accentSoft : C.cream),
             _cell('${r.squadSize}', 44),
-            _cell(egpShort(r.averagePlayerValue), 96, size: 12),
+            _cell(egpShort(r.averagePlayerValue), 96, size: 15),
           ], mine: r.clubId == s.club?.id, onTap: () => _openClub(r.clubId)),
       ],
     );
@@ -442,7 +442,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style:
-                            ts(size: 13, weight: FontWeight.w500, color: C.muted)),
+                            ts(size: 15, weight: FontWeight.w500, color: C.muted)),
                   ),
                 ],
               ),
@@ -494,7 +494,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                       child: Text(club?.name(s.arabic) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ts(size: 13,
+                          style: ts(size: 15,
                               weight: FontWeight.w500, color: C.muted)),
                     ),
                   ],
@@ -543,7 +543,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                       child: Text(s.clubById(r.clubId)?.name(s.arabic) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ts(size: 13,
+                          style: ts(size: 15,
                               weight: FontWeight.w500, color: C.muted)),
                     ),
                   ],
@@ -594,7 +594,7 @@ class _LeagueTabsState extends State<LeagueTabs> {
                     child: Text(e.$2.name(s.arabic),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ts(size: 13,
+                        style: ts(size: 15,
                             weight: FontWeight.w500, color: C.muted)),
                   ),
                 ],
@@ -678,11 +678,11 @@ class _LeagueTabsState extends State<LeagueTabs> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
-                          ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+                          ts(size: 15, weight: FontWeight.w600, color: C.muted)),
                 ),
                 Text(value,
                     style:
-                        numStyle(size: 14, weight: FontWeight.w800, color: C.cream)),
+                        numStyle(size: 15, weight: FontWeight.w800, color: C.cream)),
               ],
             ),
           ),

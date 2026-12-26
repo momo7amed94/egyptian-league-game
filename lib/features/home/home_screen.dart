@@ -31,8 +31,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _left = ScrollController();
-  final _right = ScrollController();
   Timer? _tick;
 
   @override
@@ -46,8 +44,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _tick?.cancel();
-    _left.dispose();
-    _right.dispose();
     super.dispose();
   }
 
@@ -61,18 +57,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(
+          // One page: the bar and both columns ride the same scroll, so a
+          // landscape phone can put the whole home screen away.
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               _topBar(context, s),
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 7,
-                      child: _fade(ListView(
-                        controller: _left,
-                        padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
+                      child: Column(
                         children: [
                           Center(child: _matchCard(context, s, club, wide)),
                           const SizedBox(height: 12),
@@ -80,13 +78,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: 12),
                           _lastResultCard(context, s, club),
                         ],
-                      )),
+                      ),
                     ),
+                    const SizedBox(width: 12),
                     Expanded(
                       flex: 5,
-                      child: _fade(ListView(
-                        controller: _right,
-                        padding: const EdgeInsets.fromLTRB(6, 10, 12, 8),
+                      child: Column(
                         children: [
                           _missionsCard(context, s),
                           const SizedBox(height: 12),
@@ -98,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(height: 12),
                           _formCard(context, s, club),
                         ],
-                      )),
+                      ),
                     ),
                   ],
                 ),
@@ -109,17 +106,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  Widget _fade(Widget child) => ShaderMask(
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [C.cream, C.cream, Colors.transparent],
-          stops: [0.0, 0.95, 1.0],
-        ).createShader(rect),
-        blendMode: BlendMode.dstIn,
-        child: child,
-      );
 
   // -------------------------------------------------------------- numbers
 
@@ -186,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Egyptian League · Round ${s.currentRound}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(size: 13, weight: FontWeight.w600, color: C.muted),
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted),
                 ),
               ],
             ),
@@ -733,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: ts(
-                                  size: 13,
+                                  size: 15,
                                   weight: FontWeight.w600,
                                   color: lineColor ?? C.muted)),
                         ],
@@ -762,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     child: Text(action,
                         style: ts(
-                            size: 14, weight: FontWeight.w800, color: C.cream)),
+                            size: 15, weight: FontWeight.w800, color: C.cream)),
                   ),
               ],
             ),
@@ -841,7 +827,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     child: Text(egpShort(m.def.reward),
                         style: numStyle(
-                            size: 13, weight: FontWeight.w800, color: C.cream)),
+                            size: 15, weight: FontWeight.w800, color: C.cream)),
                   ),
                 ],
               ),
@@ -862,7 +848,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(9)),
                 ),
                 child: Text(S.t('المهام', 'Missions'),
-                    style: ts(size: 13, weight: FontWeight.w700, color: C.cream)),
+                    style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
               ),
             ),
           ),
@@ -985,18 +971,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   border: Border.all(color: C.warning.withValues(alpha: 0.6)),
                 ),
                 child: Text('${i + 1}',
-                    style: numStyle(size: 12, weight: FontWeight.w900, color: C.warning)),
+                    style: numStyle(size: 15, weight: FontWeight.w900, color: C.warning)),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(s.arabic ? p.ar : p.en,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(size: 14, weight: FontWeight.w700, color: C.cream)),
+                    style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
               ),
-              Text(s.arabic ? p.posAr : p.pos,
-                  style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
-              const SizedBox(width: 10),
+              Flexible(
+                child: Text(s.arabic ? p.posAr : p.pos,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        ts(size: 15, weight: FontWeight.w600, color: C.muted)),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -1006,7 +997,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 child: Text(
                     byGoals ? '${p.goals} ${S.t('هدف', 'G')}' : '${p.rating ?? 0}',
-                    style: numStyle(size: 12, weight: FontWeight.w800, color: C.green)),
+                    style: numStyle(size: 15, weight: FontWeight.w800, color: C.green)),
               ),
             ],
           ),
@@ -1029,7 +1020,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   byGoals
                       ? S.t('${scored.length} لاعب سجّل', '${scored.length} scorers')
                       : S.t('تقييم', 'Rating'),
-                  style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
             ],
           ),
           const SizedBox(height: 4),
@@ -1037,7 +1028,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(S.t('مفيش أهداف لسه الموسم ده', 'No goals yet this season'),
-                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
             )
           else
             for (var i = 0; i < top.length; i++) row(i, top[i]),
@@ -1056,7 +1047,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                   child: Text(k,
-                      style: ts(size: 13, weight: FontWeight.w600, color: C.muted))),
+                      style: ts(size: 15, weight: FontWeight.w600, color: C.muted))),
               Text(v, style: numStyle(size: 16, weight: FontWeight.w800, color: c)),
             ],
           ),
@@ -1106,7 +1097,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 8),
           if (last.isEmpty)
             Text(S.t('مفيش نتائج', 'No results yet'),
-                style: ts(size: 13, weight: FontWeight.w400, color: C.muted))
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted))
           else
             Row(
               children: [
@@ -1124,7 +1115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       child: Text(r.$2,
                           style: numStyle(
-                              size: 12,
+                              size: 15,
                               weight: FontWeight.w900,
                               color: tone(r.$2))),
                     ),
@@ -1157,13 +1148,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         ])),
               ),
               Text(S.t('الجولة $round', 'Round $round'),
-                  style: ts(size: 13, weight: FontWeight.w400, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
             ],
           ),
           const SizedBox(height: 8),
           if (list.isEmpty)
             Text(S.t('مفيش جولات باقية', 'No rounds left'),
-                style: ts(size: 13, weight: FontWeight.w400, color: C.muted))
+                style: ts(size: 15, weight: FontWeight.w400, color: C.muted))
           else
             for (final f in list)
               Padding(
@@ -1177,7 +1168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           '${s.clubById(f.homeId)?.name(s.arabic) ?? ''} × ${s.clubById(f.awayId)?.name(s.arabic) ?? ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ts(size: 13, weight: FontWeight.w600)),
+                          style: ts(size: 15, weight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 6),
                     ClubBadge(club: s.clubById(f.awayId), size: 22),

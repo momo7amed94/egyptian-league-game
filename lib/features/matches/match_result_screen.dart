@@ -238,7 +238,7 @@ class MatchResultScreen extends StatelessWidget {
                 border: Border.all(color: C.cardBorder),
               ),
               child: Text(S.t('الجولة ${f.round}', 'Round ${f.round}'),
-                  style: ts(size: 12, weight: FontWeight.w700, color: C.muted)),
+                  style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
             ),
         ],
       ),
@@ -305,7 +305,7 @@ class MatchResultScreen extends StatelessWidget {
                     ),
                     child: Text(S.t('انتهت', 'FT'),
                         style: ts(
-                            size: 12, weight: FontWeight.w800, color: C.green)),
+                            size: 15, weight: FontWeight.w800, color: C.green)),
                   ),
                 ],
               ),
@@ -340,7 +340,7 @@ class MatchResultScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ts(
-                                    size: 11,
+                                    size: 15,
                                     weight: FontWeight.w800,
                                     color: C.cream)),
                           ],
@@ -355,7 +355,7 @@ class MatchResultScreen extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(S.t('أفضل لاعب: ', 'Man of the match: '),
                           style: ts(
-                              size: 12,
+                              size: 15,
                               weight: FontWeight.w600,
                               color: C.muted)),
                       Flexible(
@@ -363,7 +363,7 @@ class MatchResultScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: ts(
-                                size: 12,
+                                size: 15,
                                 weight: FontWeight.w800,
                                 color: C.cream)),
                       ),
@@ -388,7 +388,7 @@ class MatchResultScreen extends StatelessWidget {
           border: Border.all(color: const Color(0xFF433F44)),
         ),
         child: Text(S.t('ماتش من غير أهداف', 'A match without goals'),
-            style: ts(size: 13, weight: FontWeight.w600, color: C.muted)),
+            style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
       );
     }
     final half = (goals.length / 2).ceil();
@@ -449,7 +449,7 @@ class MatchResultScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(S.t('الهدافين', 'Goalscorers'),
-              style: ts(size: 13, weight: FontWeight.w800, color: C.cream)),
+              style: ts(size: 15, weight: FontWeight.w800, color: C.cream)),
           const SizedBox(height: 4),
           Expanded(
             child: Row(
@@ -503,7 +503,7 @@ class MatchResultScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label,
-            style: ts(size: 10, weight: FontWeight.w600, color: C.muted)),
+            style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
         _pair(home, away, 10),
       ],
     );
@@ -533,7 +533,7 @@ class MatchResultScreen extends StatelessWidget {
           Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: ts(size: 11, weight: FontWeight.w600, color: C.muted)),
+              style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
           const SizedBox(height: 2),
           _pair(home, away, 12),
         ],
@@ -566,7 +566,7 @@ class MatchResultScreen extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: ts(
-                        size: 13,
+                        size: 15,
                         weight: FontWeight.w800,
                         color: primary ? C.cream : C.muted)),
               ),
@@ -586,7 +586,7 @@ class MatchResultScreen extends StatelessWidget {
         Text(c?.name(ar) ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ts(size: 13, weight: FontWeight.w700, color: C.cream)),
+            style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
       ],
     );
   }
@@ -623,12 +623,12 @@ class MatchResultScreen extends StatelessWidget {
               children: [
                 Text(S.t('حكم المباراة', 'Referee'),
                     style: ts(
-                        size: 11, weight: FontWeight.w600, color: C.muted)),
+                        size: 15, weight: FontWeight.w600, color: C.muted)),
                 Text(S.t('حكم $style', 'A $style referee'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ts(
-                        size: 13, weight: FontWeight.w800, color: C.cream)),
+                        size: 15, weight: FontWeight.w800, color: C.cream)),
               ],
             ),
           ),
@@ -640,7 +640,7 @@ class MatchResultScreen extends StatelessWidget {
               border: Border.all(color: tone.withValues(alpha: 0.7)),
             ),
             child: Text(s.arabic ? ref.ar : ref.id,
-                style: ts(size: 10, weight: FontWeight.w800, color: tone)),
+                style: ts(size: 15, weight: FontWeight.w800, color: tone)),
           ),
         ],
       ),
@@ -774,7 +774,7 @@ class MatchResultScreen extends StatelessWidget {
                               ? S.t('الشوط الأول', 'First half')
                               : S.t('الشوط الثاني', 'Second half'),
                           style: ts(
-                              size: 10,
+                              size: 15,
                               weight: FontWeight.w800,
                               color: C.accentSoft)),
                     ),
@@ -784,7 +784,7 @@ class MatchResultScreen extends StatelessWidget {
                             ? '${r.homeGoals >= 0 ? '' : ''}0-45'
                             : '45-90',
                         style: numStyle(
-                            size: 10, weight: FontWeight.w700, color: C.muted)),
+                            size: 15, weight: FontWeight.w700, color: C.muted)),
                   ],
                 ),
                 if (!compact) ...[
@@ -793,7 +793,7 @@ class MatchResultScreen extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: ts(
-                          size: 12, weight: FontWeight.w600, color: C.cream)),
+                          size: 15, weight: FontWeight.w600, color: C.cream)),
                   const SizedBox(height: 5),
                 ] else
                   const SizedBox(height: 4),
@@ -815,14 +815,14 @@ class MatchResultScreen extends StatelessWidget {
                             ),
                             child: Text("${e.minute}' ${_evLabel(e.type)}",
                                 style: ts(
-                                    size: 10,
+                                    size: 15,
                                     weight: FontWeight.w700,
                                     color: _evTone(e.type))),
                           ),
                         if (extra > 0)
                           Text(S.t('+$extra أحداث', '+$extra more'),
                               style: ts(
-                                  size: 10,
+                                  size: 15,
                                   weight: FontWeight.w700,
                                   color: C.muted)),
                       ],

@@ -243,7 +243,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(S.t('الجولة $round', 'Round $round'),
-                    style: ts(size: 12, weight: FontWeight.w600, color: C.muted)),
+                    style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
                 Text('VS',
                     style: numStyle(
                         size: 30, weight: FontWeight.w900, color: C.warning)),
@@ -271,7 +271,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
             style: ts(size: 15, weight: FontWeight.w800, color: C.cream)),
         const SizedBox(height: 2),
         Text(S.t('مدير الفريق', 'Manager'),
-            style: ts(size: 11, weight: FontWeight.w600, color: C.muted)),
+            style: ts(size: 15, weight: FontWeight.w600, color: C.muted)),
       ],
       ),
     );
@@ -323,7 +323,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                   const SizedBox(height: 6),
                   Text(home?.name(s.arabic) ?? '',
                       style: ts(
-                          size: 13, weight: FontWeight.w700, color: C.cream)),
+                          size: 15, weight: FontWeight.w700, color: C.cream)),
                 ],
               ),
               Padding(
@@ -337,7 +337,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                   children: [
                     Text(S.t('استوديو التحليل', 'Match studio'),
                         style: ts(
-                            size: 14, weight: FontWeight.w800, color: C.cream)),
+                            size: 15, weight: FontWeight.w800, color: C.cream)),
                     Text('VS',
                         style: numStyle(
                             size: 34, weight: FontWeight.w900, color: C.warning)),
@@ -350,7 +350,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                       ),
                       child: Text(S.t('الجولة $round', 'Round $round'),
                           style: ts(
-                              size: 12, weight: FontWeight.w600, color: C.cream)),
+                              size: 15, weight: FontWeight.w600, color: C.cream)),
                     ),
                   ],
                   ),
@@ -363,7 +363,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                   const SizedBox(height: 6),
                   Text(away?.name(s.arabic) ?? '',
                       style: ts(
-                          size: 13, weight: FontWeight.w700, color: C.cream)),
+                          size: 15, weight: FontWeight.w700, color: C.cream)),
                 ],
               ),
             ],
@@ -427,7 +427,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
                 child: Text(_lines()[_line],
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(size: 14, weight: FontWeight.w600, color: C.cream)),
+                    style: ts(size: 15, weight: FontWeight.w600, color: C.cream)),
               ),
             ],
           ),
@@ -461,7 +461,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
           ),
           const SizedBox(width: 6),
           Text(S.t('قبل الماتش', 'Pre-match'),
-              style: ts(size: 12, weight: FontWeight.w700, color: C.cream)),
+              style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
         ],
       ),
     );
@@ -495,7 +495,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
             onTap: _continue,
             child: Center(
               child: Text(S.t('متابعة', 'Continue'),
-                  style: ts(size: 14, weight: FontWeight.w800, color: C.cream)),
+                  style: ts(size: 15, weight: FontWeight.w800, color: C.cream)),
             ),
           ),
         ),
@@ -515,7 +515,7 @@ class _MatchStudioScreenState extends State<MatchStudioScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         ),
         child: Text(S.t('تخطي', 'Skip'),
-            style: ts(size: 13, weight: FontWeight.w700, color: C.muted)),
+            style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
       ),
     );
   }

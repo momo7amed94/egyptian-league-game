@@ -115,7 +115,7 @@ class MyTransfersScreen extends StatelessWidget {
                                       children: [
                                         Text(_day(g.key.split('|').last),
                                             style: ts(
-                                                size: 12,
+                                                size: 15,
                                                 weight: FontWeight.w700,
                                                 color: C.faint)),
                                         const Spacer(),
@@ -124,7 +124,7 @@ class MyTransfersScreen extends StatelessWidget {
                                                 'موسم ${g.key.split('|').first}',
                                                 'Season ${g.key.split('|').first}'),
                                             style: ts(
-                                                size: 12,
+                                                size: 15,
                                                 weight: FontWeight.w600,
                                                 color: C.faint)),
                                       ],
@@ -212,7 +212,7 @@ class MyTransfersScreen extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ts(
-                          size: 12, weight: FontWeight.w600, color: C.muted)),
+                          size: 15, weight: FontWeight.w600, color: C.muted)),
                 ],
               ),
             ),
@@ -243,7 +243,7 @@ class MyTransfersScreen extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(ar ? e.ar : e.en,
-                style: ts(size: 14, weight: FontWeight.w500, color: C.cream)),
+                style: ts(size: 15, weight: FontWeight.w500, color: C.cream)),
           ),
         ],
       ),

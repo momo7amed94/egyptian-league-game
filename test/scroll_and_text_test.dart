@@ -7,6 +7,7 @@ import 'package:egyptleague/features/league/league_screen.dart';
 import 'package:egyptleague/features/market/market_screen.dart';
 import 'package:egyptleague/features/market/offers_screen.dart';
 import 'package:egyptleague/features/matches/matches_screen.dart';
+import 'package:egyptleague/features/home/home_screen.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/team/team_screen.dart';
 
@@ -52,6 +53,7 @@ void main() {
     'market': (const MarketScreen(), 'السوق'),
     'team': (const TeamScreen(), 'لياقة'),
     'formation': (const FormationScreen(), 'التشكيل والتكتيك'),
+    'home': (const HomeScreen(), 'الدوري المصري · الجولة'),
   };
 
   for (final entry in screens.entries) {
@@ -70,7 +72,7 @@ void main() {
           reason:
               '${entry.key} paints text at ${sizes.first}px, below the 15px rule');
 
-      final header = find.text(entry.value.$2);
+      final header = find.textContaining(entry.value.$2);
       expect(header, findsWidgets, reason: '${entry.key} lost its title');
       final before = t.getTopLeft(header.first).dy;
       await t.drag(header.first, const Offset(0, -160));
@@ -79,7 +81,7 @@ void main() {
       }
       // A header that scrolled out of the tree has scrolled away; one that is
       // still painted has to have moved up.
-      final still = find.text(entry.value.$2);
+      final still = find.textContaining(entry.value.$2);
       if (still.evaluate().isNotEmpty) {
         expect(t.getTopLeft(still.first).dy, lessThan(before),
             reason:

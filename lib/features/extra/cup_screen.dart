@@ -136,8 +136,8 @@ class _CupScreenState extends State<CupScreen> {
         CardBox(
           child: Text(
             S.t(
-              'ناديك متأهل مباشرة لدور الـ16.',
-              'Your club has a bye to the round of 16.',
+              'لأنك متأهل مباشرة لدور الـ16.',
+              'You are straight through to the round of 16.',
             ),
             style: ts(size: 15, weight: FontWeight.w600),
           ),

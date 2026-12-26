@@ -295,7 +295,7 @@ class _SquadScreenState extends State<SquadScreen> {
       child: Row(
         children: [
           Text(S.t('البنش', 'Bench'),
-              style: ts(size: 11.5, weight: FontWeight.w700, color: C.muted)),
+              style: ts(size: 15.5, weight: FontWeight.w700, color: C.muted)),
           const SizedBox(width: 8),
           Expanded(
             child: SizedBox(
@@ -305,7 +305,7 @@ class _SquadScreenState extends State<SquadScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(S.t('فاضي', 'Empty'),
                           style: ts(
-                              size: 13,
+                              size: 15,
                               weight: FontWeight.w400,
                               color: C.faint)),
                     )
@@ -332,7 +332,7 @@ class _SquadScreenState extends State<SquadScreen> {
                                 ),
                                 child: Text(S.t('خانة', 'Slot'),
                                     style: ts(
-                                        size: 12.5,
+                                        size: 15.5,
                                         weight: FontWeight.w400,
                                         color: C.faint)),
                               );
@@ -547,7 +547,7 @@ class _SquadScreenState extends State<SquadScreen> {
                   Text(
                     S.t('${p.age ?? '—'} سنة', '${p.age ?? '—'} yrs'),
                     style: ts(
-                        size: 12.5, weight: FontWeight.w400, color: C.faint),
+                        size: 15.5, weight: FontWeight.w400, color: C.faint),
                   ),
                 ],
               ),
