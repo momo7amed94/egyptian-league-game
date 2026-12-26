@@ -188,6 +188,8 @@ class _LeagueScreenState extends State<LeagueScreen> {
                     height: 1.15,
                     weight: isMine ? FontWeight.w700 : FontWeight.w600)),
           ),
+          Container(width: 1, height: 18, color: C.line),
+          const SizedBox(width: 4),
           Row(children: [
             _c('${r.points}', w: 30, strong: true),
             _c('${r.played}', w: 22),
@@ -219,8 +221,11 @@ class _LeagueScreenState extends State<LeagueScreen> {
         ),
       );
 
-  Widget _h(String t, double w) => SizedBox(
+  Widget _h(String t, double w) => Container(
         width: w,
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: Color(0x1AEFE7DA))),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: FittedBox(
@@ -238,6 +243,11 @@ class _LeagueScreenState extends State<LeagueScreen> {
   Widget _head() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1A2B),
+        borderRadius: BorderRadius.circular(10),
+        border: Border(bottom: BorderSide(color: C.line)),
+      ),
       child: Row(
         children: [
           const SizedBox(
@@ -254,6 +264,8 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Text(S.t('الفريق', 'Club'),
                 style: ts(size: 15, weight: FontWeight.w700, color: C.muted)),
           ),
+          Container(width: 1, height: 16, color: C.line),
+          const SizedBox(width: 4),
           Row(children: [
             _h(S.t('نقاط', 'Pts'), 30),
             _h(S.t('لعب', 'Pl'), 22),
