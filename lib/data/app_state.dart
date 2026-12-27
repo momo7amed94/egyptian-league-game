@@ -32,6 +32,7 @@ import 'tactics.dart';
 export 'formations.dart';
 import 'game_repository.dart';
 import 'models.dart';
+import 'positions.dart';
 import 'repository.dart';
 
 class UserSession {
@@ -5815,14 +5816,11 @@ class AppState extends ChangeNotifier {
   /// Same line but another role -1.5, next line -3.0, two lines away -5.0, and
   /// anybody in goal who is not a goalkeeper (or the other way round) -8.0.
   double slotPenalty(Slot slot, Player p) {
-    final slotLine = _lineOf[slot.group] ?? 2;
-    final playerLine = _lineOf[p.grp] ?? 2;
-    if (slotLine == 0 || playerLine == 0) {
-      return slotLine == playerLine ? 0 : 8.0;
-    }
-    final gap = (slotLine - playerLine).abs();
-    if (gap == 0) return _exactRole(slot, p) ? 0 : 1.5;
-    return gap == 1 ? 3.0 : 5.0;
+    final playerPos = codeFromEn(p.pos) ?? codeFromAr(p.posAr) ?? p.grp;
+    final gap = positionGap(slot.pos, playerPos);
+    // 0 = exactly his job, 1 = same line another job, 2 = next line,
+    // 3 = two lines away, 4 = outfield player in goal or the reverse.
+    return switch (gap) { 0 => 0.0, 1 => 1.5, 2 => 3.0, 3 => 5.0, _ => 8.0 };
   }
 
   /// The whole eleven added up. Subtracted from both the attack and the

@@ -954,7 +954,9 @@ class FormationScreen extends StatelessWidget {
     );
   }
 
-  String _iso(String code) => '\u2066$code\u2069';
+  /// The shape as the manager reads it: the Arabic name, never the internal
+  /// code (محمد، ٢٨ ديسمبر ٢٠٢٦: «التسمية عربي فقط»).
+  String _iso(String code) => '\u2066${formationFor(code).nameAr}\u2069';
 
   String _posOf(Player p) => AppState.I.arabic ? p.posAr : p.pos;
 
