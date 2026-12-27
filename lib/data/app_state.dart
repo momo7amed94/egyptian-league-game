@@ -3363,10 +3363,30 @@ class AppState extends ChangeNotifier {
       'attacking_fb' => -2.5,
       _ => 0.8,
     };
+    // The midfield version is a real choice: the pivot leans the middle back
+    // and costs the front line, the attacking version does the opposite, so
+    // 4-4-2 and 4-4-2 (ارتكاز) and 4-4-2 (وسط مهاجم) are not the same eleven
+    // (محمد، ٢٨ ديسمبر ٢٠٢٦).
+    final midVersion =
+        (shape ?? (human ? formationCode : _aiShape(c))).split('|').last;
+    final versionDef = switch (midVersion) {
+      'dm' => 1.0,
+      'am' => -1.0,
+      _ => 0.0,
+    };
+    final versionMid = switch (midVersion) {
+      'dm' || 'am' => 0.6,
+      _ => 0.0,
+    };
+    final versionAtt = switch (midVersion) {
+      'dm' => -1.5,
+      'am' => 1.5,
+      _ => 0.0,
+    };
     return (
-      def: avg(def) + defBonus + defLean,
-      mid: avg(mid) + midBonus + midLean,
-      att: avg(att) + attBonus + attLean,
+      def: avg(def) + defBonus + defLean + versionDef,
+      mid: avg(mid) + midBonus + midLean + versionMid,
+      att: avg(att) + attBonus + attLean + versionAtt,
     );
   }
 

@@ -71,8 +71,12 @@ class _MarketScreenState extends State<MarketScreen> {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
+              ScreenHeader(
+                title: S.t('السوق', 'Market'),
+                showBack: false,
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                 child: Row(
                   children: [
                     GoldChip(
@@ -115,10 +119,6 @@ class _MarketScreenState extends State<MarketScreen> {
                     ),
                   ],
                 ),
-              ),
-              ScreenHeader(
-                title: S.t('السوق', 'Market'),
-                showBack: false,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

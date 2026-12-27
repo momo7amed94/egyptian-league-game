@@ -280,13 +280,19 @@ class FormationScreen extends StatelessWidget {
                       // the controls instead of stacking them: the pitch is
                       // tall and narrow, so beside them it can be twice the
                       // size it gets in one column.
-                      final wide = box.maxWidth >= 1000;
+                      // A phone in landscape has the width for the controls
+                      // beside the pitch, so the screen is not a narrow strip
+                      // in the middle with empty sides (محمد، ٢٨ ديسمبر ٢٠٢٦).
+                      final wide = box.maxWidth >= 700;
                       // The pitch takes the whole height it is given: on a
                       // phone that is the screen, on a wide one it is the
                       // column beside the controls.
                       final pitchH = wide
-                          ? (box.maxHeight - 62).clamp(360.0, 2000.0)
+                          ? (box.maxHeight - 96).clamp(240.0, 2000.0)
                           : (box.maxHeight - 96).clamp(240.0, 2000.0);
+                      // The pitch takes the whole width it is given, not a
+                      // narrow strip in the middle of the screen (محمد،
+                      // ٢٨ ديسمبر ٢٠٢٦: «الملعب يملا الشاشة»).
                       final pitch = SizedBox(
                         height: pitchH,
                         child: ClipRRect(
@@ -613,8 +619,8 @@ class FormationScreen extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                             child: SizedBox(
-                              height: (box.maxHeight - 62 - 20)
-                                  .clamp(300.0, 2000.0),
+                              height: (box.maxHeight - 96)
+                                  .clamp(240.0, 2000.0),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
