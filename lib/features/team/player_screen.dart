@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -78,7 +79,7 @@ class PlayerScreen extends StatelessWidget {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          player.posAr,
+                                          posNameAr(player.posAr, player.pos),
                                           style: ts(
                                             size: 15,
                                             weight: FontWeight.w400,
@@ -147,7 +148,7 @@ class PlayerScreen extends StatelessWidget {
                             children: [
                               _row(S.t('السن', 'Age'), '${player.age ?? '—'}'),
                               const Divider(height: 18, color: C.line),
-                              _row(S.t('المركز', 'Position'), player.posAr),
+                              _row(S.t('المركز', 'Position'), posNameAr(player.posAr, player.pos)),
                               const Divider(height: 18, color: C.line),
                               _row(
                                 S.t('القيمة السوقية', 'Market value'),

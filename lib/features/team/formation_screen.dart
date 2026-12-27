@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
@@ -967,7 +968,7 @@ class FormationScreen extends StatelessWidget {
   /// code (محمد، ٢٨ ديسمبر ٢٠٢٦: «التسمية عربي فقط»).
   String _iso(String code) => '\u2066${formationFor(code).nameAr}\u2069';
 
-  String _posOf(Player p) => AppState.I.arabic ? p.posAr : p.pos;
+  String _posOf(Player p) => AppState.I.arabic ? posNameAr(p.posAr, p.pos) : p.pos;
 
   String _short(String full) {
     final parts = full.trim().split(RegExp(r'\s+'));

@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
@@ -58,7 +59,7 @@ class SpecialistsScreen extends StatelessWidget {
             )
           : PlayerAvatar(player: p, size: 34),
       title: S.t(label, _en(role)),
-      note: p == null ? S.t('فاضي', 'Empty') : p.posAr,
+      note: p == null ? S.t('فاضي', 'Empty') : posNameAr(p.posAr, p.pos),
       onTap: s.lineupLocked ? null : () => _pick(context, s, role, label),
       trailing: Text(
         p?.ar ?? S.t('اختار', 'Pick'),
@@ -130,7 +131,7 @@ class SpecialistsScreen extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: ts(size: 16, weight: FontWeight.w600)),
                                 ),
-                                Text(p.posAr,
+                                Text(posNameAr(p.posAr, p.pos),
                                     style: ts(
                                         size: 15,
                                         weight: FontWeight.w400,

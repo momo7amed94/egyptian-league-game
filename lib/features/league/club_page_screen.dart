@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/fmt.dart';
@@ -159,7 +160,7 @@ class ClubPageScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      p.posAr,
+                                      posNameAr(p.posAr, p.pos),
                                       maxLines: 1,
                                       style: ts(
                                         size: 15,

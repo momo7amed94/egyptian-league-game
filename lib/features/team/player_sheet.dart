@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -131,7 +132,7 @@ class _PlayerSheet extends StatelessWidget {
           Row(
             children: [
               _cell(S.t('المركز', 'Position'),
-                  ar ? player.posAr : player.pos),
+                  ar ? posNameAr(player.posAr, player.pos) : player.pos),
               _cell(S.t('السن', 'Age'), ageOf(player.age)),
               _cell(S.t('القيمة', 'Value'), egpShort(AppState.I.marketValue(player))),
             ],

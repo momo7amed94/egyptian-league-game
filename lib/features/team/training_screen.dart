@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import '../../core/clock.dart';
 import 'dart:async';
 
@@ -266,7 +267,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                    '${p == null ? '' : (s.arabic ? p.posAr : p.pos)} · ${p == null ? '' : s.ratingOf(p)}',
+                    '${p == null ? '' : (s.arabic ? posNameAr(p.posAr, p.pos) : p.pos)} · ${p == null ? '' : s.ratingOf(p)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
@@ -426,7 +427,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                                             size: 16, weight: FontWeight.w600)),
                                     const SizedBox(height: 2),
                                     Text(
-                                        '${s.arabic ? p.posAr : p.pos} · ${s.ratingOf(p)} · ${S.t('تقدّم', 'progress')} ${s.trainPoints[p.id] ?? 0}/100',
+                                        '${s.arabic ? posNameAr(p.posAr, p.pos) : p.pos} · ${s.ratingOf(p)} · ${S.t('تقدّم', 'progress')} ${s.trainPoints[p.id] ?? 0}/100',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: ts(

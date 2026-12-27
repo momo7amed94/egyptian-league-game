@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
@@ -258,7 +259,7 @@ class _SquadScreenState extends State<SquadScreen> {
                     child: Text(
                       p == null
                           ? S.t(slot.labelAr, slot.labelEn)
-                          : S.t(p.posAr, p.pos),
+                          : S.t(posNameAr(p.posAr, p.pos), p.pos),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
@@ -556,7 +557,7 @@ class _SquadScreenState extends State<SquadScreen> {
             c(
               86,
               Text(
-                S.t(p.posAr, p.pos),
+                S.t(posNameAr(p.posAr, p.pos), p.pos),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
@@ -679,7 +680,7 @@ class _SquadScreenState extends State<SquadScreen> {
                                             size: 16, weight: FontWeight.w600)),
                                     Text(
                                       S.t(
-                                        '${p.posAr} · ${p.age} سنة · لياقة ${s.fitnessPct(p.id)}٪',
+                                        '${posNameAr(p.posAr, p.pos)} · ${p.age} سنة · لياقة ${s.fitnessPct(p.id)}٪',
                                         '${p.pos} · ${p.age} · fit ${s.fitnessPct(p.id)}%',
                                       ),
                                       style: ts(

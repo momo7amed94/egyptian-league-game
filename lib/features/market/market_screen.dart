@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/responsive.dart';
@@ -476,7 +477,7 @@ class _MarketScreenState extends State<MarketScreen> {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              '${c.name(AppState.I.arabic)} · ${AppState.I.arabic ? p.posAr : p.pos}',
+                              '${c.name(AppState.I.arabic)} · ${AppState.I.arabic ? posNameAr(p.posAr, p.pos) : p.pos}',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: ts(size: 15, weight: FontWeight.w400, color: C.muted),

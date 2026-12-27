@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import '../../core/clock.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -985,7 +986,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: ts(size: 15, weight: FontWeight.w700, color: C.cream)),
               ),
               Flexible(
-                child: Text(s.arabic ? p.posAr : p.pos,
+                child: Text(s.arabic ? posNameAr(p.posAr, p.pos) : p.pos,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:

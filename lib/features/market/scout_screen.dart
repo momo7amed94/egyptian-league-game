@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import '../../core/clock.dart';
 import 'dart:async';
 
@@ -411,7 +412,7 @@ class _ScoutScreenState extends State<ScoutScreen> {
                   ),
                   const SizedBox(height: 2),
                   ClubNameLine(
-                    '${ar ? p.posAr : p.pos} · ${from?.name(ar) ?? ''} · ${s.ratingOf(p)}',
+                    '${ar ? posNameAr(p.posAr, p.pos) : p.pos} · ${from?.name(ar) ?? ''} · ${s.ratingOf(p)}',
                     club: from,
                     badgeSize: 14,
                     maxLines: 1,

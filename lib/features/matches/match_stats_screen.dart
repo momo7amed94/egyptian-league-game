@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import 'package:egypt_engine/engine.dart';
 import '../../core/theme.dart';
@@ -604,7 +605,7 @@ class _MatchStatsScreenState extends State<MatchStatsScreen> {
                                     color: C.cream)),
                           ),
                           if (p != null)
-                            Text(ar ? p.posAr : p.pos,
+                            Text(ar ? posNameAr(p.posAr, p.pos) : p.pos,
                                 style: ts(
                                     size: 15,
                                     weight: FontWeight.w600,

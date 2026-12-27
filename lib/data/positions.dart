@@ -39,6 +39,16 @@ Pos? posByCode(String code) {
   return null;
 }
 
+/// The name we show for a player's position. Every screen and the pitch use
+/// this, so a player never shows a half-broken name from the catalog and the
+/// whole game speaks the same twelve positions (محمد، ٢٨ ديسمبر ٢٠٢٦).
+String posNameAr(String? posAr, String? pos) {
+  final code = codeFromEn(pos) ?? codeFromAr(posAr);
+  final p = code == null ? null : posByCode(code);
+  if (p != null) return p.ar;
+  return (posAr == null || posAr.isEmpty) ? (pos ?? '') : posAr;
+}
+
 String posAr(String code) => posByCode(code)?.ar ?? code;
 
 /// Every English name a player or a slot can carry, mapped to the one code.

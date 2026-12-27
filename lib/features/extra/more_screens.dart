@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -157,7 +158,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                           ],
                           Flexible(
                             child: Text(
-                              '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${p.posAr} · ${s.ratingOf(p)}',
+                              '${l.clubId == -2 ? S.t('دوري أجنبي', 'Foreign league') : (from?.name(s.arabic) ?? '')} · ${posNameAr(p.posAr, p.pos)} · ${s.ratingOf(p)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: ts(
@@ -344,7 +345,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                           style: ts(size: 16, weight: FontWeight.w700),
                         ),
                         Text(
-                          '${p.posAr} · ${s.ratingOf(p)} · ${egp(s.marketValue(p))}',
+                          '${posNameAr(p.posAr, p.pos)} · ${s.ratingOf(p)} · ${egp(s.marketValue(p))}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: ts(

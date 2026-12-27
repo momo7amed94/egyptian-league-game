@@ -1,3 +1,4 @@
+import 'package:egyptleague/data/positions.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/l10n.dart';
@@ -273,7 +274,7 @@ class _TeamScreenState extends State<TeamScreen> {
                           style: ts(size: 17, weight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(
-                        S.t(p.posAr, '${p.pos} · ${ageOf(p.age)}y'),
+                        S.t(posNameAr(p.posAr, p.pos), '${p.pos} · ${ageOf(p.age)}y'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
