@@ -2532,10 +2532,8 @@ class AppState extends ChangeNotifier {
     _persist();
   }
 
-  double get _planBonus => _planBonusOf(plan);
-
-  double _planBonusOf(String which) {
-    switch (which) {
+  double get _planBonus {
+    switch (plan) {
       case 'shoot':
         return 1.8;
       case 'counter':
@@ -3421,14 +3419,13 @@ class AppState extends ChangeNotifier {
       tactic: human ? tactic : _aiTactic(c),
       press: human ? press : _aiPress(c),
       styleBonus: human ? _humanBonus : _aiStyleBonus(c),
-      tackling: human ? tacklingIndex : aiTactics(c).tackling,
+      tackling: human ? tacklingIndex : 1,
       human: human,
-      positionPenalty:
-          human ? lineupPenalty : _aiPositionPenalty(c, _aiShape(c)),
-      attackBonus: human ? _attackFromSliders : _aiAttackBonus(c),
-      defenceBonus: human ? _defenceFromSliders : _aiDefenceBonus(c),
-      offsideTrap: human ? offsideTrap : aiTactics(c).offsideTrap,
-      manMarking: human ? marking == 'man' : aiTactics(c).marking == 'man',
+      positionPenalty: human ? lineupPenalty : 0,
+      attackBonus: human ? _attackFromSliders : 0,
+      defenceBonus: human ? _defenceFromSliders : 0,
+      offsideTrap: human && offsideTrap,
+      manMarking: human && marking == 'man',
       defCount: shapeCounts(human ? formationCode : _aiShape(c)).def,
       midCount: shapeCounts(human ? formationCode : _aiShape(c)).mid,
       attCount: shapeCounts(human ? formationCode : _aiShape(c)).att,
@@ -3438,46 +3435,15 @@ class AppState extends ChangeNotifier {
 
   /// The sliders are not linear: 50 is neutral, and every step away gives to
   /// one end and takes from the other (قرار ٢٤ ديسمبر).
-  double get _sliderPush => _pushFor(styleSlider, tempoSlider);
-
-  /// One slider scale for both sides: 50 is neutral, and every step away gives
-  /// to one end and takes from the other.
-  double _pushFor(int style, int tempo) {
-    final s = (style - 50) / 50.0; // -1 .. +1
-    final t = (tempo - 50) / 50.0;
-    return s * s.sign + t * 0.4 * t.sign;
+  double get _sliderPush {
+    final style = (styleSlider - 50) / 50.0; // -1 .. +1
+    final tempo = (tempoSlider - 50) / 50.0;
+    // Squared so the first steps are cheap and the last ones cost more.
+    return style * style.sign + tempo * 0.4 * tempo.sign;
   }
 
   double get _attackFromSliders => (_sliderPush * 4.0).clamp(-5.0, 5.0);
   double get _defenceFromSliders => (-_sliderPush * 3.2).clamp(-4.0, 4.0);
-
-  /// What the bot's own sliders are worth, on the same scale as the manager's.
-  double _aiAttackBonus(Club c) {
-    final t = aiTactics(c);
-    return (_pushFor(t.styleSlider, t.tempoSlider) * 4.0).clamp(-5.0, 5.0);
-  }
-
-  double _aiDefenceBonus(Club c) {
-    final t = aiTactics(c);
-    return (-_pushFor(t.styleSlider, t.tempoSlider) * 3.2).clamp(-4.0, 4.0);
-  }
-
-  /// The bot's eleven is picked the same way the manager's is, so a bot that
-  /// puts a man out of place pays exactly what the manager pays.
-  double _aiPositionPenalty(Club c, String shape) {
-    final shapeSlots = formationFor(shape).slots;
-    final used = <String>{};
-    var total = 0.0;
-    for (final slot in shapeSlots) {
-      final pool =
-          c.ofGroup(slot.group).where((p) => !used.contains(p.id)).toList();
-      if (pool.isEmpty) continue;
-      pool.sort((a, b) => _roleScore(slot, b).compareTo(_roleScore(slot, a)));
-      used.add(pool.first.id);
-      total += slotPenalty(slot, pool.first);
-    }
-    return total;
-  }
 
   double get _humanBonus {
     var b = _planBonus;
@@ -3496,74 +3462,14 @@ class AppState extends ChangeNotifier {
     return b;
   }
 
-  /// The same style bonus for anybody: the plan in hand, whether the shape
-  /// suits it, and the two risk choices. The manager's eleven and the bot's
-  /// eleven are scored by one function, so neither side gets a private rule
-  /// (محمد، ٢٨ ديسمبر ٢٠٢٦: «ده مش ليا أنا بس، ده لأي مستخدم»).
-  double styleBonusFor({
-    required String plan,
-    required String shape,
-    required int tackling,
-    required bool manMarking,
-    required bool offsideTrap,
-    double specialists = 0,
-  }) {
-    var b = _planBonusOf(plan);
-    b += offsideTrap ? 1.0 : 0;
-    b += manMarking ? 0.8 : 0.0;
-    b += switch (tackling) {
-      0 => 1.0,
-      1 => 0.0,
-      2 => -0.8,
-      _ => -2.0,
-    };
-    b += specialists;
-    if (gamePlanFor(plan).goodFormations.contains(shape)) b += 1.5;
-    return b;
-  }
-
   double _aiStyleBonus(Club c) {
-    final t = aiTactics(c);
-    return styleBonusFor(
-      plan: t.plan,
-      shape: t.shape,
-      tackling: t.tackling,
-      manMarking: t.marking == 'man',
-      offsideTrap: t.offsideTrap,
-    );
+    // The computer club's own plan, fitted to the shape it plays: strong clubs
+    // press the play, weak ones sit and counter, the middle passes.
+    final f = formations
+        .map((x) => planFitScore(_aiPlanFor(c), x.code))
+        .reduce((a, b) => a + b);
+    return (f / formations.length) * 1.2;
   }
-
-  /// What the bot does with the same controls: everything comes from the club
-  /// it manages, so a strong club presses and attacks and a weak one sits —
-  /// the bot is capable of the whole toolkit, it just picks with its own
-  /// strength (محمد، ٢٨ ديسمبر ٢٠٢٦).
-  ({
-    String plan,
-    String shape,
-    String tactic,
-    String press,
-    int styleSlider,
-    int tempoSlider,
-    int tackling,
-    String marking,
-    bool offsideTrap,
-  }) aiTactics(Club c) {
-    final r = (c.rating ?? 50).toDouble();
-    final style = r >= 62 ? 68 : (r <= 52 ? 36 : 52);
-    final tempo = r >= 60 ? 62 : (r <= 52 ? 42 : 50);
-    return (
-      plan: _aiPlanFor(c),
-      shape: _aiShape(c),
-      tactic: _aiTactic(c),
-      press: _aiPress(c),
-      styleSlider: style,
-      tempoSlider: tempo,
-      tackling: r >= 62 ? 2 : (r <= 52 ? 0 : 1),
-      marking: r >= 58 ? 'man' : 'zone',
-      offsideTrap: r >= 56,
-    );
-  }
-
 
   String _aiPlanFor(Club c) {
     final r = c.rating ?? 50;
