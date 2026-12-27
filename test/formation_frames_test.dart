@@ -70,5 +70,17 @@ void main() {
     await t.pump(const Duration(milliseconds: 60));
     await expectLater(find.byType(FormationScreen),
         matchesGoldenFile('goldens/positions/formation_433_am_844x390.png'));
+
+    // The shape sheet: every version of every shape, in Arabic.
+    final picker = find.text('التشكيل');
+    expect(picker, findsWidgets, reason: 'the shape picker is not on screen');
+    await t.ensureVisible(picker.first);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(picker.first, warnIfMissed: false);
+    await t.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.textContaining('4-4-2'), findsWidgets,
+        reason: 'the shape sheet did not open');
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/positions/shape_sheet_844x390.png'));
   });
 }

@@ -281,9 +281,12 @@ class FormationScreen extends StatelessWidget {
                       // tall and narrow, so beside them it can be twice the
                       // size it gets in one column.
                       final wide = box.maxWidth >= 1000;
+                      // The pitch takes the whole height it is given: on a
+                      // phone that is the screen, on a wide one it is the
+                      // column beside the controls.
                       final pitchH = wide
-                          ? (box.maxHeight - 62 - 40).clamp(360.0, 640.0)
-                          : (box.maxHeight * 0.58).clamp(360.0, 640.0);
+                          ? (box.maxHeight - 62).clamp(360.0, 2000.0)
+                          : (box.maxHeight - 96).clamp(240.0, 2000.0);
                       final pitch = SizedBox(
                         height: pitchH,
                         child: ClipRRect(

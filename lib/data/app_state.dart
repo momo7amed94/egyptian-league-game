@@ -5861,14 +5861,19 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  /// How good this man is for this slot: the position he plays comes first,
+  /// then his rating. A winger goes to the wing and the holding man to the
+  /// pivot even if a striker is rated higher (محمد، ٢٨ ديسمبر ٢٠٢٦).
   double _roleScore(Slot slot, Player p) {
-    var score = (p.rating ?? 50).toDouble();
-    final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
-    final idx = prefs.indexOf(p.pos);
-    if (idx == 0) score += 14;
-    if (idx == 1) score += 7;
-    if (idx > 1) score += 3;
-    return score;
+    final code = codeFromEn(p.pos) ?? codeFromAr(p.posAr) ?? p.grp;
+    final bonus = switch (positionGap(slot.pos, code)) {
+      0 => 14.0,
+      1 => 7.0,
+      2 => 3.0,
+      3 => -6.0,
+      _ => -30.0,
+    };
+    return (p.rating ?? 50).toDouble() + bonus;
   }
 
   /// Fills every slot with the best unused player for that role.
@@ -5916,29 +5921,37 @@ class AppState extends ChangeNotifier {
     final c = club;
     if (c == null) return;
     final used = lineup.values.toSet();
+    // The closest man to the position first; only when nobody is closer than
+    // a neighbouring line does the whole squad come into it.
     for (final slot in slots) {
       if (lineup[slot.key] != null) continue;
-      final prefs = _rolePrefs[slot.labelEn] ?? const <String>[];
-      final exact =
-          c.players
-              .where(
-                (p) =>
-                    !used.contains(p.id) &&
-                    p.grp == slot.group &&
-                    prefs.isNotEmpty &&
-                    prefs.first == p.pos,
-              )
-              .toList()
-            ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+      double gapOf(Player p) {
+        final code = codeFromEn(p.pos) ?? codeFromAr(p.posAr) ?? p.grp;
+        return positionGap(slot.pos, code).toDouble();
+      }
+
+      final free = c.players.where((p) => !used.contains(p.id)).toList();
+      if (free.isEmpty) break;
+      final exact = free.where((p) => gapOf(p) == 0).toList()
+        ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
       final pool = exact.isNotEmpty
           ? exact
-          : (c.players
-                .where((p) => !used.contains(p.id) && p.grp == slot.group)
-                .toList()
-              ..sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0)));
-      if (pool.isEmpty) continue;
-      lineup[slot.key] = pool.first.id;
-      used.add(pool.first.id);
+          : (free.where((p) => gapOf(p) <= 1).toList()
+            ..sort((a, b) {
+              final g = gapOf(a).compareTo(gapOf(b));
+              if (g != 0) return g;
+              return (b.rating ?? 0).compareTo(a.rating ?? 0);
+            }));
+      final fallback = pool.isNotEmpty
+          ? pool
+          : (free
+            ..sort((a, b) {
+              final g = gapOf(a).compareTo(gapOf(b));
+              if (g != 0) return g;
+              return (b.rating ?? 0).compareTo(a.rating ?? 0);
+            }));
+      lineup[slot.key] = fallback.first.id;
+      used.add(fallback.first.id);
     }
     notifyListeners();
     _persist();

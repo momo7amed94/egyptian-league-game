@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/data/app_state.dart';
+import 'package:egyptleague/data/positions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,17 +15,22 @@ void main() {
     expect(s.lineupComplete, isFalse);
   });
 
-  test('the button fills every slot with a player of that line', () async {
+  // محمد: «التعبئة تختار المركز الصح: الجناح على الجناح والارتكاز على
+  // الارتكاز» — القرب من المركز التفصيلي أولًا، والتقييم بعده.
+  test('the button fills every slot with the closest position', () async {
     final s = AppState.I;
     await s.loadDemo();
     final club = s.club!;
+    s.setFormation('4-3-3|am');
     s.lineup.clear();
     s.fillLineupByPosition();
     expect(s.lineup.length, 11);
     expect(s.lineup.values.toSet().length, 11);
     for (final slot in s.slots) {
       final p = club.players.firstWhere((p) => p.id == s.lineup[slot.key]);
-      expect(p.grp, slot.group);
+      final code = codeFromEn(p.pos) ?? codeFromAr(p.posAr) ?? p.grp;
+      expect(positionGap(slot.pos, code), lessThanOrEqualTo(1),
+          reason: '${slot.key} got ${p.id} (${p.posAr})');
     }
     expect(s.lineupComplete, isTrue);
   });
