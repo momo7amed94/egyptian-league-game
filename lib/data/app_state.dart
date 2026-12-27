@@ -2535,15 +2535,15 @@ class AppState extends ChangeNotifier {
   double get _planBonus {
     switch (plan) {
       case 'shoot':
-        return 0.6;
+        return 1.8;
       case 'counter':
-        return 0.9;
+        return 2.5;
       case 'wings':
-        return 0.7;
+        return 2.1;
       case 'longball':
-        return 0.4;
+        return 1.0;
       default:
-        return 0.8;
+        return 2.2;
     }
   }
 
@@ -3348,19 +3348,19 @@ class AppState extends ChangeNotifier {
     final midOrder = human ? lineMid : 'stay';
     final defOrder = human ? lineDef : 'defend_deep';
     final attLean = switch (attOrder) {
-      'attack_only' => 2.0,
-      'support_mid' => 0.5,
-      _ => -1.5,
+      'attack_only' => 3.0,
+      'support_mid' => 0.8,
+      _ => -2.5,
     };
     final midLean = switch (midOrder) {
-      'push' => 1.5,
-      'protect' => -1.0,
+      'push' => 2.5,
+      'protect' => -2.0,
       _ => 0.0,
     };
     final defLean = switch (defOrder) {
-      'defend_deep' => 1.5,
-      'attacking_fb' => -1.5,
-      _ => 0.5,
+      'defend_deep' => 2.5,
+      'attacking_fb' => -2.5,
+      _ => 0.8,
     };
     return (
       def: avg(def) + defBonus + defLean,
@@ -3442,23 +3442,23 @@ class AppState extends ChangeNotifier {
     return style * style.sign + tempo * 0.4 * tempo.sign;
   }
 
-  double get _attackFromSliders => (_sliderPush * 3.0).clamp(-4.0, 4.0);
-  double get _defenceFromSliders => (-_sliderPush * 2.4).clamp(-4.0, 4.0);
+  double get _attackFromSliders => (_sliderPush * 4.0).clamp(-5.0, 5.0);
+  double get _defenceFromSliders => (-_sliderPush * 3.2).clamp(-4.0, 4.0);
 
   double get _humanBonus {
     var b = _planBonus;
-    b += offsideTrap ? 0.35 : 0;
-    b += marking == 'man' ? 0.25 : 0.0;
+    b += offsideTrap ? 1.0 : 0;
+    b += marking == 'man' ? 0.8 : 0.0;
     // مستويات التدخل (قرار ٢٢ ديسمبر): ٠ = +٠٫٢، ١ = ٠، ٢ = −٠٫٢، ٣ = −٠٫٥.
     b += switch (tacklingIndex) {
-      0 => 0.2,
+      0 => 1.0,
       1 => 0.0,
-      2 => -0.2,
-      _ => -0.5,
+      2 => -0.8,
+      _ => -2.0,
     };
     b += _specialistBonus;
     final g = gamePlan.goodFormations;
-    if (g.contains(formationCode)) b += 0.6;
+    if (g.contains(formationCode)) b += 1.5;
     return b;
   }
 
@@ -5758,10 +5758,17 @@ class AppState extends ChangeNotifier {
 
   /// Kick-off has passed and the round has not been played yet: the sheet is
   /// in, the manager can no longer change his eleven or his tactics.
-  bool get settingsLocked => matchDue && lastPlayedDay != todayKey;
+  /// A locked lineup means one thing only: the round's kick-off has passed and
+  /// the manager has not watched the match yet. Preparation days never lock
+  /// anything — somebody who just signed is free to set everything
+  /// (محمد، ٢٨ ديسمبر ٢٠٢٦: «يعني إيه أصلًا تكون مقفولة وأنا لسه مسجل»).
+  bool get lineupLocked {
+    if (seasonDay <= currentPrepDays) return false;
+    if (!matchDue) return false;
+    return !matchWatched;
+  }
 
-  bool get lineupLocked =>
-      settingsLocked || (!matchWatched && lastPlayedDay == todayKey);
+  bool get settingsLocked => lineupLocked;
 
   void markMatchWatched() {
     if (!matchWatched) {

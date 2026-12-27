@@ -39,8 +39,17 @@ class GamePlanScreen extends StatelessWidget {
                 children: [
                   const Icon(Icons.lock_outline, color: C.accentSoft, size: 18),
                   const SizedBox(width: 8),
-                  Text(S.t('التكتيك والتشكيلة مقفولين', 'Tactics and lineup locked'),
-                      style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
+                  Flexible(
+                    child: Text(
+                        S.t('مقفولة لحد ما تتفرج على الماتش',
+                            'Locked until you watch the match'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w700,
+                            color: C.accentSoft)),
+                  ),
                 ],
               ),
             ),
@@ -104,8 +113,7 @@ class GamePlanScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardHead(S.t('خطط اللعب', 'Game plans'),
-              note: S.t('${gamePlans.length} خطط', '${gamePlans.length} plans')),
+          CardHead(S.t('خطط اللعب', 'Game plans')),
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, box) {
@@ -127,8 +135,9 @@ class GamePlanScreen extends StatelessWidget {
 
   Widget _planCard(AppState s, GamePlan p) {
     final on = p.id == s.plan;
+    final locked = s.lineupLocked;
     return IgnorePointer(
-      ignoring: s.lineupLocked,
+      ignoring: locked,
       child: Material(
         color: on ? C.accent.withValues(alpha: 0.18) : C.surface2.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
@@ -141,7 +150,9 @@ class GamePlanScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: on ? C.accent : C.line),
             ),
-            child: Column(
+            child: Opacity(
+              opacity: locked ? 0.5 : 1,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -156,22 +167,13 @@ class GamePlanScreen extends StatelessWidget {
                               color: on ? C.accentSoft : C.cream)),
                     ),
                     if (on)
-                      const Icon(Icons.check_circle, size: 17, color: C.accentSoft),
+                      Icon(locked ? Icons.lock_outline : Icons.check_circle,
+                          size: 17,
+                          color: locked ? C.faint : C.accentSoft),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(p.descAr,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-                const SizedBox(height: 6),
-                Text(
-                    S.t('${p.goodFormations.length} تشكيلة مناسبة',
-                        '${p.goodFormations.length} fitting shapes'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(size: 15, weight: FontWeight.w600, color: C.accentSoft)),
               ],
+              ),
             ),
           ),
         ),
@@ -184,16 +186,27 @@ class GamePlanScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardHead(S.t('الضغط والمزاج والإيقاع', 'Pressing, style, tempo')),
+          Row(
+            children: [
+              Expanded(
+                  child: CardHead(
+                      S.t('الضغط والمزاج والإيقاع', 'Pressing, style, tempo'))),
+              if (s.lineupLocked)
+                const Icon(Icons.lock_outline, size: 16, color: C.faint),
+            ],
+          ),
           const SizedBox(height: 6),
           IgnorePointer(
             ignoring: s.lineupLocked,
-            child: Column(
+            child: Opacity(
+              opacity: s.lineupLocked ? 0.5 : 1,
+              child: Column(
               children: [
                 _slider(context, S.t('الضغط', 'Pressing'), s.pressSlider, s.setPressSlider),
                 _slider(context, S.t('المزاج', 'Style'), s.styleSlider, s.setStyleSlider),
                 _slider(context, S.t('الإيقاع', 'Tempo'), s.tempoSlider, s.setTempoSlider),
               ],
+              ),
             ),
           ),
         ],

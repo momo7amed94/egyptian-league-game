@@ -91,9 +91,10 @@ class TeamSetup {
     // The front line does the most, the middle feeds it, the back line still
     // counts: a team is not one average any more.
     var a = attRating * 0.50 + midRating * 0.35 + defRating * 0.15;
-    if (tactic == 'attacking') a += 4.0;
-    if (tactic == 'defensive') a -= 3.5;
-    if (press == 'high') a += 1.4;
+    if (tactic == 'attacking') a += 5.0;
+    if (tactic == 'defensive') a -= 4.5;
+    if (press == 'high') a += 3.0;
+    if (press == 'low') a -= 1.0;
     a += styleBonus.clamp(-8.0, 8.0);
     a += attackBonus;
     a -= positionPenalty;
@@ -102,10 +103,10 @@ class TeamSetup {
 
   double get defence {
     var d = defRating * 0.50 + midRating * 0.35 + attRating * 0.15;
-    if (tactic == 'defensive') d += 4.0;
-    if (tactic == 'attacking') d -= 3.5;
-    if (press == 'high') d -= 1.2;
-    if (press == 'low') d += 1.2;
+    if (tactic == 'defensive') d += 5.0;
+    if (tactic == 'attacking') d -= 4.5;
+    if (press == 'high') d -= 2.5;
+    if (press == 'low') d += 2.5;
     d += styleBonus.clamp(-8.0, 8.0);
     d += defenceBonus;
     d -= positionPenalty;
@@ -135,8 +136,8 @@ double shapeEdge(TeamSetup me, TeamSetup them) {
 }
 
 double planEdge(TeamSetup me, TeamSetup them) {
-  if (_planBeats[me.plan] == them.plan) return 0.75;
-  if (_planBeats[them.plan] == me.plan) return -0.75;
+  if (_planBeats[me.plan] == them.plan) return 2.0;
+  if (_planBeats[them.plan] == me.plan) return -2.0;
   return 0.0;
 }
 

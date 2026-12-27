@@ -96,8 +96,6 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                 ScreenHeader(
         trailing: const LangToggle(),
                 title: S.t('الماتش', 'Match'),
-                subtitle: S.t('الجولة ${widget.fixture.round} · 2026/2027',
-                    'Round ${widget.fixture.round} · 2026/2027'),
               ),
                 Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -203,8 +201,7 @@ class _MatchViewScreenState extends State<MatchViewScreen> {
                 child: visible.isEmpty
                     ? Center(
                         child: Text(
-                            S.t('مفيش أحداث لسه — استنى الماتش يبدأ',
-                                'No events yet — wait for kick off'),
+                            S.t('مفيش أحداث لسه', 'No events yet'),
                             style: ts(
                                 size: 16,
                                 weight: FontWeight.w400,

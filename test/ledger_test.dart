@@ -107,8 +107,12 @@ void main() {
     expect(s.matchDue, isTrue);
     expect(s.settingsLocked, isTrue);
     expect(s.lineupLocked, isTrue);
-    // after it has been played, the lock is the watch gate, not the sheet
+    // the lock is the watch gate: it opens when the match has been watched,
+    // not merely because the day's round has been played (قرار ٢٨ ديسمبر)
     s.lastPlayedDay = s.todayKey;
+    s.matchWatched = false;
+    expect(s.settingsLocked, isTrue);
+    s.markMatchWatched();
     expect(s.settingsLocked, isFalse);
   });
 
