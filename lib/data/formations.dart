@@ -261,15 +261,31 @@ List<Formation> _variants(
   }
   // A shape with a thin midfield still has two versions: one holding player
   // pushed forward, or one of the advanced ones dropped back.
+  // The code says what the version is: dm is the holding one, am the
+  // attacking one, dm2 two holding men. The name and the line lean both read
+  // the code, so a version can never say one thing and play another.
   if (mids < 2 && count('dm') >= 1 && count('am') < 4) {
-    out.add(_build('$code|dm', '$nameAr (وسط مهاجم)', '$nameEn (AM)',
+    out.add(_build('$code|am', '$nameAr (وسط مهاجم)', '$nameEn (AM)',
         shift('dm', 'am', 1)));
   }
   if (mids < 2 && count('am') >= 1 && count('dm') < 2) {
-    out.add(_build('$code|am', '$nameAr (ارتكاز)', '$nameEn (DM)',
+    out.add(_build('$code|dm', '$nameAr (ارتكاز)', '$nameEn (DM)',
         shift('am', 'dm', 1)));
   }
   return out;
+}
+
+
+/// The Arabic name of a shape's midfield version, read from its own code.
+String versionArOf(String code) {
+  final p = code.split('|');
+  if (p.length < 2) return '';
+  return switch (p[1]) {
+    'dm' => 'ارتكاز',
+    'dm2' => 'ارتكازين',
+    'am' => 'وسط مهاجم',
+    _ => '',
+  };
 }
 
 Formation formationFor(String code) =>

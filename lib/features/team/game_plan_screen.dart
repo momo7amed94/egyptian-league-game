@@ -13,6 +13,16 @@ class GamePlanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The cards are built from the state, so the screen has to listen to it:
+    // without this the sliders and the plan cards change the model and the
+    // screen keeps showing the old frame (باج محمد، ٢٩ ديسمبر ٢٠٢٦).
+    return ListenableBuilder(
+      listenable: AppState.I,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final s = AppState.I;
     final club = s.club;
     return PageShell(
@@ -54,57 +64,9 @@ class GamePlanScreen extends StatelessWidget {
               ),
             ),
           ),
-        UiCard(_preset(s), weight: 1),
         UiCard(_plans(s), weight: 2),
         UiCard(_sliders(context, s), weight: 2),
       ],
-    );
-  }
-
-  Widget _preset(AppState s) {
-    final style = s.styleSlider >= 60
-        ? S.t('هجومي', 'Attacking')
-        : (s.styleSlider <= 40 ? S.t('دفاعي', 'Defensive') : S.t('متوازن', 'Balanced'));
-    final press = s.pressSlider >= 66
-        ? S.t('ضغط عالي', 'High press')
-        : (s.pressSlider <= 33 ? S.t('ضغط واطي', 'Low press') : S.t('ضغط متوسط', 'Mid press'));
-    return CardBox(
-      color: C.surface2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.tune, color: C.accentSoft, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(S.t('البريسِت الافتراضي', 'Default preset'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(size: 17, weight: FontWeight.w700)),
-              ),
-              if (!s.onDefaultTactic)
-                TextButton(
-                  onPressed: s.lineupLocked ? null : s.resetTacticsToPreset,
-                  style: TextButton.styleFrom(
-                    foregroundColor: C.accentSoft,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 32),
-                  ),
-                  child: Text(S.t('رجّع للبريسِت', 'Reset to preset'),
-                      style: ts(size: 15, weight: FontWeight.w700, color: C.accentSoft)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            S.t('${s.gamePlan.ar} · $style · $press',
-                '${s.gamePlan.en} · $style · $press'),
-            maxLines: 2,
-            style: ts(size: 15, weight: FontWeight.w600, color: C.cream),
-          ),
-        ],
-      ),
     );
   }
 

@@ -109,13 +109,7 @@ class FormationScreen extends StatelessWidget {
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            Text(S.t('التشكيلات', 'Formations'),
-                style: ts(size: 19, weight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            const SizedBox.shrink(),
-            const SizedBox(height: 10),
-            for (final f in formations)
-              _shapeRow(context, s, club, f, closeOnPick: true),
+            _shapeStrip(context, s),
           ],
         ),
       ),
@@ -210,52 +204,66 @@ class FormationScreen extends StatelessWidget {
     );
   }
 
-  Widget _shapeRow(BuildContext context, AppState s, Club club, Formation f,
-      {bool closeOnPick = false}) {
-    final on = f.code == s.formationCode;
-    final lines = s.lineStrengthsFor(club, human: true, shape: f.code);
-    Widget cell(String label, double v) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: ts(size: 15, weight: FontWeight.w400, color: C.muted),
-          ),
-          Text(
-            v.toStringAsFixed(1),
-            style: numStyle(size: 17, color: on ? C.accentSoft : C.muted),
-          ),
-        ],
-      ),
+  /// The formations as one big carousel of numbers, the way OSM shows them:
+  /// swipe across, tap one, and the shape on the pitch changes. Numbers only —
+  /// no line labels and nothing else inside the box (محمد، ٢٩ ديسمبر ٢٠٢٦).
+  Widget _shapeStrip(BuildContext context, AppState s) {
+    final index = formations.indexWhere((f) => f.code == s.formationCode);
+    final controller = PageController(
+      viewportFraction: 0.42,
+      initialPage: index < 0 ? 0 : index,
     );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        s.setFormation(f.code);
-        if (closeOnPick) Navigator.of(context).pop();
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: on ? C.surface2 : C.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? C.accent : C.rowDivider),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 70,
-              child: Text(
-                _iso(f.code),
-                style: ts(size: 16, weight: FontWeight.w700),
+    return SizedBox(
+      height: 300,
+      child: PageView.builder(
+        controller: controller,
+        itemCount: formations.length,
+        itemBuilder: (_, i) {
+          final f = formations[i];
+          final on = f.code == s.formationCode;
+          final parts = f.code.split('|');
+          final version = versionArOf(f.code);
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                s.setFormation(f.code);
+                Navigator.of(context).pop();
+              },
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? C.accent.withValues(alpha: 0.18) : C.surface2,
+                  borderRadius: BorderRadius.circular(22),
+                  border:
+                      Border.all(color: on ? C.accent : C.line, width: on ? 2 : 1),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      parts.first,
+                      style: numStyle(
+                        size: 44,
+                        weight: FontWeight.w800,
+                        color: on ? C.accentSoft : C.cream,
+                      ),
+                    ),
+                    if (version.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(version,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              ts(size: 15, weight: FontWeight.w400, color: C.muted)),
+                    ],
+                  ],
+                ),
               ),
             ),
-            cell(S.t('دفاع', 'DEF'), lines.def),
-            cell(S.t('وسط', 'MID'), lines.mid),
-            cell(S.t('هجوم', 'ATT'), lines.att),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
