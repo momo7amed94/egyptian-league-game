@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:egyptleague/core/clock.dart';
 import 'package:egyptleague/core/theme.dart';
 import 'package:egyptleague/data/app_state.dart';
+import 'package:egyptleague/data/formations.dart';
 import 'package:egyptleague/features/team/formation_screen.dart';
 import 'package:egyptleague/features/team/game_plan_screen.dart';
 
@@ -91,10 +92,15 @@ void main() {
     final before = AppState.I.formationCode;
     await t.drag(find.byType(PageView), const Offset(-320, 0));
     await t.pumpAndSettle(const Duration(milliseconds: 120));
-    await t.tapAt(t.getCenter(find.byType(PageView)));
-    await t.pumpAndSettle(const Duration(milliseconds: 120));
     expect(AppState.I.formationCode, isNot(before),
-        reason: 'the tap did not change the shape');
+        reason: 'swiping did not change the shape');
+    // Every shape number appears once in the picker.
+    final codes = formations
+        .where((f) => !f.code.contains('|'))
+        .map((f) => f.code)
+        .toList();
+    expect(codes.toSet().length, codes.length,
+        reason: 'a shape number is repeated in the picker');
   });
 
   testWidgets('the plan sliders move and the plan changes', (t) async {

@@ -204,69 +204,7 @@ class FormationScreen extends StatelessWidget {
     );
   }
 
-  /// The formations as one big carousel of numbers, the way OSM shows them:
-  /// swipe across, tap one, and the shape on the pitch changes. Numbers only —
-  /// no line labels and nothing else inside the box (محمد، ٢٩ ديسمبر ٢٠٢٦).
-  Widget _shapeStrip(BuildContext context, AppState s) {
-    final index = formations.indexWhere((f) => f.code == s.formationCode);
-    final controller = PageController(
-      viewportFraction: 0.42,
-      initialPage: index < 0 ? 0 : index,
-    );
-    return SizedBox(
-      height: 300,
-      child: PageView.builder(
-        controller: controller,
-        itemCount: formations.length,
-        itemBuilder: (_, i) {
-          final f = formations[i];
-          final on = f.code == s.formationCode;
-          final parts = f.code.split('|');
-          final version = versionArOf(f.code);
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                s.setFormation(f.code);
-                Navigator.of(context).pop();
-              },
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: on ? C.accent.withValues(alpha: 0.18) : C.surface2,
-                  borderRadius: BorderRadius.circular(22),
-                  border:
-                      Border.all(color: on ? C.accent : C.line, width: on ? 2 : 1),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      parts.first,
-                      style: numStyle(
-                        size: 44,
-                        weight: FontWeight.w800,
-                        color: on ? C.accentSoft : C.cream,
-                      ),
-                    ),
-                    if (version.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(version,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              ts(size: 15, weight: FontWeight.w400, color: C.muted)),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget _shapeStrip(BuildContext context, AppState s) => _ShapeStrip(s);
 
   Widget _build(BuildContext context, AppState s) {
     final club = s.club;
@@ -1303,4 +1241,135 @@ class _PitchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+/// The shape picker: one big box of numbers you swipe through. Swiping changes
+/// the shape on the pitch, and every number appears once — the versions of the
+/// shape sit under the box, never on the card (محمد، ٢٩ ديسمبر ٢٠٢٦).
+class _ShapeStrip extends StatefulWidget {
+  final AppState s;
+  const _ShapeStrip(this.s);
+  @override
+  State<_ShapeStrip> createState() => _ShapeStripState();
+}
+
+class _ShapeStripState extends State<_ShapeStrip> {
+  final List<Formation> bases =
+      formations.where((f) => !f.code.contains('|')).toList();
+  late final PageController _controller;
+  late int _i;
+
+  @override
+  void initState() {
+    super.initState();
+    final cur = widget.s.formationCode.split('|').first;
+    final at = bases.indexWhere((f) => f.code == cur);
+    _i = at < 0 ? 0 : at;
+    _controller = PageController(viewportFraction: 0.42, initialPage: _i);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final base = bases[_i].code;
+    final versions = formations
+        .where((f) => f.code == base || f.code.startsWith('$base|'))
+        .toList();
+    return Column(
+      children: [
+        SizedBox(
+          height: 250,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: bases.length,
+            onPageChanged: (i) {
+              setState(() => _i = i);
+              s.setFormation(bases[i].code);
+            },
+            itemBuilder: (_, i) {
+              final f = bases[i];
+              final on = i == _i;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    s.setFormation(f.code);
+                    Navigator.of(context).pop();
+                  },
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? C.accent.withValues(alpha: 0.18) : C.surface2,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                          color: on ? C.accent : C.line, width: on ? 2 : 1),
+                    ),
+                    child: Text(
+                      f.code,
+                      style: numStyle(
+                        size: 46,
+                        weight: FontWeight.w800,
+                        color: on ? C.accentSoft : C.cream,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (versions.length > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final v in versions)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      s.setFormation(v.code);
+                      Navigator.of(context).pop();
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: v.code == s.formationCode
+                            ? C.accent.withValues(alpha: 0.18)
+                            : C.surface2,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: v.code == s.formationCode ? C.accent : C.line),
+                      ),
+                      child: Text(
+                        versionArOf(v.code).isEmpty
+                            ? S.t('أساسي', 'Base')
+                            : versionArOf(v.code),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            color: v.code == s.formationCode
+                                ? C.accentSoft
+                                : C.cream),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }
